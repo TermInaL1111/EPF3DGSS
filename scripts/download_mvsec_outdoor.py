@@ -1,7 +1,7 @@
 """Download official MVSEC outdoor HDF5 pairs and calibration."""
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import re
 from secrets import token_hex
@@ -32,6 +32,10 @@ EXTRA_NIGHTS = {
 CHUNK = 16 * 1024 * 1024
 
 
+class DownloadQuotaExceeded(RuntimeError):
+    """Google Drive rejected a download because the file reached its quota."""
+
+
 def fetch_range(file_id, first, last, path=None, expected_size=None):
     url = 'https://drive.usercontent.google.com/download'
     params = dict(id=file_id, export='download', confirm='t', chunk=f'{first}-{last}')
@@ -43,6 +47,10 @@ def fetch_range(file_id, first, last, path=None, expected_size=None):
                 response.raise_for_status()
                 match = re.fullmatch(r'bytes (\d+)-(\d+)/(\d+)', response.headers.get('Content-Range', ''))
                 if response.status_code != 206 or not match:
+                    if 'text/html' in response.headers.get('Content-Type', ''):
+                        prefix = next(response.iter_content(8192), b'').lower()
+                        if b'quota exceeded' in prefix:
+                            raise DownloadQuotaExceeded(f'Google Drive download quota exceeded for {file_id}')
                     raise OSError(f'No byte range {first}-{last}; HTTP {response.status_code}, '
                                   f'content type {response.headers.get("Content-Type")}')
                 start, end, size = map(int, match.groups())
@@ -97,10 +105,15 @@ def download(target, file_id, pool):
         if not part.exists() or part.stat().st_size != last-first+1:
             pending.append(pool.submit(fetch_range, file_id, first, last, part, size))
     print(f'{target.name} {size:,} bytes, {len(pending)} chunks remaining', flush=True)
-    for i, future in enumerate(pending, 1):
-        future.result()
-        if i % 100 == 0:
-            print(f'{target.name} {i}/{len(pending)} requested chunks verified', flush=True)
+    try:
+        for i, future in enumerate(as_completed(pending), 1):
+            future.result()
+            if i % 100 == 0:
+                print(f'{target.name} {i}/{len(pending)} requested chunks verified', flush=True)
+    except DownloadQuotaExceeded:
+        for future in pending:
+            future.cancel()
+        raise
     temporary = target.with_name(target.name+'.tmp')
     with temporary.open('wb') as output:
         for part in parts:
