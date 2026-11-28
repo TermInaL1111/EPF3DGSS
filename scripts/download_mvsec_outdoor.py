@@ -118,8 +118,14 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('--workers', type=int, default=6)
-    parser.add_argument('--extra-nights', action='store_true', help='Download only the night2/night3 HDF5 pairs')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--extra-nights', action='store_true', help='Download only the night2/night3 HDF5 pairs')
+    group.add_argument('--night-file', choices=[Path(name).name for name in EXTRA_NIGHTS],
+                       help='Download or resume one outdoor night HDF5 file')
     args = parser.parse_args()
+    files = EXTRA_NIGHTS if args.extra_nights or args.night_file else FILES
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for relative, file_id in (EXTRA_NIGHTS if args.extra_nights else FILES).items():
+        for relative, file_id in files.items():
+            if args.night_file and Path(relative).name != args.night_file:
+                continue
             download(args.root/relative, file_id, pool)
