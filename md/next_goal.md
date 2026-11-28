@@ -26,6 +26,8 @@ cd refs/Draftpaper_loop_repo
 
 已为三域主协议及 MVSEC 标定位姿对照生成证据绑定预览。Draftpaper 逐项验证了 60 个数值与源 CSV 一致，并把每项指标关联到运行、数据划分和相机协议。预览编号为 `binding-packet-ad3af491f8a1468f976db798788b1301`，位于本地项目的 `review/evidence_bindings/`，正式绑定等待人工检查点。
 
+已将 REALM 与 Déjà View 的正式书目信息注册为方法来源。Draftpaper 的 `references/literature_merge_preview.json` 提议在保留 10 条现有文献的基础上新增这两条，待确认后应用。 [书目文件](../paper/geometry_references.bib) · [REALM 原论文](https://arxiv.org/abs/2605.00271) · [Déjà View 原论文](https://arxiv.org/abs/2605.30215)
+
 ## 源视图监督运行
 
 GPU 0 运行仅目标帧组，GPU 1 运行源视图监督组。两组从 `octree_pixel_mixed_12k` 续训 12,000 步，AdamW 学习率为 0.0001，随机种子为 11。源事件对应第 `i` 和 `i+2` 帧，目标为第 `i+4` 帧。源视图组将两个源灰度重建的平均 L1 + SSIM 损失按 0.5 加到目标损失上。沿用 4,034 个 DSEC 和 EventScape 训练窗。各轮随机打乱后不放回采样，两个组使用相同顺序。
