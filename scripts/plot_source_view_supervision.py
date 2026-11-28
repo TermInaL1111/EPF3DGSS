@@ -45,8 +45,9 @@ def mvsec_panel(arms, reference):
             pixels(arms[1]/'mvsec_preview'/f'{name}_zero.png'))
 
 
-def plot(root, output, steps):
-    arms = [root/f'{name}_{steps}' for name in ('target','source')]
+def plot(root, output, steps, rgb_teacher=False):
+    names = ('source','rgb_teacher') if rgb_teacher else ('target','source')
+    arms = [root/f'{name}_{steps}' for name in names]
     reference = {(r['flight'],r['start']) for r in read(arms[0]/'mvsec.json')}
     examples = {
         'DSEC':temporal_panel(arms,'dsec'),
@@ -55,6 +56,8 @@ def plot(root, output, steps):
     }
     fig,axes = plt.subplots(3,4,figsize=(10,7),layout='constrained')
     titles = ('Target','Target loss','Target and source losses','Source-loss model, zero events')
+    if rgb_teacher:
+        titles = ('Target','Target and source losses','With RGB teacher','RGB teacher model, zero events')
     for row,(dataset,views) in enumerate(examples.items()):
         for col,(axis,view) in enumerate(zip(axes[row],views,strict=True)):
             axis.imshow(view,cmap='gray',vmin=0,vmax=255)
@@ -72,5 +75,6 @@ if __name__ == '__main__':
     parser.add_argument('root',type=Path)
     parser.add_argument('out',type=Path)
     parser.add_argument('--steps',type=int,default=12000)
+    parser.add_argument('--rgb-teacher',action='store_true')
     args = parser.parse_args()
-    plot(args.root,args.out,args.steps)
+    plot(args.root,args.out,args.steps,args.rgb_teacher)
