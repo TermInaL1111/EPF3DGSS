@@ -128,27 +128,29 @@ def checkpoint_members(path):
                 for name in archive.namelist()}
 
 
-def summarize_validation(root, steps, milestone):
-    folders = {arm:root/f'{arm}_{steps}' for arm in ('target','source')}
+def summarize_validation(root, steps, milestone, rgb_teacher=False):
+    reference,candidate = ('source','rgb_teacher') if rgb_teacher else ('target','source')
+    folders = {arm:root/f'{arm}_{steps}' for arm in (reference,candidate)}
     reports = {arm:validation_progress(folder,[milestone])[milestone]
                for arm,folder in folders.items()}
     keys = {}
     for arm,folder in folders.items():
         rows = read_json(folder/f'val_{milestone:06}.json')
         keys[arm] = index(rows,'sequence','frame')
-    if keys['target'] != keys['source']:
+    if keys[reference] != keys[candidate]:
         raise ValueError('Validation windows differ between training arms')
     datasets = {}
-    for dataset in reports['target']:
-        baseline = reports['target'][dataset]['metrics']
-        estimate = reports['source'][dataset]['metrics']
-        datasets[dataset] = dict(
-            windows=reports['target'][dataset]['windows'],
-            target=baseline,
-            source=estimate,
-            source_vs_target={metric:metric_change(baseline[metric]['real'],estimate[metric]['real'],sign)
-                              for metric,sign in METRICS.items()},
-        )
+    for dataset in reports[reference]:
+        baseline = reports[reference][dataset]['metrics']
+        estimate = reports[candidate][dataset]['metrics']
+        changes = {metric:metric_change(baseline[metric]['real'],estimate[metric]['real'],sign)
+                   for metric,sign in METRICS.items()}
+        datasets[dataset] = {
+            'windows':reports[reference][dataset]['windows'],
+            reference:baseline,
+            candidate:estimate,
+            f'{candidate}_vs_{reference}':changes,
+        }
     return dict(step=milestone,split='validation',datasets=datasets)
 
 
@@ -273,9 +275,7 @@ if __name__ == '__main__':
     if args.validation_step is None:
         report = summarize(args.root,args.steps,args.mvsec_reference,args.rgb_teacher,args.archived)
     else:
-        if args.rgb_teacher:
-            parser.error('--validation-step is for the source-view comparison')
-        report = summarize_validation(args.root,args.steps,args.validation_step)
+        report = summarize_validation(args.root,args.steps,args.validation_step,args.rgb_teacher)
     temporary = args.out.with_suffix('.json.tmp')
     temporary.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     temporary.replace(args.out)
