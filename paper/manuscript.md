@@ -59,6 +59,19 @@ For the source-supervised model on MVSEC, real events improve PSNR in 15 of 72 w
 
 ## EV3DS pilot results
 
+### EvGGS under its native EV3DS protocol
+
+We evaluate the official EvGGS checkpoint on native EV3DS windows with the background-masked grayscale target. The table also scores the same renders against unmasked grayscale. The native validation and test sets exclude windows that wrap from the end of an event sequence to its start.
+
+| Split | Windows | Masked PSNR (dB) | Masked SSIM | Masked LPIPS-VGG | Unmasked PSNR (dB) |
+|---|---:|---:|---:|---:|---:|
+| Validation | 3,366 | 29.310 | 0.9560 | 0.0568 | 11.623 |
+| Test | 3,168 | 27.745 | 0.9428 | 0.0665 | 11.670 |
+
+On validation, changing the target background changes mean PSNR by 17.687 dB for the same renders. The unmodified upstream evaluation protocol, with all 3,417 validation windows, yields 29.294 dB against the masked target. [EV3DS protocol and run records](../md/evggs_baseline.md)
+
+### EPF integration experiment
+
 After 32 distillation updates and 64 joint updates, the masked student reaches 11.67 dB full-image PSNR and 12.19 dB foreground PSNR across 48 held-out windows. With both event inputs zeroed the same weights yield 12.31 and 12.95 dB. Disabling masking during training yields 11.78 and 12.29 dB on matched events. This single-seed experiment shows no reconstruction gain from masking. The matched-versus-empty result also leaves unresolved whether the student recovers useful event-conditioned geometry. Gaussian count measures output capacity only.
 
 On 72 zero-shot MVSEC windows sampled equally from three indoor flights, matched events yield 13.41 dB and 2.43 degrees mean relative rotation error. Empty inputs yield 13.09 dB and 1.88 degrees. Both protocols use grayscale rendering. These results motivate checking the teacher and student geometry on the same windows and isolating the effect of token distillation before attributing a reconstruction benefit to RGB priors.
