@@ -2,7 +2,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/server_env.sh
-export CUDA_VISIBLE_DEVICES=1
+export CUDA_VISIBLE_DEVICES="${EPF_MVSEC_GPU:-1}"
+case "$CUDA_VISIBLE_DEVICES" in
+    0|1) ;;
+    *) echo 'EPF_MVSEC_GPU must be 0 or 1' >&2; exit 2 ;;
+esac
 run=/data/userwj/epf-runs
 adaptation="$run/mvsec_outdoor_day1_to_night1"
 base="$run/eventscape_realm_20k/geometry/latest.pt"
