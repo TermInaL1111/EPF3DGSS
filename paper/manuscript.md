@@ -51,6 +51,8 @@ With calibrated source poses and the same query projection, EvGGS scores 12.471 
 
 We resample the 116 Town05 scenes as clusters and recompute window-weighted differences. The 95% bootstrap interval for EventScape PSNR is +0.002 to +0.030 dB. All 116 scenes show a decrease in both LPIPS scores. MVSEC shows a PSNR decrease on each of the three flights, from 0.394 to 0.522 dB. These intervals describe variation across test scenes for a single paired training run. DSEC contributes one held-out sequence and MVSEC contributes three flights, so we report descriptive sequence results for those datasets. [Per-scene differences and intervals](../results/source_view_supervision/comparison.json)
 
+For the source-supervised model on MVSEC, real events improve PSNR in 15 of 72 windows, LPIPS-VGG in 65, and LPIPS-Alex in 55. Replacing predicted source poses with calibrated poses in both input conditions changes the real-minus-zero PSNR gap from −1.756 to −1.746 dB. Copying the first source grayscale image yields 24.399 dB on the same windows, whose median target translation is 2.58 cm. This copy control measures image similarity over the chosen time intervals and uses grayscale unavailable to the event-only reconstruction. [MVSEC window scores](../results/source_view_supervision/source_12000/mvsec.json)
+
 ![Example renders on DSEC, EventScape, and MVSEC. Each row shows the same target view for the two training conditions and the source-supervised model's zero-event control.](source_view_comparison.png)
 
 ## EV3DS pilot results
