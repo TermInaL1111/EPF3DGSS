@@ -12,6 +12,8 @@ Déjà-Events adapts Déjà View to multiview events through event tokenization,
 
 REALM motivates cross-modal alignment under spatial masking. F³ supplies local features learned to predict events. We use F³ in the event stem and the Gaussian head. EvGGS provides an external event-based Gaussian reconstruction baseline. Its architecture and camera inputs differ from the DVLT student evaluated here. [REALM](https://github.com/utiasSTARS/REALM) · [Fast Feature Field](https://doi.org/10.1126/scirobotics.aec8218) · [EvGGS](https://proceedings.mlr.press/v235/wang24w.html)
 
+IncEventGS incrementally optimizes Gaussians and camera motion for each sequence. Its Replica image metrics use linear colour alignment with the reference. Its TUM-VIE novel-view examples are qualitative. Our MVSEC comparison directly scores the grayscale renders and supplies a requested query transform. [IncEventGS](https://openaccess.thecvf.com/content/CVPR2025/papers/Huang_IncEventGS_Pose-Free_Gaussian_Splatting_from_a_Single_Event_Camera_CVPR_2025_paper.pdf)
+
 ## Method
 
 **Event tokenization.** Each source packet contributes signed polarity to five linearly interpolated temporal bins. The stem normalizes the bins separately, sums their positive, absolute and negative responses, normalizes each channel by its maximum, and applies a learned affine transform. A projection of the frozen F³ feature field adds an event-specific residual. The resulting three-channel tensor enters the student's DINOv2 patch encoder at 224 × 168 pixels. The spatial token grid has 16 × 12 positions per view.

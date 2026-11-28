@@ -63,4 +63,8 @@ MVSEC 对照使用 72 个共享窗口和同一 128×96 灰度目标，双方提�
 
 ## DSEC 训练权重在 MVSEC 的正式对照
 
+2026-11-28 修订后的 72 窗复评沿用同一官方权重和窗口，校正半像素投影偏移。官方权重得到 PSNR 12.4705 dB、SSIM 0.0526、LPIPS-VGG 0.6558、LPIPS-Alex 0.5430。下方早期实验使用修订前的基线。 [复评逐窗结果](../results/source_view_supervision/evggs_mvsec_aligned.json) · [配对续训同相机对照](1128.md)
+
+IncEventGS 在 Replica 报告 PSNR、SSIM 和 LPIPS，按 EventNeRF 的脚本对预测与真值做线性颜色对齐。TUM-VIE 的真实场景新视图使用定性对照，位姿另报 ATE。EPF 与 EvGGS 的 MVSEC 主表在原始灰度上评分，因此论文引用 IncEventGS 的结果时应保留这一评分差异和逐场景优化设置。 [IncEventGS 论文第 4.1 节](https://openaccess.thecvf.com/content/CVPR2025/papers/Huang_IncEventGS_Pose-Free_Gaussian_Splatting_from_a_Single_Event_Camera_CVPR_2025_paper.pdf)
+
 无 F³ 组完成 22,522 步 DSEC 蒸馏和 5,000 步 Gaussian head 训练后，在同一批 72 个 MVSEC 室内窗口上达到 15.18 dB PSNR、0.360 SSIM、0.697 LPIPS-VGG、0.661 LPIPS-AlexNet。相对 EvGGS，PSNR 高 2.71 dB，SSIM 高 0.307，两种 LPIPS 分别高 0.041 和 0.118。EvGGS 使用标定源位姿，EPF 预测源位姿，两者的权重训练域也不同。有 F³ 组正在蒸馏。 [可机读配对结果](../results/dsec_full/no_f3_vs_evggs_mvsec.json)

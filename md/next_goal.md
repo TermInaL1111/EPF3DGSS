@@ -22,7 +22,7 @@ cd refs/Draftpaper_loop_repo
 .venv/bin/python -m draftpaper_cli.cli verify-next-action --project "$project"
 ```
 
-本地项目已同步中英文研究目标，围绕源视图监督、几何迁移和源相机控制组织证据。此前已导入 5 张图和 6 张表。目标更新后，重新运行可行性检查时遇到已有产物的登记差异，待按 Draftpaper 的人工检查点复核本地 `review/drift/reconciliation-c9188bcc1d184b90a9dc0863c2d0c642/drift_reconciliation.json`。实验和主仓库英文稿可继续更新。 [研究目标](../paper/research_objective.json) · [英文稿](../paper/manuscript.md) · [Draftpaper_loop 上游](https://github.com/xiejhhhhhh/Draftpaper_loop)
+本地项目已同步中英文研究目标，围绕源视图监督、几何迁移和源相机控制组织证据。当前运行时检查通过，已将 12k 配对渲染表、三域同窗图、汇总 JSON 和 MVSEC 官方权重复评逐窗结果导入现有项目。Draftpaper 的结果清单现有 6 张图和 7 张表。正式稿件证据绑定与文献确认仍待完成。 [研究目标](../paper/research_objective.json) · [英文稿](../paper/manuscript.md) · [Draftpaper_loop 上游](https://github.com/xiejhhhhhh/Draftpaper_loop)
 
 ## 源视图监督运行
 
