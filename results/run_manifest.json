@@ -422,23 +422,70 @@
       "train": "DSEC+EventScape",
       "target": 4,
       "steps": 12000,
-      "status": "4k checkpoint and 4034-step validation verified",
+      "status": "finished",
       "run_dir": "/data/userwj/epf-runs/source_view_supervision/target_12000",
-      "checkpoint": "/data/userwj/epf-runs/source_view_supervision/target_12000/step_004000.pt",
-      "checkpoint_sha256": "b9ae70a8e4eed537fde16ed6fce9f8a6e384f3e3bb90b1644eca95a0403d2550",
-      "checkpoint_bytes": 4354502,
+      "checkpoint": "/data/userwj/epf-runs/source_view_supervision/target_12000/latest.pt",
+      "checkpoint_sha256": "cae6fba6af1dd6f5ad56700d26d29e1c638bf622b5745b379ddb985aff82210c",
+      "checkpoint_bytes": 4354057,
+      "initial_checkpoint": {
+        "path": "/data/userwj/epf-runs/octree_pixel_mixed_12k/latest.pt",
+        "bytes": 4354057,
+        "sha256": "f29be4472f61bc687c24ac14d8d06ffda8a50ad188fbff9e8d93f927697b1f02"
+      },
       "checkpoints": {
         "4000": {
           "path": "/data/userwj/epf-runs/source_view_supervision/target_12000/step_004000.pt",
           "bytes": 4354502,
           "sha256": "b9ae70a8e4eed537fde16ed6fce9f8a6e384f3e3bb90b1644eca95a0403d2550"
+        },
+        "8000": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/target_12000/step_008000.pt",
+          "bytes": 4354502,
+          "sha256": "df6844f7daebccdcd0a29297a76a5a7684930f7167d42333c9fe6c208902e418"
+        },
+        "12000": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/target_12000/step_012000.pt",
+          "bytes": 4354502,
+          "sha256": "35d1de0f1753190d17a6382d1b1076d47117ef45f428f29f5650c49d93df7e0b"
+        },
+        "latest": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/target_12000/latest.pt",
+          "bytes": 4354057,
+          "sha256": "cae6fba6af1dd6f5ad56700d26d29e1c638bf622b5745b379ddb985aff82210c"
         }
       },
-      "config_json": "results/source_view_supervision/target_12000/config.json",
+      "config_json": "/data/userwj/epf-runs/source_view_supervision/target_12000/config.json",
       "train_jsonl": "/data/userwj/epf-runs/source_view_supervision/target_12000/train.jsonl",
-      "validation_json": "results/source_view_supervision/target_12000/val_004034.json",
-      "validation_summary": "results/source_view_supervision/validation_004034.json",
-      "eval": {}
+      "comparison_json": "/data/userwj/epf-runs/source_view_supervision/comparison.json",
+      "eval": {
+        "dsec": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/target_12000/val_test_dsec.json",
+          "windows": 21,
+          "zero_psnr": 10.294688905988421,
+          "psnr": 18.431510198683966,
+          "ssim": 0.7292258143424988,
+          "lpips_vgg": 0.64063522929237,
+          "lpips_alex": 0.5849028712227231
+        },
+        "eventscape": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/target_12000/val_test_eventscape.json",
+          "windows": 463,
+          "zero_psnr": 11.263433930168398,
+          "psnr": 18.09771249618695,
+          "ssim": 0.6045953025055756,
+          "lpips_vgg": 0.5758454014364123,
+          "lpips_alex": 0.5362808781617661
+        },
+        "mvsec": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/target_12000/mvsec.json",
+          "windows": 72,
+          "zero_psnr": 14.989551676644219,
+          "psnr": 13.686720053354898,
+          "ssim": 0.3219174984842539,
+          "lpips_vgg": 0.7131149429414008,
+          "lpips_alex": 0.7396643459796906
+        }
+      }
     },
     {
       "id": "source_view_source_12000",
@@ -446,23 +493,70 @@
       "train": "DSEC+EventScape",
       "target": 4,
       "steps": 12000,
-      "status": "4k checkpoint and 4034-step validation verified",
+      "status": "finished",
       "run_dir": "/data/userwj/epf-runs/source_view_supervision/source_12000",
-      "checkpoint": "/data/userwj/epf-runs/source_view_supervision/source_12000/step_004000.pt",
-      "checkpoint_sha256": "120d376984d33dadc02aed87e697f7f7b31f02b34c5f6c880eefb14f218971de",
-      "checkpoint_bytes": 4354502,
+      "checkpoint": "/data/userwj/epf-runs/source_view_supervision/source_12000/latest.pt",
+      "checkpoint_sha256": "794738a05549dd0c2781c1358796100926b4c14e6dc2a5bc6c51b211d8137f4e",
+      "checkpoint_bytes": 4354057,
+      "initial_checkpoint": {
+        "path": "/data/userwj/epf-runs/octree_pixel_mixed_12k/latest.pt",
+        "bytes": 4354057,
+        "sha256": "f29be4472f61bc687c24ac14d8d06ffda8a50ad188fbff9e8d93f927697b1f02"
+      },
       "checkpoints": {
         "4000": {
           "path": "/data/userwj/epf-runs/source_view_supervision/source_12000/step_004000.pt",
           "bytes": 4354502,
           "sha256": "120d376984d33dadc02aed87e697f7f7b31f02b34c5f6c880eefb14f218971de"
+        },
+        "8000": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/source_12000/step_008000.pt",
+          "bytes": 4354502,
+          "sha256": "29eb077eb636f5fc12845f117e1f3a21407f24a245b629001c37807ac546d9a8"
+        },
+        "12000": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/source_12000/step_012000.pt",
+          "bytes": 4354502,
+          "sha256": "8986c37243ca7b5833cfd690d9168d978228ade3ece9f4f621243879efaafd61"
+        },
+        "latest": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/source_12000/latest.pt",
+          "bytes": 4354057,
+          "sha256": "794738a05549dd0c2781c1358796100926b4c14e6dc2a5bc6c51b211d8137f4e"
         }
       },
-      "config_json": "results/source_view_supervision/source_12000/config.json",
+      "config_json": "/data/userwj/epf-runs/source_view_supervision/source_12000/config.json",
       "train_jsonl": "/data/userwj/epf-runs/source_view_supervision/source_12000/train.jsonl",
-      "validation_json": "results/source_view_supervision/source_12000/val_004034.json",
-      "validation_summary": "results/source_view_supervision/validation_004034.json",
-      "eval": {}
+      "comparison_json": "/data/userwj/epf-runs/source_view_supervision/comparison.json",
+      "eval": {
+        "dsec": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/source_12000/val_test_dsec.json",
+          "windows": 21,
+          "zero_psnr": 10.631001199994769,
+          "psnr": 18.385339010329474,
+          "ssim": 0.7294538191386631,
+          "lpips_vgg": 0.6358817333266849,
+          "lpips_alex": 0.5783992352939787
+        },
+        "eventscape": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/source_12000/val_test_eventscape.json",
+          "windows": 463,
+          "zero_psnr": 11.92803629840167,
+          "psnr": 18.113774892835842,
+          "ssim": 0.605678970690165,
+          "lpips_vgg": 0.569174201776863,
+          "lpips_alex": 0.522292735509687
+        },
+        "mvsec": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/source_12000/mvsec.json",
+          "windows": 72,
+          "zero_psnr": 14.996718499395582,
+          "psnr": 13.240290178192986,
+          "ssim": 0.3138195342487759,
+          "lpips_vgg": 0.7128924098279741,
+          "lpips_alex": 0.7394637597931756
+        }
+      }
     }
   ]
 }

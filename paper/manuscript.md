@@ -32,6 +32,23 @@ The integration experiment uses the first twelve training objects and six valida
 
 The controls include empty event inputs and a matched event pair. We report image PSNR and foreground PSNR separately. Fixed source spacing and largely uniform synthetic backgrounds can otherwise conceal pose and appearance failures. The previously completed convolutional experiments, including their real-flight and EvGGS comparisons, concern a different student. Their numbers are recorded separately. [Convolutional pilot](convolutional_pilot.md)
 
+## Held-out novel-view rendering
+
+The paired 12,000-step runs use the same 4,034 training windows in the same order. They differ by the addition of two source-view grayscale rendering losses. We score 21 DSEC windows from one held-out sequence and 463 EventScape windows from Town05. Ground-truth target images provide scoring references. Query transforms specify the requested views, while the scene is reconstructed using events and predicted relative source poses.
+
+| Test set | Training supervision | PSNR (dB) ↑ | SSIM ↑ | LPIPS-VGG ↓ | LPIPS-Alex ↓ | Zero-event PSNR (dB) |
+|---|---|---:|---:|---:|---:|---:|
+| DSEC | Target | 18.432 | 0.7292 | 0.6406 | 0.5849 | 10.295 |
+| DSEC | Target and sources | 18.385 | 0.7295 | 0.6359 | 0.5784 | 10.631 |
+| EventScape | Target | 18.098 | 0.6046 | 0.5758 | 0.5363 | 11.263 |
+| EventScape | Target and sources | 18.114 | 0.6057 | 0.5692 | 0.5223 | 11.928 |
+
+Adding source-view losses changes mean PSNR by −0.046 dB on DSEC and +0.016 dB on EventScape. The two LPIPS scores decrease on both sets. With source-view supervision, real events score 7.75 dB above zero inputs on DSEC and 6.19 dB above zero inputs on EventScape. On 72 cross-domain MVSEC windows, adding source-view supervision reduces PSNR from 13.687 to 13.240 dB. The latter falls 1.76 dB below its zero-event control, although both LPIPS scores improve over the zero-event control. In the largest displacement terciles, the PSNR change is −0.007 dB on DSEC, +0.018 dB on EventScape, and −0.516 dB on MVSEC. [Paired window and displacement results](../results/source_view_supervision/comparison.json)
+
+With calibrated source poses and the same query projection, EvGGS scores 12.471 dB on MVSEC. The target-only and source-supervised EPF models score 13.702 and 13.259 dB. Both EPF models have higher SSIM and worse LPIPS with VGG and AlexNet. EvGGS uses official weights trained on EV3DS, while the EPF Gaussian head is trained on DSEC and EventScape. [Official-weight MVSEC rerun](../results/source_view_supervision/evggs_mvsec_aligned.json)
+
+![Example renders on DSEC, EventScape, and MVSEC. Each row shows the same target view for the two training conditions and the source-supervised model's zero-event control.](source_view_comparison.png)
+
 ## EV3DS pilot results
 
 After 32 distillation updates and 64 joint updates, the masked student reaches 11.67 dB full-image PSNR and 12.19 dB foreground PSNR across 48 held-out windows. With both event inputs zeroed the same weights yield 12.31 and 12.95 dB. Disabling masking during training yields 11.78 and 12.29 dB on matched events. This single-seed experiment shows no reconstruction gain from masking. The matched-versus-empty result also leaves unresolved whether the student recovers useful event-conditioned geometry. Gaussian count measures output capacity only.

@@ -49,6 +49,8 @@
 
 ## 待补
 
+- 12k 配对续训已完成，两组均保留 4k、8k、12k 权重。训练启动到 12k 权重写入分别约 67 和 77 分钟。训练脚本改动导致首次 MVSEC 后处理退出，已从最终权重补跑。源监督在 DSEC、EventScape、MVSEC 的 PSNR 变化分别为 −0.046、+0.016、−0.446 dB，RGB 教师组已启动。 [权重、日志和评测清单](../results/run_manifest.json) · [配对汇总](../results/source_view_supervision/comparison.json)
+
 - 两组各续训 12,000 步。GPU 0 仅监督目标视图，GPU 1 额外监督两个源视图。4,000 步权重已保存，4,034 步完成 144 个配对验证窗。仓库归档了两组初始与首轮验证的逐窗 JSON，已从归档重新生成汇总并逐字节比对。正式测试按每个数据集的目标位移分三组。 [验证结果](../results/source_view_supervision/validation_004034.json) · [产物路径与哈希](../results/source_view_supervision/validation_004034_artifacts.json) · [运行清单](../results/run_manifest.json)
 - 已统一 MVSEC 的两个渲染器的投影位置。EvGGS 官方权重的 72 窗复评排在 GPU 0 完成续训之后。IncEventGS 保留文献与指标对照。 [评测协议](evggs_baseline.md)
 
