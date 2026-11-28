@@ -49,6 +49,8 @@ Adding source-view losses changes mean PSNR by −0.046 dB on DSEC and +0.016 dB
 
 With calibrated source poses and the same query projection, EvGGS scores 12.471 dB on MVSEC. The target-only and source-supervised EPF models score 13.702 and 13.259 dB. Both EPF models have higher SSIM and worse LPIPS with VGG and AlexNet. EvGGS uses official weights trained on EV3DS, while the EPF Gaussian head is trained on DSEC and EventScape. [Official-weight MVSEC rerun](../results/source_view_supervision/evggs_mvsec_aligned.json)
 
+We resample the 116 Town05 scenes as clusters and recompute window-weighted differences. The 95% bootstrap interval for EventScape PSNR is +0.002 to +0.030 dB. All 116 scenes show a decrease in both LPIPS scores. MVSEC shows a PSNR decrease on each of the three flights, from 0.394 to 0.522 dB. These intervals describe variation across test scenes for a single paired training run. DSEC contributes one held-out sequence and MVSEC contributes three flights, so we report descriptive sequence results for those datasets. [Per-scene differences and intervals](../results/source_view_supervision/comparison.json)
+
 ![Example renders on DSEC, EventScape, and MVSEC. Each row shows the same target view for the two training conditions and the source-supervised model's zero-event control.](source_view_comparison.png)
 
 ## EV3DS pilot results
