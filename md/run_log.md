@@ -49,6 +49,8 @@
 
 ## 待补
 
+- RGB 教师组已保存 8,000 步权重，SHA-256 为 `370f6894fc41f9bdb3aabea85b93e5068d660f66bb3b84db50b9f4068074bf05`。8,068 步配对验证已归档。 [验证汇总](../results/source_view_supervision/rgb_teacher_validation_008068.json)
+
 - RGB 教师组已保存 4,000 步权重，SHA-256 为 `80b4343d76a7d6a79012891b0df0e2696b2fbeb534ab27209d7bea0eed00bdf9`。4,034 步在同一批 144 窗上完成配对验证，已从归档复算。 [验证汇总](../results/source_view_supervision/rgb_teacher_validation_004034.json)
 
 - 12k 配对续训已完成，两组均保留 4k、8k、12k 权重。训练启动到 12k 权重写入分别约 67 和 77 分钟。训练脚本改动导致首次 MVSEC 后处理退出，已从最终权重补跑。源监督在 DSEC、EventScape、MVSEC 的 PSNR 变化分别为 −0.046、+0.016、−0.446 dB，RGB 教师组已启动。 [权重、日志和评测清单](../results/run_manifest.json) · [配对汇总](../results/source_view_supervision/comparison.json)
