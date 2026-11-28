@@ -24,6 +24,8 @@ cd refs/Draftpaper_loop_repo
 
 本地项目已同步中英文研究目标，围绕源视图监督、几何迁移和源相机控制组织证据。当前运行时检查通过，已将 12k 配对渲染表、三域同窗图、汇总 JSON 和 MVSEC 官方权重复评逐窗结果导入现有项目。Draftpaper 的结果清单现有 6 张图和 7 张表。正式稿件证据绑定与文献确认仍待完成。 [研究目标](../paper/research_objective.json) · [英文稿](../paper/manuscript.md) · [Draftpaper_loop 上游](https://github.com/xiejhhhhhh/Draftpaper_loop)
 
+已为三域主协议及 MVSEC 标定位姿对照生成证据绑定预览。Draftpaper 逐项验证了 60 个数值与源 CSV 一致，并把每项指标关联到运行、数据划分和相机协议。预览编号为 `binding-packet-ad3af491f8a1468f976db798788b1301`，位于本地项目的 `review/evidence_bindings/`，正式绑定等待人工检查点。
+
 ## 源视图监督运行
 
 GPU 0 运行仅目标帧组，GPU 1 运行源视图监督组。两组从 `octree_pixel_mixed_12k` 续训 12,000 步，AdamW 学习率为 0.0001，随机种子为 11。源事件对应第 `i` 和 `i+2` 帧，目标为第 `i+4` 帧。源视图组将两个源灰度重建的平均 L1 + SSIM 损失按 0.5 加到目标损失上。沿用 4,034 个 DSEC 和 EventScape 训练窗。各轮随机打乱后不放回采样，两个组使用相同顺序。
