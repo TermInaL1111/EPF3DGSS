@@ -152,7 +152,7 @@ def summarize_validation(root, steps, milestone):
     return dict(step=milestone,split='validation',datasets=datasets)
 
 
-def summarize(root, steps, mvsec_reference, rgb_teacher=False):
+def summarize(root, steps, mvsec_reference, rgb_teacher=False, archived=False):
     reference,candidate = ('source','rgb_teacher') if rgb_teacher else ('target','source')
     difference = f'{candidate}_vs_{reference}'
     folders = {arm:root/f'{arm}_{steps}' for arm in (reference,candidate)}
@@ -167,15 +167,24 @@ def summarize(root, steps, mvsec_reference, rgb_teacher=False):
         raise ValueError(f'Training arms differ outside the declared {variant} contrast')
     if config['save_every'] != 4000:
         raise ValueError('Expected checkpoints every 4,000 steps')
-    checkpoint_steps = sorted(set(range(4000,steps+1,4000)) | {steps})
-    checkpoints = {}
-    for arm,folder in folders.items():
-        records = {step:checkpoint_record(folder/f'step_{step:06}.pt') for step in checkpoint_steps}
-        latest = folder/'latest.pt'
-        if checkpoint_members(Path(records[steps]['path'])) != checkpoint_members(latest):
-            raise ValueError(f'Final checkpoint differs from the latest checkpoint for {arm}')
-        records['latest'] = checkpoint_record(latest)
-        checkpoints[arm] = records
+    initial = Path(config['init_head'])
+    provenance = {}
+    if archived:
+        # Resolve the server's inputs to the shipped camera and evaluation files.
+        initial = root/initial.parent.name/initial.name
+        for key in ('dsec_temporal_cameras','eventscape_cameras'):
+            config[key] = str(root/'camera_manifests'/Path(config[key]).name)
+    else:
+        checkpoint_steps = sorted(set(range(4000,steps+1,4000)) | {steps})
+        checkpoints = {}
+        for arm,folder in folders.items():
+            records = {step:checkpoint_record(folder/f'step_{step:06}.pt') for step in checkpoint_steps}
+            latest = folder/'latest.pt'
+            if checkpoint_members(Path(records[steps]['path'])) != checkpoint_members(latest):
+                raise ValueError(f'Final checkpoint differs from the latest checkpoint for {arm}')
+            records['latest'] = checkpoint_record(latest)
+            checkpoints[arm] = records
+        provenance = dict(initial_checkpoint=checkpoint_record(initial), checkpoints=checkpoints)
     schedules = {}
     for arm,folder in folders.items():
         with (folder/'train.jsonl').open() as stream:
@@ -197,9 +206,7 @@ def summarize(root, steps, mvsec_reference, rgb_teacher=False):
         if len(set(epoch)) != len(epoch) or set(epoch)-expected_train:
             raise ValueError('Training windows differ from the expected manifest')
 
-    report = dict(steps=steps,unique_training_windows=width,
-                  initial_checkpoint=checkpoint_record(Path(config['init_head'])),
-                  checkpoints=checkpoints,
+    report = dict(steps=steps,unique_training_windows=width,**provenance,
                   validation_progress={arm:validation_progress(folder,[*range(width,steps,width),steps])
                                        for arm,folder in folders.items()})
     for dataset in ('dsec','eventscape'):
@@ -207,7 +214,7 @@ def summarize(root, steps, mvsec_reference, rgb_teacher=False):
         expected = manifest_windows(config,dataset,'test')
         scores = {}
         by_window = {}
-        for arm,folder in dict(initial=Path(config['init_head']).parent,**folders).items():
+        for arm,folder in dict(initial=initial.parent,**folders).items():
             rows = read_json(folder/filename)
             if index(rows,'sequence','frame') != expected:
                 raise ValueError(f'Unexpected {dataset} evaluation window for {arm}')
@@ -260,9 +267,11 @@ if __name__ == '__main__':
     parser.add_argument('--steps',type=int,default=12000)
     parser.add_argument('--validation-step',type=int,help='Summarize a shared validation milestone only')
     parser.add_argument('--rgb-teacher',action='store_true',help='Compare RGB feature supervision with source grayscale alone')
+    parser.add_argument('--archived',action='store_true',
+                        help='Recompute from archived logs, camera manifests and scores without accessing weights')
     args = parser.parse_args()
     if args.validation_step is None:
-        report = summarize(args.root,args.steps,args.mvsec_reference,args.rgb_teacher)
+        report = summarize(args.root,args.steps,args.mvsec_reference,args.rgb_teacher,args.archived)
     else:
         if args.rgb_teacher:
             parser.error('--validation-step is for the source-view comparison')

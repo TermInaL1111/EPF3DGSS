@@ -38,6 +38,16 @@ MVSEC 完整评测输出源帧、目标帧索引和渲染内参。汇总逐窗�
 
 正式汇总同时保存逐场景配对差。EventScape 按 116 个 Town05 场景重采样，报告 95% 区间，保留逐窗加权的均值。DSEC 测试只有一条序列，MVSEC 只有三条航线，这两域的逐序列差作为描述性结果。 [汇总代码](../scripts/summarize_source_view_supervision.py)
 
+从 GitHub 克隆后，可用 Python 3.10 直接复算数值，无需下载图像、事件或模型权重。
+
+```bash
+archive=results/source_view_supervision
+python3 scripts/summarize_source_view_supervision.py "$archive" \
+  "$archive/evggs_mvsec_aligned.json" /tmp/epf-source-view-comparison.json --archived
+```
+
+复算核对采样顺序、训练窗和测试窗、位移分组及 EvGGS 相机口径。检查点路径和权重哈希保存在服务器原始汇总和运行清单中。 [评测归档](../results/source_view_supervision) · [运行清单](../results/run_manifest.json)
+
 ## 训练期 RGB 教师外观蒸馏
 
 如果源视图灰度监督的收益未在最终留出测试复现，在相同源视图监督配置上加教师损失。以同一初始权重、样本序和预算对比 `source` 与 `rgb_teacher`。同一源相机分别提供原色 RGB 帧和高斯灰度渲染。两者都缩放到 224×168，将灰度复制为三通道，再由冻结的 DVLT RGB 图像编码器提取 patch 特征。对两个源视图取平均余弦距离，试验权重为 0.1。DSEC 教师帧来自生成源灰度标签的已标定 RGB 相机。训练时只有高斯渲染路径接收梯度。评测仍只用事件、已知内参和预测源位姿。 [训练实现](../train_dsec_gaussians.py) · [启动脚本](../scripts/run_source_view_supervision.sh)
