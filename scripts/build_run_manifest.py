@@ -128,10 +128,14 @@ if not comparison.is_file() and validation.is_file():
             validation_json=artifacts['val_004034.json']['archive'],
             validation_summary=str(validation.with_name('validation_004034.json')), eval={},
         ))
-if comparison.is_file():
-    report = json.loads(comparison.read_text())
+for report_path in (comparison,pair_directory/'rgb_teacher_comparison.json'):
+    if not report_path.is_file():
+        continue
+    report = json.loads(report_path.read_text())
     steps = report['steps']
     for arm,checkpoints in report['checkpoints'].items():
+        if report_path != comparison and arm != 'rgb_teacher':
+            continue
         latest = checkpoints['latest']
         directory = Path(latest['path']).parent
         evaluations = {}
@@ -154,7 +158,7 @@ if comparison.is_file():
             checkpoint=latest['path'], checkpoint_sha256=latest['sha256'], checkpoint_bytes=latest['bytes'],
             initial_checkpoint=report['initial_checkpoint'], checkpoints=checkpoints,
             config_json=str(directory/'config.json'), train_jsonl=str(directory/'train.jsonl'),
-            comparison_json=str(comparison), eval=evaluations,
+            comparison_json=str(report_path), eval=evaluations,
         ))
 
 OUT.mkdir(parents=True,exist_ok=True)
