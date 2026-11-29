@@ -28,6 +28,8 @@ cd refs/Draftpaper_loop_repo
 
 已将 REALM 与 Déjà View 的正式书目信息注册为方法来源。Draftpaper 的 `references/literature_merge_preview.json` 已按作者确认执行合并，保留 10 条现有记录并新增两条，书目共 12 条。 [书目文件](../paper/geometry_references.bib) · [REALM 原论文](https://arxiv.org/abs/2605.00271) · [Déjà View 原论文](https://arxiv.org/abs/2605.30215)
 
+DSEC 和 EventScape 的同窗 EvGGS 对照已通过逐窗复算。Draftpaper 新表含两域和两个模型的四项指标，作者确认后应用回执 `binding-receipt-8122350b9c164d26ace8ab6ee8519d51`。登记器现有 220 条记录，两个回执均通过来源漂移检查。EA3D 的逐场景优化基线来自论文表 2，保留其原协议。 [汇报与渲染](1128.md#4-dsec-与-eventscape-的新视角外部基线) · [复算命令](evggs_baseline.md#dsec-与-eventscape-留出复评)
+
 ## 源视图监督运行
 
 GPU 0 运行仅目标帧组，GPU 1 运行源视图监督组。两组从 `octree_pixel_mixed_12k` 续训 12,000 步，AdamW 学习率为 0.0001，随机种子为 11。源事件对应第 `i` 和 `i+2` 帧，目标为第 `i+4` 帧。源视图组将两个源灰度重建的平均 L1 + SSIM 损失按 0.5 加到目标损失上。沿用 4,034 个 DSEC 和 EventScape 训练窗。各轮随机打乱后不放回采样，两个组使用相同顺序。

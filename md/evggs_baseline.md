@@ -103,3 +103,5 @@ python train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fie
     --source-camera-control --target-offset 4 --steps 0 --lpips \
     --init-head "$run/source_view_supervision/rgb_teacher_12000/latest.pt"
 ```
+
+从仓库根目录执行 `python3 scripts/verify_external_nvs.py`，即可从归档核对测试清单摘要、EvGGS 权重身份、两模型的逐窗配对及结果表。添加 `--csv 路径` 可导出经核对的四行数据。 [首窗渲染](../paper/dsec_eventscape_evggs.png)

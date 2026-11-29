@@ -201,7 +201,7 @@ def held_out_temporal(args, model, metrics):
             source_k = torch.tensor(native_k, dtype=torch.float32, device='cuda')
             # Upstream depth unprojection and rasterization use half-integer pixel centers.
             source_k[:2, 2] += .5
-            for index in sequence.indices[:args.count]:
+            for window_position, index in enumerate(sequence.indices[:args.count]):
                 reference = sequence.cameras[str(index)]
                 later = sequence.camera(reference, sequence.source_offsets[1])
                 query = sequence.camera(reference, sequence.target_offset)
@@ -232,6 +232,12 @@ def held_out_temporal(args, model, metrics):
                 target = torch.as_tensor(gray, device='cuda')[None].float() / 255
                 prediction, _ = render_window(model, item, camera, poses, source_k[None],
                                               None if dsec else target.shape[-2:])
+                if args.preview_dir and window_position == 0:
+                    from mvsec_transfer import write_gray_preview
+
+                    stem = f'{name.replace("/", "_")}_{index}'
+                    write_gray_preview(args.preview_dir / f'{stem}_target.png', target[0])
+                    write_gray_preview(args.preview_dir / f'{stem}_matched.png', prediction[0])
                 yield dict(sequence=name, frame=index, sources=sources, target=target_index,
                            matched=render_metrics(prediction, target, metrics))
 
@@ -239,8 +245,8 @@ def held_out_temporal(args, model, metrics):
 @torch.inference_mode()
 def main(args):
     if args.preview_dir:
-        if args.dataset != 'mvsec':
-            raise ValueError('Render previews are available for the shared MVSEC protocol')
+        if args.dataset == 'ev3ds':
+            raise ValueError('Render previews require a shared temporal protocol')
         args.preview_dir.mkdir(parents=True,exist_ok=True)
     # Upstream config parses argv at import and resolves its defaults from the checkout.
     sys.path.insert(0, str(args.repository))
@@ -285,7 +291,7 @@ if __name__ == '__main__':
     p.add_argument('--native', action='store_true', help='Use the official EV3DS two-packet protocol')
     p.add_argument('--count', type=int, help='Windows per scene or flight')
     p.add_argument('--preview-dir', type=lambda s: Path(s).resolve(),
-                   help='Score and save the first, middle and last selected window per MVSEC flight')
+                   help='Save three selected MVSEC windows per flight or the first window per DSEC/EventScape sequence')
     p.add_argument('--limit-scenes', type=int)
     args = p.parse_args()
     if args.dataset == 'mvsec' and (args.native or args.calibration is None):

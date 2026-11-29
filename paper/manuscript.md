@@ -75,7 +75,7 @@ These are real-event scores with predicted source poses. In the largest-displace
 
 ## External novel-view baselines on DSEC and EventScape
 
-EA3D reports two-view novel-view synthesis on seven static DSEC sequences. The rows below are from its Table 2. Its two optimization-based baselines use sparse image supervision, and EA3D uses RGB and events at inference. Our experiment uses a single held-out DSEC sequence, an event-only input, and grayscale targets. The reported scores describe each paper's evaluation protocol. [@yu2026ea3d]
+EA3D reports two-view novel-view synthesis on seven static DSEC sequences. The rows below are from its Table 2. E-NeRF and Event3DGS optimize each test scene with sparse image supervision. The evaluation protocol in Section 4.1 describes simulating aligned events for these optimization-based baselines, and Appendix B.1 specifies a 50-frame range for the two-view DSEC setting. EA3D uses RGB and events at inference. Our experiment uses a single held-out DSEC sequence, an event-only input, and grayscale targets. The reported scores describe each paper's evaluation protocol. [@yu2026ea3d]
 
 | DSEC method (published) | PSNR (dB) ↑ | SSIM ↑ | LPIPS ↓ |
 |---|---:|---:|---:|
@@ -95,6 +95,8 @@ For a paired comparison, we rerun EvGGS with its official EV3DS checkpoint and r
 | | EPF, RGB appearance supervision | 18.161 | 0.6099 | 0.5555 | 0.4904 |
 
 EvGGS retains the official 0.8 m depth cap and transfers from EV3DS. EPF is trained on DSEC and EventScape training splits, so the comparison measures the performance of these checkpoints under shared camera and scoring conditions. An external baseline trained on the same DSEC and EventScape data remains to be evaluated.
+
+![First paired held-out window from each dataset. EvGGS and EPF use the same reference source cameras and target image.](dsec_eventscape_evggs.png)
 
 ## EV3DS pilot results
 
