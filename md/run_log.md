@@ -63,6 +63,13 @@
 - 可见性权重通过将叶中心投影回源相机，检查投影范围、正深度及预测表面深度一致性得到。深度采用最近邻读取，颜色采用双线性读取。两组共用可见性融合比例，事件支持只改变可见源之间的相对颜色权重。合成检查覆盖半像素投影、遮挡、越界、零事件权重退化和颜色梯度。
 - GPU 0 依次跑叶内平均和事件支持组，GPU 1 跑仅可见性组。每组保存 4k、8k、12k 检查点，训练阶段只评验证集。以 DSEC 和 EventScape 的最终验证 PSNR 增量等权选择一个实验组，与叶内平均一起做三域留出评测。DSEC 和 EventScape 留出 PSNR 都提升且 LPIPS-VGG 均未退步才推荐替换。19 dB 作为性能目标。
 - 三域留出评测额外把外观分支的事件输入置零，逐窗检查深度、相对位姿及高斯中心保持一致。MVSEC 另报告标定源相机下的对照。第一次运行中断在约 2,000 步，保留了日志和中间权重。三组正式实验由独立服务从共同权重重新启动。 [运行入口](../scripts/run_visibility_experiment.sh) · [验证选型与评测汇总](../scripts/summarize_visibility_fusion.py)
+- 11-29 正式轮次在 16:35 启动，叶内平均与仅可见性组并行（GPU 0 / GPU 1），事件支持组在叶内平均结束后接 GPU 0。三组均保存 4k、8k、12k 权重，训练期只评 144 个验证窗。全程只用 GPU 0、1，GPU 2、3 保持空闲。
+- 已逐步比对 12,000 步的配对采样顺序，三组步号连续、序列与起始帧完全一致，且每 4,034 步一轮内窗口不重复、不越出训练清单。三组配置除 `head` 与 `out` 外逐字段相同，初始权重指向同一 `octree_pixel_mixed_12k/latest.pt`。 [逐窗验证、采样序列与配置](../results/visibility_fusion/)
+- 检查点 SHA-256（均已从服务器原路径重算复核，与归档记录一致）：叶内平均 `0f9338129efa32e0…`（4k）、`19e4d64bcd5f6874…`（8k）、`28dfe117f3d2d07c…`（12k）；仅可见性 `540ac1877891da6e…`、`0619649764aaf108…`、`3d0f2bb98996d133…`；事件支持 `bc23cab03f0857a7…`、`dd2b21cb37d560ab…`、`09c4c4564daf5c2e…`。11 项哈希（含初始头 `f29be4472f61bc68…` 与冻结几何 `8e866eecf4466c15…`）全部核对通过。 [完整哈希](../results/visibility_fusion/checkpoint_hashes.json)
+- 12,000 步验证 PSNR 为 18.1911（叶内平均）、18.1902（仅可见性）、18.1909（事件支持）。DSEC 与 EventScape 等权增量分别为 +0.003575 和 +0.003042 dB，选型文件 `selection.json` 于 18:47:09 写入，留出评测目录 18:52:09 才创建，选型严格先于评测。 [选型](../results/visibility_fusion/selection.json)
+- 三域留出评测于 18:52 完成：DSEC 21 窗、EventScape 463 窗、MVSEC 72 窗，均为已知内参与预测源位姿。仅可见性相对叶内平均的 PSNR 差为 +0.0045、+0.0008、+0.0314 dB，两域 LPIPS-VGG 分别改善 0.0008 和 0.0004，满足采用规则，推荐 `visibility`。19 dB 未达到。 [对比汇总](../results/visibility_fusion/comparison.json)
+- 归档器已用仓库内相机清单逐字节校验训练用清单，从归档重新执行选型与留出汇总，结果与线上 `selection.json`、`comparison.json` 完全一致；同窗渲染 `same_window_renders.png` 覆盖 DSEC、EventScape、MVSEC 的目标、叶内平均、可见性、全零事件与外观置零五列。 [归档目录](../results/visibility_fusion/same_window_renders.png)
+- 外观置零的逐窗一致性：DSEC 21/21、EventScape 463/463、MVSEC 144/144（两组各 72 窗）的高斯数与旋转角完全相同；MVSEC 的源帧、目标帧和渲染内参在两组间逐窗一致。 [MVSEC 逐窗](../results/visibility_fusion/test_visibility/mvsec.json)
 
 - RGB 外观监督组从写入配置到保存 12k 权重约 85 分钟，从保存权重到完成三域评测约 4 分钟，已保存 4k、8k、12k 权重。12k 权重的 SHA-256 为 `92843410bfea784c502a0d6afc617c7922c1a870bad1c0c751a8f6d25c00c415`。已从归档复算并核对所有 12,000 步的配对采样顺序。 [权重和评测清单](../results/run_manifest.json) · [配对结果](../results/source_view_supervision/rgb_teacher_comparison.json)
 
