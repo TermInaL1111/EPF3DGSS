@@ -5,6 +5,8 @@ from torch import nn
 from torch.nn import functional as F
 from torch.nn.utils.rnn import pad_sequence
 
+VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility')
+
 
 class VoxelGaussianHead(nn.Module):
     """Reassemble recurrent features, fuse them spatially, then fuse in 3D."""
@@ -39,8 +41,40 @@ class VoxelGaussianHead(nn.Module):
             nn.init.zeros_(self.color_head[-1].weight)
             nn.init.zeros_(self.color_head[-1].bias)
 
+    @staticmethod
+    def visibility_color(centers, width, fallback, inputs):
+        colors, intrinsic, pose, depth, event_support = inputs
+        with torch.autocast(centers.device.type, enabled=False):
+            local = (centers[None] - pose[:, None, :3, 3]) @ pose[:, :3, :3]
+            projected = local @ intrinsic.transpose(-1, -2)
+            z = local[..., 2]
+            pixel = projected[..., :2] / z.clamp_min(1e-6)[..., None]
+            # Intrinsics are on the DVLT grid; the maps cover the same extent
+            # after half-pixel resizing. Nearest depth avoids interpolating
+            # foreground and background into a surface that does not exist.
+            grid = (pixel + .5) * pixel.new_tensor([2 / 224, 2 / 168]) - 1
+            color = F.grid_sample(colors[:, None], grid[:, None], padding_mode='border',
+                                  align_corners=False)[:, 0, 0]
+            observed_z = F.grid_sample(depth[:, None], grid[:, None], mode='nearest',
+                                       align_corners=False)[:, 0, 0]
+            in_view = (z > 0) & (grid.abs() < 1).all(-1)
+            residual = (observed_z - z).abs()
+            # A leaf center can be displaced from an individual surface sample.
+            tolerance = 2 * width + .01 * z.clamp_min(0)
+            visibility = torch.where(in_view & (observed_z > 0) & torch.isfinite(observed_z),
+                                     (1 - residual / tolerance).clamp_min(0), 0.)
+            weight = visibility
+            if event_support is not None:
+                support = F.grid_sample(event_support[:, None], grid[:, None],
+                                        padding_mode='border', align_corners=False)[:, 0, 0]
+                weight = weight * (1 + support.clamp(0, 10).log1p())
+            visible = (weight * color).sum(0) / weight.sum(0).clamp_min(1e-8)
+            blend = .5 * visibility.sum(0).clamp(max=1)
+            return fallback.lerp(visible, blend)
+
     def forward(self, pyramid, appearance, points, valid, confidence=None, boundary=None,
-                event_leaf_ranking=False, matched_leaf_budget=False, source_intrinsics=None):
+                event_leaf_ranking=False, matched_leaf_budget=False, source_intrinsics=None,
+                view_geometry=None):
         fused = None
         for patch, project, refine, size in zip(
                 reversed(pyramid), self.projections, self.refine,
@@ -70,13 +104,19 @@ class VoxelGaussianHead(nn.Module):
             views = torch.arange(appearance.shape[0] // points.shape[0], device=points.device)
             views = views.repeat_interleave(appearance.shape[-2] * appearance.shape[-1])
             boundaries = [None] * len(points) if boundary is None else boundary
+            visibility = [None] * len(points)
+            if view_geometry is not None:
+                layout = (len(points), -1, *appearance.shape[-2:])
+                intrinsic, pose, depth, event_support = view_geometry
+                support = [None] * len(points) if event_support is None else event_support
+                visibility = list(zip(color_map.reshape(layout), intrinsic, pose, depth, support, strict=True))
             scenes = [
                 self.decode_octree(xyz[mask], features[mask], views[mask], conf[mask],
                                    None if score is None else score[mask],
                                    event_leaf_ranking, matched_leaf_budget,
                                    None if color_map is None else color_map[index][mask],
                                    None if color0 is None else color0[index],
-                                   None if source_k is None else source_k[index])
+                                   None if source_k is None else source_k[index], visibility[index])
                 for index, (xyz, features, mask, conf, score) in enumerate(zip(
                     points, dense, valid, confidence, boundaries, strict=True))
             ]
@@ -106,7 +146,7 @@ class VoxelGaussianHead(nn.Module):
 
     def decode_octree(self, points, features, views, confidence, boundary=None,
                       event_leaf_ranking=True, matched_leaf_budget=False, colors=None,
-                      color0=None, source_k=None):
+                      color0=None, source_k=None, view_appearance=None):
         from vggt.utils.octdensify import max_view_counts, select_leaves
 
         if not len(points):
@@ -165,6 +205,8 @@ class VoxelGaussianHead(nn.Module):
                     sampled = F.grid_sample(color0[None, None], grid[None, None],
                                             align_corners=False)[0, 0, 0]
                     base = torch.where(valid, sampled, base)
+                if view_appearance is not None:
+                    base = self.visibility_color(center[selected], self.voxel_size_m * factor, base, view_appearance)
                 base_colors.append(base)
         cloud = self.decode_attributes(torch.cat(centers), torch.cat(fused), torch.cat(widths),
                                        None if colors is None else torch.cat(base_colors))

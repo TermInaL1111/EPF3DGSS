@@ -17,6 +17,7 @@ from event_depth_boundary import event_bins, load_temporal_boundary, temporal_co
 from event_dvlt import EventDVLT, load_rgb, load_scene_weights, render, voxelize
 from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics
+from voxel_gaussians import VISIBILITY_HEADS
 
 
 def geometry_audit(cloud, depth, intrinsics, poses, query, query_k):
@@ -95,11 +96,12 @@ def run(args, data, checkpoint, test):
     model.configure_head(args.head)
     if args.init_head:
         previous = torch.load(args.init_head,map_location='cpu',weights_only=True)
-        if (previous.get('head') != args.head or previous.get('boundary') or
+        shared_pixel_head = previous.get('head') == 'octree_pixel' and args.head in VISIBILITY_HEADS
+        if ((previous.get('head') != args.head and not shared_pixel_head) or previous.get('boundary') or
                 any(name not in previous['model'] or not torch.equal(tensor,previous['model'][name])
                     for name,tensor in weights.items())):
             raise ValueError('Initial head must use the same frozen geometry and head type')
-        load_scene_weights(model,previous)
+        load_scene_weights(model,dict(previous,head=args.head))
     boundary = None
     if args.boundary:
         boundary_source = torch.load(args.boundary, weights_only=True, map_location='cpu')
@@ -186,7 +188,8 @@ def run(args, data, checkpoint, test):
         source = data[seq]
         return torch.stack([event_bins(source.packet(view, index), (480,640)) for view in (0,1)])
 
-    def predict(item, empty=False, training=False, source_control=None):
+    def predict(item, empty=False, training=False, source_control=None, zero_appearance=False,
+                geometry_check=None):
         voxel,field,detail,depth,ki,poses,query,k,gray = (x[None].cuda() for x in sample(*item))
         if empty:
             voxel,field,detail = torch.zeros_like(voxel),torch.zeros_like(field),torch.zeros_like(detail)
@@ -202,13 +205,22 @@ def run(args, data, checkpoint, test):
             cameras = (ki,poses)
         refine = (temporal_corrector(boundary,boundary_counts(*item).cuda(),empty,args.preserve_boundary_scale)
                   if boundary else None)
+        appearance = (torch.zeros_like(voxel), torch.zeros_like(detail)) if zero_appearance else None
         with torch.autocast('cuda',dtype=torch.bfloat16):
             cloud = model(voxel.float(),field.float(),detail_field=detail.float(),
                           steps=16,calibrated_geometry=calibrated,
-                          source_cameras=cameras, depth_refinement=refine,
+                          source_cameras=cameras, depth_refinement=refine, appearance_inputs=appearance,
                           return_geometry=args.source_depth_control and source_control == 'both' and not empty,
                           reference_metric_depth=depth if source_control == 'reference_depth' else None,
                           event_leaf_ranking=args.event_leaves, matched_leaf_budget=bool(boundary))
+        if geometry_check is not None:
+            if zero_appearance:
+                for key, reference in geometry_check.items():
+                    actual = cloud[key]
+                    if actual.shape != reference.shape or not torch.allclose(actual, reference, atol=1e-4, rtol=1e-4):
+                        raise ValueError(f'Appearance intervention changed {key} in {item}')
+            else:
+                geometry_check.update({key: cloud[key] for key in ('centers', 'source_depth', 'rotation', 'translation')})
         coverage = None
         render_k = k
         if args.target_pixel_centers:
@@ -292,6 +304,10 @@ def run(args, data, checkpoint, test):
                 psnr,ssim = gray_metrics(source,target)
                 row.update(source_copy_psnr=float(psnr[0]),source_copy_ssim=float(ssim[0]))
             variants = [('matched',False,None),('zero',True,None)]
+            geometry_check = None
+            if args.appearance_control:
+                variants.append(('zero_appearance',False,None))
+                geometry_check = {}
             if args.source_camera_control:
                 variants += [('matched_calibrated',False,'both'),('zero_calibrated',True,'both')]
             if args.source_camera_components:
@@ -299,7 +315,9 @@ def run(args, data, checkpoint, test):
             if args.source_depth_control:
                 variants.append(('matched_reference_depth',False,'reference_depth'))
             for key,empty,source_control in variants:
-                image,gray,count,_,coverage,_,_ = predict(item,empty,source_control=source_control)
+                image,gray,count,_,coverage,_,_ = predict(
+                    item,empty,source_control=source_control,zero_appearance=key == 'zero_appearance',
+                    geometry_check=geometry_check if key in ('matched','zero_appearance') else None)
                 if coverage is not None:
                     row.update({f'{key}_{metric}':value for metric,value in coverage.items()})
                 if count is not None:
@@ -395,11 +413,16 @@ def run(args, data, checkpoint, test):
             evaluate(val,f'{step:06}')
     if args.steps:
         evaluate(val,f'{args.steps:06}')
-    for label, (names, native) in test.items():
-        evaluate([(name,index) for name in names for index in data[name].indices],label,native)
+    if not args.validation_only:
+        for label, (names, native) in test.items():
+            evaluate([(name,index) for name in names for index in data[name].indices],label,native)
 
 
 def main(args):
+    if args.validation_only and not args.steps:
+        raise ValueError('Validation-only training requires a positive step budget')
+    if args.appearance_control and (args.steps or args.head not in ('octree_pixel', *VISIBILITY_HEADS)):
+        raise ValueError('Appearance control requires evaluation of a frozen pixel-color octree head')
     if not np.isfinite(args.source_view_weight) or args.source_view_weight < 0:
         raise ValueError('Source-view weight must be finite and nonnegative')
     if args.source_view_weight and not (args.eventscape_cameras or args.dsec_temporal_cameras):
@@ -512,6 +535,9 @@ def main(args):
         config.pop('source_depth_control')
     if not args.known_source_intrinsics:
         config.pop('known_source_intrinsics')
+    for key in ('appearance_control', 'validation_only'):
+        if not config[key]:
+            config.pop(key)
     if args.lr == 3e-4:
         config.pop('lr')
     args.out.parent.mkdir(parents=True,exist_ok=True)
@@ -520,15 +546,16 @@ def main(args):
         fcntl.flock(lock,fcntl.LOCK_EX)
         if args.out.exists():
             recorded = json.loads((args.out/'config.json').read_text())
-            validation = args.out/f'val_{args.steps:06}.json'
+            validation = ([args.out/f'val_{args.steps:06}.json'] if args.steps else [])
+            if not args.validation_only:
+                validation.extend(args.out/f'val_{label}.json' for label in test)
             checkpoint = args.out/'latest.pt'
-            if (dict({'head':'legacy'}, **recorded) == config and validation.is_file() and
-                    all((args.out/f'val_{label}.json').is_file() for label in test) and
+            if (dict({'head':'legacy'}, **recorded) == config and validation and
+                    all(path.is_file() and json.loads(path.read_text()) for path in validation) and
                     (args.steps == 0 or checkpoint.is_file())):
-                rows = json.loads(validation.read_text())
                 state = (torch.load(checkpoint,map_location='cpu',weights_only=True)
                          if args.steps else {'step':0})
-                if rows and state['step'] == args.steps:
+                if state['step'] == args.steps:
                     print('Using completed run',args.out,flush=True)
                     return
             raise FileExistsError(f'Output already contains another or incomplete run: {args.out}')
@@ -540,12 +567,16 @@ def main(args):
             if args.eventscape_cameras:
                 from eventscape_gaussian_data import open_gaussian_sequences
 
-                data = open_gaussian_sequences(args.eventscape_root or args.root,eventscape_splits,stack,
+                splits = {name: sequences for name, sequences in eventscape_splits.items()
+                          if name != 'test' or not args.validation_only}
+                data = open_gaussian_sequences(args.eventscape_root or args.root,splits,stack,
                                                target_offset=args.target_offset)
             if args.dsec_temporal_cameras:
                 from dsec_temporal_gaussian_data import DSECTemporalGaussianSequence
 
-                for split in dsec_splits.values():
+                for name, split in dsec_splits.items():
+                    if name == 'test' and args.validation_only:
+                        continue
                     for sequence, cameras in split.items():
                         try:
                             source = DSECTemporalGaussianSequence(args.root,sequence,cameras,
@@ -580,7 +611,7 @@ if __name__=='__main__':
     parser.add_argument('--train',nargs='+')
     parser.add_argument('--val',nargs='+')
     parser.add_argument('--geometry',choices=('calibrated','predicted'),required=True)
-    parser.add_argument('--head',choices=('legacy','fixed','voxel','octree','octree_pixel','octree_pixel_center','octree_pixel_fine','octree_pixel_deep','vg2gt','vg2gt_pixel','vg2gt_octree'),
+    parser.add_argument('--head',choices=('legacy','fixed','voxel','octree','octree_pixel',*VISIBILITY_HEADS,'octree_pixel_center','octree_pixel_fine','octree_pixel_deep','vg2gt','vg2gt_pixel','vg2gt_octree'),
                         help='Defaults to fixed for predicted geometry from full-coverage distillation')
     parser.add_argument('--boundary', type=Path, help='Frozen EventScape temporal boundary checkpoint')
     parser.add_argument('--preserve-boundary-scale', action='store_true')
@@ -623,4 +654,6 @@ if __name__=='__main__':
                         help='Also keep step_XXXXXX.pt every N optimizer steps')
     parser.add_argument('--seed',type=int,default=10)
     parser.add_argument('--val-limit',type=int,default=24)
+    parser.add_argument('--validation-only',action='store_true',help='Keep test sets unopened for evaluation during model selection')
+    parser.add_argument('--appearance-control',action='store_true',help='Zero direct appearance inputs with event geometry held fixed')
     main(parser.parse_args())

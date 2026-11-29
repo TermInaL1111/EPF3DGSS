@@ -9,6 +9,7 @@ from dvlt.model.dvlt.model import DVLTModel, _slice_expand_flatten
 from dvlt.common.rays import rays_to_pose
 from dvlt.common.rotation import mat_to_quat
 from gsplat import rasterization
+from voxel_gaussians import VISIBILITY_HEADS
 
 
 def load_rgb(assets, device='cuda'):
@@ -124,7 +125,7 @@ class EventDVLT(nn.Module):
             from vg2gt_octree_gaussians import SelfSplittingOctreeHead
 
             head = SelfSplittingOctreeHead()
-        elif kind == 'octree_pixel':
+        elif kind in ('octree_pixel', *VISIBILITY_HEADS):
             from voxel_gaussians import VoxelGaussianHead
 
             head = VoxelGaussianHead(octree=True, per_pixel_color=True)
@@ -199,7 +200,7 @@ class EventDVLT(nn.Module):
         if (event_leaf_ranking or matched_leaf_budget) and (self.head_type != 'octree' or depth_refinement is None):
             raise ValueError('Event leaf ranking requires an octree head and boundary predictions')
         leaf_scores = None
-        use_voxels = self.head_type in ('voxel', 'octree', 'octree_pixel', 'octree_pixel_center', 'octree_pixel_fine', 'octree_pixel_deep', 'vg2gt', 'vg2gt_pixel', 'vg2gt_octree')
+        use_voxels = self.head_type in ('voxel', 'octree', 'octree_pixel', *VISIBILITY_HEADS, 'octree_pixel_center', 'octree_pixel_fine', 'octree_pixel_deep', 'vg2gt', 'vg2gt_pixel', 'vg2gt_octree')
         if use_voxels and (steps < 4 or calibrated_geometry is not None):
             raise ValueError('The voxel head requires predicted depth and at least four recurrent steps')
         feature_states = [] if use_voxels else None
@@ -284,12 +285,23 @@ class EventDVLT(nn.Module):
             points = center.flatten(1,2)
             valid = torch.isfinite(points).all(-1) & (depth.reshape(b,-1) > 0)
             confidence = None
-            if self.head_type in ('octree', 'octree_pixel', 'octree_pixel_center', 'octree_pixel_fine', 'octree_pixel_deep', 'vg2gt_octree'):
+            if self.head_type in ('octree', 'octree_pixel', *VISIBILITY_HEADS, 'octree_pixel_center', 'octree_pixel_fine', 'octree_pixel_deep', 'vg2gt_octree'):
                 confidence = resize(depth_confidence.reshape(b*s,1,168,224).float()).reshape(b,-1)
+            view_args = {}
+            if self.head_type in VISIBILITY_HEADS:
+                pose = relative.float().clone()
+                pose[..., :3, 3] *= translation_scale
+                support = None
+                if self.head_type == 'octree_pixel_visibility':
+                    support = appearance_voxel.float().abs().sum(2, keepdim=True)
+                    support = F.avg_pool2d(support.flatten(0, 1), 5, stride=1, padding=2)
+                    support = support.reshape(b,s,480,640)
+                view_args['view_geometry'] = (intrinsic.float(), pose, depth.reshape(b,s,480,640),
+                                              support)
             result = self.gs_head([self.geometry_features(patch_grid(state)) for state in feature_states],
                                   appearance, points, valid, confidence=confidence, boundary=leaf_scores,
                                   event_leaf_ranking=event_leaf_ranking, matched_leaf_budget=matched_leaf_budget,
-                                  source_intrinsics=intrinsic if self.head_type == 'octree_pixel_center' else None)
+                                  source_intrinsics=intrinsic if self.head_type == 'octree_pixel_center' else None, **view_args)
             result.update(tokens=tokens,masked=hidden,source_depth=depth.reshape(b,s,480,640),
                           rotation=relative[:,1,:3,:3],translation=relative[:,1,:3,3]*translation_scale)
             if return_geometry:

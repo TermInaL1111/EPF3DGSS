@@ -49,6 +49,8 @@ def main(args):
         raise ValueError('The calibrated source control requires a trained render model')
     if args.input_path_control and not args.calibrated_source_control:
         raise ValueError('Input path controls require calibrated source cameras')
+    if args.appearance_control and (args.geometry_only or args.boundary):
+        raise ValueError('Appearance control requires a trained render model without external refinement')
     if args.depth_feature_control and not args.input_path_control:
         raise ValueError('Depth/feature controls require input path controls')
     if args.preview_dir:
@@ -152,13 +154,16 @@ def main(args):
                         ('real_depth_zero_features_calibrated',torch.zeros_like(vox),torch.zeros_like(field),None,False),
                         ('zero_depth_real_features_calibrated',vox,field,None,False),
                     ))
+            if args.appearance_control:
+                variants.append(('zero_appearance',vox,field,None,False))
             budget_scenes = {}
             readouts, supports = {}, {}
+            appearance_geometry = {}
             depth_sources = {'real_depth_zero_features_calibrated':'matched_calibrated',
                              'zero_depth_real_features_calibrated':'zero_calibrated'}
             for key,v,f,refinement,rank_leaves in variants:
                 appearance = None
-                if key == 'zero_appearance_calibrated':
+                if key in ('zero_appearance','zero_appearance_calibrated'):
                     appearance = (torch.zeros_like(vox),torch.zeros_like(field))
                 elif key == 'zero_geometry_calibrated':
                     appearance = (vox,field)
@@ -186,6 +191,14 @@ def main(args):
                     if (scene['centers'].shape != reference.shape or
                             not torch.allclose(scene['centers'],reference,rtol=1e-4,atol=1e-4)):
                         raise ValueError(f'Depth-fixed intervention changed Gaussian centers in {flight}/{start}')
+                if args.appearance_control and key in ('matched','zero_appearance'):
+                    for attribute in ('centers','source_depth','rotation','translation'):
+                        value = scene[attribute]
+                        if key == 'matched':
+                            appearance_geometry[attribute] = value
+                        elif (value.shape != appearance_geometry[attribute].shape or
+                              not torch.allclose(value,appearance_geometry[attribute],rtol=1e-4,atol=1e-4)):
+                            raise ValueError(f'Appearance intervention changed {attribute} in {flight}/{start}')
                 if args.geometry_only:
                     rays = raw['rays'].float()
                     poses, _ = rays_to_pose(rays,torch.ones_like(rays[...,0]),168,224,14)
@@ -195,7 +208,7 @@ def main(args):
                     continue
                 rot = scene["rotation"][0].T @ right[:3,:3]
                 preview = (args.preview_dir/f'{flight}_{start}_{key}.png'
-                           if args.preview_dir and key in ('matched','zero','matched_calibrated','zero_calibrated')
+                           if args.preview_dir and key in ('matched','zero','matched_calibrated','zero_calibrated','zero_appearance')
                            else None)
                 row[key] = image_scores(scene, query, target, perceptual,preview)
                 row[key]['rotation_deg'] = float(((rot.trace()-1)/2).clamp(-1,1).acos().rad2deg())
@@ -239,6 +252,8 @@ if __name__=="__main__":
                    help="Use virtual DAVIS intrinsics with predicted source poses in the primary comparison")
     p.add_argument("--input-path-control",action="store_true",
                    help="Independently zero geometry and direct appearance events")
+    p.add_argument("--appearance-control",action="store_true",
+                   help="Zero only direct appearance events under the primary predicted-pose protocol")
     p.add_argument("--depth-feature-control",action="store_true",
                    help="Cross predicted depth/confidence and recurrent features with direct appearance held at zero")
     main(p.parse_args())
