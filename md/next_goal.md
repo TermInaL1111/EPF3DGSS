@@ -22,11 +22,11 @@ cd refs/Draftpaper_loop_repo
 .venv/bin/python -m draftpaper_cli.cli verify-next-action --project "$project"
 ```
 
-本地项目已同步中英文研究目标，围绕源视图监督、几何迁移和源相机控制组织证据。当前运行时检查通过，已将 12k 配对渲染表、三域同窗图、汇总 JSON 和 MVSEC 官方权重复评逐窗结果导入现有项目。Draftpaper 的结果清单现有 7 张图和 8 张表。正式稿件证据绑定与文献确认仍待完成。 [研究目标](../paper/research_objective.json) · [英文稿](../paper/manuscript.md) · [Draftpaper_loop 上游](https://github.com/xiejhhhhhh/Draftpaper_loop)
+本地项目已同步中英文研究目标，围绕源视图监督、几何迁移和源相机控制组织证据。当前运行时检查通过，已将 12k 配对渲染表、三域同窗图、汇总 JSON 和 MVSEC 官方权重复评逐窗结果导入现有项目。Draftpaper 的结果清单现有 7 张图和 8 张表。证据绑定与文献合并已按作者确认应用。Draftpaper 的结果段生成仍要求结果有效性评估，本地英文稿和 PDF 已包含核验结果。 [研究目标](../paper/research_objective.json) · [英文稿](../paper/manuscript.md) · [Draftpaper_loop 上游](https://github.com/xiejhhhhhh/Draftpaper_loop)
 
-已生成证据绑定预览，覆盖三域主协议和 MVSEC 标定位姿对照的 60 项渲染数值，DSEC、EventScape 和 MVSEC night1 的 80 项几何数值，以及 RGB 外观监督的 64 项渲染数值。Draftpaper 逐项核对了数值和来源。预览编号为 `binding-packet-967ab2447a484a538eca26439fc6d2cd`，位于本地项目的 `review/evidence_bindings/`，正式绑定等待人工检查点。
+已生成证据绑定预览，覆盖三域主协议和 MVSEC 标定位姿对照的 60 项渲染数值，DSEC、EventScape 和 MVSEC night1 的 80 项几何数值，以及 RGB 外观监督的 64 项渲染数值。Draftpaper 逐项核对了数值和来源。预览编号为 `binding-packet-967ab2447a484a538eca26439fc6d2cd`，位于本地项目的 `review/evidence_bindings/`，作者确认后已应用，回执为 `binding-receipt-29a0512832ea4177a5561ee3ad266162`。证据登记状态为 ready，204 条记录均已登记。
 
-已将 REALM 与 Déjà View 的正式书目信息注册为方法来源。Draftpaper 的 `references/literature_merge_preview.json` 提议在保留 10 条现有文献的基础上新增这两条，待确认后应用。 [书目文件](../paper/geometry_references.bib) · [REALM 原论文](https://arxiv.org/abs/2605.00271) · [Déjà View 原论文](https://arxiv.org/abs/2605.30215)
+已将 REALM 与 Déjà View 的正式书目信息注册为方法来源。Draftpaper 的 `references/literature_merge_preview.json` 已按作者确认执行合并，保留 10 条现有记录并新增两条，书目共 12 条。 [书目文件](../paper/geometry_references.bib) · [REALM 原论文](https://arxiv.org/abs/2605.00271) · [Déjà View 原论文](https://arxiv.org/abs/2605.30215)
 
 ## 源视图监督运行
 

@@ -49,7 +49,7 @@
 
 ## 配对续训与评测
 
-- RGB 外观监督组完成 12,000 步及三域留出评测，已保存 4k、8k、12k 权重。12k 权重的 SHA-256 为 `92843410bfea784c502a0d6afc617c7922c1a870bad1c0c751a8f6d25c00c415`。已从归档复算并核对所有 12,000 步的配对采样顺序。 [权重和评测清单](../results/run_manifest.json) · [配对结果](../results/source_view_supervision/rgb_teacher_comparison.json)
+- RGB 外观监督组从写入配置到保存 12k 权重约 85 分钟，从保存权重到完成三域评测约 4 分钟，已保存 4k、8k、12k 权重。12k 权重的 SHA-256 为 `92843410bfea784c502a0d6afc617c7922c1a870bad1c0c751a8f6d25c00c415`。已从归档复算并核对所有 12,000 步的配对采样顺序。 [权重和评测清单](../results/run_manifest.json) · [配对结果](../results/source_view_supervision/rgb_teacher_comparison.json)
 
 
 - RGB 教师组已保存 8,000 步权重，SHA-256 为 `370f6894fc41f9bdb3aabea85b93e5068d660f66bb3b84db50b9f4068074bf05`。8,068 步配对验证已归档。 [验证汇总](../results/source_view_supervision/rgb_teacher_validation_008068.json)
