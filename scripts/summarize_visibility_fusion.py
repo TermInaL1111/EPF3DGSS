@@ -60,20 +60,30 @@ def compare(arms, conditions):
     return dict(windows=len(reference), means=means, vs_average=improvements, input_effect=input_effect)
 
 
-def select(root):
+def camera_config(config, archived_cameras):
+    if archived_cameras is None:
+        return config
+    return config | {key: str(archived_cameras / Path(config[key]).name)
+                     for key in ('dsec_temporal_cameras', 'eventscape_cameras')}
+
+
+def select(root, archived_cameras=None):
     configs = {arm: read_json(root / arm / 'config.json') for arm in HEADS}
     shared = [{k: v for k, v in config.items() if k not in ('head', 'out')} for config in configs.values()]
     if any(config != shared[0] for config in shared[1:]):
         raise ValueError('The arms differ beyond the appearance fusion choice')
-    config = shared[0]
+    config = camera_config(shared[0], archived_cameras)
     if not config.get('validation_only') or not config.get('known_source_intrinsics'):
         raise ValueError('Selection requires validation-only predicted-pose runs with known intrinsics')
     steps = config['steps']
+    hashes = read_json(root / 'checkpoint_hashes.json') if archived_cameras is not None else None
     train_windows = set.union(*(manifest_windows(config, dataset, 'train') for dataset in DATASETS))
     schedules, arms = {}, {}
     for arm, head in HEADS.items():
         folder = root / arm
-        if configs[arm]['head'] != head or not (folder / f'step_{steps:06}.pt').is_file():
+        checkpoint = f'{arm}/step_{steps:06}.pt'
+        present = checkpoint in hashes if hashes is not None else (root / checkpoint).is_file()
+        if configs[arm]['head'] != head or not present:
             raise ValueError(f'Wrong head or missing final checkpoint for {arm}')
         with (folder / 'train.jsonl').open() as stream:
             schedules[arm] = [(row['step'], row['sequence'], row['frame']) for row in map(json.loads, stream)]
@@ -106,7 +116,7 @@ def select(root):
                 validation=validation)
 
 
-def held_out(root, selection):
+def held_out(root, selection, archived_cameras=None):
     selected = selection['selected']
     test = {}
     for dataset in (*DATASETS, 'mvsec'):
@@ -124,7 +134,7 @@ def held_out(root, selection):
                        for field in ('sources', 'target', 'query_raster_intrinsics')):
                     raise ValueError(f'MVSEC source, target or intrinsics differ for {key}')
         else:
-            config = read_json(root / 'average' / 'config.json')
+            config = camera_config(read_json(root / 'average' / 'config.json'), archived_cameras)
             declared = manifest_windows(config, dataset, 'test')
             if arms['average'].keys() - declared:
                 raise ValueError(f'{dataset} contains windows outside the held-out manifest')
@@ -140,8 +150,9 @@ if __name__ == '__main__':
     parser.add_argument('root', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--selection', type=Path, help='A previously locked validation report for held-out scoring')
+    parser.add_argument('--archived-cameras', type=Path, help='Replay archived scores with checked-in camera manifests')
     args = parser.parse_args()
-    selection = read_json(args.selection) if args.selection else select(args.root)
-    report = held_out(args.root, selection) if args.selection else selection
+    selection = read_json(args.selection) if args.selection else select(args.root, args.archived_cameras)
+    report = held_out(args.root, selection, args.archived_cameras) if args.selection else selection
     with args.output.open('x') as stream:
         stream.write(json.dumps(report, indent=2, allow_nan=False) + '\n')
