@@ -70,6 +70,7 @@
 - 三域留出评测于 18:52 完成：DSEC 21 窗、EventScape 463 窗、MVSEC 72 窗，均为已知内参与预测源位姿。仅可见性相对叶内平均的 PSNR 差为 +0.0045、+0.0008、+0.0314 dB，两域 LPIPS-VGG 分别改善 0.0008 和 0.0004，满足采用规则，推荐 `visibility`。19 dB 未达到。 [对比汇总](../results/visibility_fusion/comparison.json)
 - 归档器已用仓库内相机清单逐字节校验训练用清单，从归档重新执行选型与留出汇总，结果与线上 `selection.json`、`comparison.json` 完全一致；同窗渲染 `same_window_renders.png` 覆盖 DSEC、EventScape、MVSEC 的目标、叶内平均、可见性、全零事件与外观置零五列。 [归档目录](../results/visibility_fusion/same_window_renders.png)
 - 外观置零的逐窗一致性：DSEC 21/21、EventScape 463/463、MVSEC 144/144（两组各 72 窗）的高斯数与旋转角完全相同；MVSEC 的源帧、目标帧和渲染内参在两组间逐窗一致。 [MVSEC 逐窗](../results/visibility_fusion/test_visibility/mvsec.json)
+- Draftpaper 证据先由自动服务生成冻结预览，packet `49f65e4f…`，136 条绑定（验证 48、留出 88），源工件 `results/evidence/visibility_fusion.json` 与归档 `comparison.json` 逐字节一致，136 条源定位按 tolerance 0 复算通过。作者确认该哈希后应用，回执 `binding-receipt-99dc2f1e…`（回执 SHA-256 `91b1e083…`）；`inspect-evidence-bindings` 复核为 372 条记录、4 条回执、未完成 0、来源漂移 0，`detect-artifact-drift` clean，`release_eligible` 仍为 false。 [证据预览](../results/visibility_fusion/draftpaper_preview.json)
 
 - RGB 外观监督组从写入配置到保存 12k 权重约 85 分钟，从保存权重到完成三域评测约 4 分钟，已保存 4k、8k、12k 权重。12k 权重的 SHA-256 为 `92843410bfea784c502a0d6afc617c7922c1a870bad1c0c751a8f6d25c00c415`。已从归档复算并核对所有 12,000 步的配对采样顺序。 [权重和评测清单](../results/run_manifest.json) · [配对结果](../results/source_view_supervision/rgb_teacher_comparison.json)
 
