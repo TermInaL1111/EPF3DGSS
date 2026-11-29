@@ -47,6 +47,10 @@
 - 复现某个头需要同时有：本仓库对应 commit 的代码 + `eventscape_realm_20k/geometry/latest.pt` + 该 run 的 `latest.pt`。
 - 评测命令统一为：`--head <head> --steps 0 --init-head <run>/latest.pt --known-source-intrinsics --target-offset 4`。
 
+## DSEC 两视图 50 帧跨度
+
+- 在七条高斯头训练以外的 DSEC 序列生成 21 个不重叠片段。两段 LiDAR 驱车注册 6,241 帧 LiDAR 扫描。GPU 0 评测 EPF，GPU 1 评测 EvGGS。84 个已配对目标的逐视图分数、相机矩阵及哈希已归档。逐场景方法使用 EA3D 论文原表。 [结果](../results/dsec_wide_nvs/comparison.json) · [复现](../scripts/run_dsec_wide_nvs.sh)
+
 ## DSEC 与 EventScape 外部基线
 
 - 使用 GPU 0、1 完成 EvGGS 官方权重零样本评测和 EPF 参考源位姿复评。核对 DSEC 21 窗与 EventScape 463 窗的序列、起始帧、两帧源输入和目标帧，归档逐窗指标、权重和测试清单摘要。 [运行汇总](../results/external_nvs/comparison.json) · [复现命令](evggs_baseline.md)

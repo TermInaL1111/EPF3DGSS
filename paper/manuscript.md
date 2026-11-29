@@ -98,6 +98,21 @@ EvGGS retains the official 0.8 m depth cap and transfers from EV3DS. EPF is trai
 
 ![First paired held-out window from each dataset. EvGGS and EPF use the same reference source cameras and target image.](dsec_eventscape_evggs.png)
 
+### Two source views separated by 50 frames on DSEC
+
+We evaluate the frozen EPF checkpoint at the 50-frame input spacing specified in EA3D Appendix B.1. Seven sequences excluded from Gaussian-head training provide 21 disjoint spans. Six sequences previously served as validation data. Each span uses source indices 0 and 50 and target indices 10, 25, 40, and 60. The median source-camera displacement is 16.51 m. KISS-ICP applied to the DSEC LiDAR recordings supplies the reference trajectory. EPF uses two 50 ms real event packets, and we score the full grayscale target at 640 × 480. The exact EA3D evaluation frame list was unavailable, so we report the results for the declared DSEC protocol. [@yu2026ea3d] · [Paired window results](../results/dsec_wide_nvs/comparison.json)
+
+| Method, 84 target views | PSNR (dB) ↑ | SSIM ↑ | LPIPS-VGG ↓ | LPIPS-Alex ↓ |
+|---|---:|---:|---:|---:|
+| EPF, predicted source poses | 14.345 | 0.6148 | 0.6826 | 0.7511 |
+| EPF, reference source poses | 14.833 | 0.6243 | 0.6787 | 0.7352 |
+| EPF, zero events | 8.974 | 0.2792 | 0.6876 | 0.8346 |
+| EvGGS official, reference source poses | 7.492 | 0.0137 | 0.6894 | 0.8420 |
+
+The reference source poses improve EPF PSNR by 0.49 dB overall and by 1.86 dB on the extrapolated targets. The E-NeRF and Event3DGS values in the published DSEC table retain their original optimization and input protocols.
+
+![First DSEC evaluation span with 50 frames between the sources. The same target image is scored for all four local conditions.](dsec_wide_nvs.png)
+
 ## EV3DS pilot results
 
 ### EvGGS under its native EV3DS protocol
