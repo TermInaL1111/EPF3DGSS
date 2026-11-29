@@ -22,13 +22,17 @@ cd refs/Draftpaper_loop_repo
 .venv/bin/python -m draftpaper_cli.cli verify-next-action --project "$project"
 ```
 
-本地项目已同步中英文研究目标，围绕源视图监督、几何迁移和源相机控制组织证据。当前运行时检查通过，已将 12k 配对渲染表、三域同窗图、汇总 JSON 和 MVSEC 官方权重复评逐窗结果导入现有项目。Draftpaper 的结果清单现有 7 张图和 8 张表。证据绑定与文献合并已按作者确认应用。Draftpaper 以 19 dB 目标运行有效性评估，返回 `revise_required`。该项目缺少其方法阶段要求的运行清单，自动生成的证据上下文也高于结果段上限。仓库英文稿和 PDF 已包含三域结果表、渲染图及使用已确认 Draftpaper 书目生成的引文。 [研究目标](../paper/research_objective.json) · [英文稿](../paper/manuscript.md) · [Draftpaper_loop 上游](https://github.com/xiejhhhhhh/Draftpaper_loop)
+本地项目已同步中英文研究目标，围绕源视图监督、几何迁移和源相机控制组织证据。当前运行时检查通过，已将 12k 配对渲染表、三域同窗图、汇总 JSON 和 MVSEC 官方权重复评逐窗结果导入现有项目。Draftpaper 的结果清单现有 9 张图和 10 张表。证据绑定与文献合并已按作者确认应用。Draftpaper 以 19 dB 目标运行有效性评估，返回 `revise_required`。该项目缺少其方法阶段要求的运行清单，自动生成的证据上下文也高于结果段上限。仓库英文稿和 PDF 已包含三域结果表、渲染图及使用已确认 Draftpaper 书目生成的引文。 [研究目标](../paper/research_objective.json) · [英文稿](../paper/manuscript.md) · [Draftpaper_loop 上游](https://github.com/xiejhhhhhh/Draftpaper_loop)
 
 已生成证据绑定预览，覆盖三域主协议和 MVSEC 标定位姿对照的 60 项渲染数值，DSEC、EventScape 和 MVSEC night1 的 80 项几何数值，以及 RGB 外观监督的 64 项渲染数值。Draftpaper 逐项核对了数值和来源。预览编号为 `binding-packet-967ab2447a484a538eca26439fc6d2cd`，位于本地项目的 `review/evidence_bindings/`，作者确认后已应用，回执为 `binding-receipt-29a0512832ea4177a5561ee3ad266162`。证据登记状态为 ready，204 条记录均已登记。
 
 已将 REALM 与 Déjà View 的正式书目信息注册为方法来源。Draftpaper 的 `references/literature_merge_preview.json` 已按作者确认执行合并，保留 10 条现有记录并新增两条，书目共 12 条。 [书目文件](../paper/geometry_references.bib) · [REALM 原论文](https://arxiv.org/abs/2605.00271) · [Déjà View 原论文](https://arxiv.org/abs/2605.30215)
 
-DSEC 和 EventScape 的同窗 EvGGS 对照已通过逐窗复算。Draftpaper 新表含两域和两个模型的四项指标，作者确认后应用回执 `binding-receipt-8122350b9c164d26ace8ab6ee8519d51`。登记器现有 220 条记录，两个回执均通过来源漂移检查。EA3D 的逐场景优化基线来自论文表 2，保留其原协议。 [汇报与渲染](1128.md#4-dsec-与-eventscape-的新视角外部基线) · [复算命令](evggs_baseline.md#dsec-与-eventscape-留出复评)
+DSEC 和 EventScape 的同窗 EvGGS 对照已通过逐窗复算。Draftpaper 新表含两域和两个模型的四项指标，作者确认后应用回执 `binding-receipt-8122350b9c164d26ace8ab6ee8519d51`。此批完成后登记器有 220 条记录，两个回执均通过来源漂移检查。EA3D 的逐场景优化基线来自论文表 2，保留其原协议。 [汇报与渲染](1128.md#4-dsec-与-eventscape-的新视角外部基线) · [复算命令](evggs_baseline.md#dsec-与-eventscape-留出复评)
+
+50 帧跨度的 DSEC 实验另登记 16 项指标，回执为 `binding-receipt-60a97dcc692143ac92aaa208ba1b16a1`。已检查 236 项绑定、3 份回执，来源漂移为 0。EA3D 经作者确认加入 Draftpaper 书目，共 13 条，书目验证通过。工作稿采用相同的 EA3D 引用键，保留 ICLR 正式会议字段。 [50 帧逐目标结果](../results/dsec_wide_nvs/comparison.json) · [工作稿](../paper/manuscript.pdf)
+
+现有三个研究问题已补全双语图表定义。中文研究计划可由 Draftpaper 生成。作者确认研究计划后，工具才能接续它的正式方法和自动写作流程。该门控记录和工作稿的科研结果分别维护。
 
 ## 源视图监督运行
 

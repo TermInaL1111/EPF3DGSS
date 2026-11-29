@@ -9,21 +9,147 @@
       "research_question": "How does source-view supervision affect paired held-out rendering metrics and sensitivity to zero events across DSEC, EventScape and MVSEC?",
       "research_question_zh_cn": "源视图监督如何影响 DSEC、EventScape 和 MVSEC 的同窗画质指标及对真实事件输入的依赖？",
       "expected_finding": "The sign and magnitude of the change are empirical outcomes and may differ with the data domain and camera displacement.",
-      "expected_finding_zh_cn": "以同窗实验确定收益或退步，分别检验不同数据域和目标位移下的变化。"
+      "expected_finding_zh_cn": "以同窗实验确定收益或退步，分别检验不同数据域和目标位移下的变化。",
+      "figure_contract": {
+        "proposed_title": "Matched held-out novel views",
+        "proposed_title_zh_cn": "留出集同窗新视角渲染",
+        "required_data": [
+          "DSEC",
+          "EventScape",
+          "MVSEC"
+        ],
+        "required_method": [
+          "同窗渲染",
+          "全零事件对照"
+        ],
+        "suggested_plot_type": "qualitative_comparison",
+        "validation_metric": "PSNR / SSIM / LPIPS",
+        "scientific_claim_boundary": "The examples illustrate one matched window per domain.",
+        "scientific_claim_boundary_zh_cn": "每个数据域展示一个配对窗口，定量结论来自完整测试集。",
+        "panels": [
+          {
+            "label": "a",
+            "scientific_role": "配对比较",
+            "required_method": "同窗配对",
+            "required_data_roles": [
+              "DSEC",
+              "EventScape",
+              "MVSEC"
+            ],
+            "expected_content": "Target grayscale and both real-event renders",
+            "expected_content_zh_cn": "目标灰度和两组真实事件渲染"
+          },
+          {
+            "label": "b",
+            "scientific_role": "配对比较",
+            "required_method": "同窗配对",
+            "required_data_roles": [
+              "DSEC",
+              "EventScape",
+              "MVSEC"
+            ],
+            "expected_content": "Source-supervised render with zero events",
+            "expected_content_zh_cn": "源视图组的全零事件渲染"
+          }
+        ]
+      }
     },
     {
       "claim_id": "geometry_transfer",
       "research_question": "How does event distillation affect depth and pose on held-out clips?",
       "research_question_zh_cn": "事件蒸馏如何影响留出片段的深度和位姿？",
       "expected_finding": "Geometry effects can vary by metric and training domain.",
-      "expected_finding_zh_cn": "几何变化可能随指标和训练域而异。"
+      "expected_finding_zh_cn": "几何变化可能随指标和训练域而异。",
+      "figure_contract": {
+        "proposed_title": "Held-out geometry transfer",
+        "proposed_title_zh_cn": "留出集几何迁移",
+        "required_data": [
+          "DSEC",
+          "EventScape",
+          "MVSEC"
+        ],
+        "required_method": [
+          "深度尺度对齐",
+          "点图与位姿对齐"
+        ],
+        "suggested_plot_type": "metric_summary",
+        "validation_metric": "AbsRel / ATE / AUC",
+        "scientific_claim_boundary": "Report each evaluation scope and reference trajectory separately.",
+        "scientific_claim_boundary_zh_cn": "各数据集分别报告评测范围、尺度对齐和参考轨迹。",
+        "panels": [
+          {
+            "label": "a",
+            "scientific_role": "配对比较",
+            "required_method": "同窗配对",
+            "required_data_roles": [
+              "DSEC",
+              "EventScape",
+              "MVSEC"
+            ],
+            "expected_content": "Held-out depth error",
+            "expected_content_zh_cn": "留出窗的深度误差"
+          },
+          {
+            "label": "b",
+            "scientific_role": "配对比较",
+            "required_method": "同窗配对",
+            "required_data_roles": [
+              "DSEC",
+              "EventScape",
+              "MVSEC"
+            ],
+            "expected_content": "Pointmap and pose metrics on paired windows",
+            "expected_content_zh_cn": "相同窗口下的点图和位姿指标"
+          }
+        ]
+      }
     },
     {
       "claim_id": "camera_protocol",
       "research_question": "How much of the rendering error is associated with source camera estimation?",
       "research_question_zh_cn": "源相机估计对渲染误差有多大影响？",
       "expected_finding": "Matched intrinsics and pose interventions quantify camera sensitivity.",
-      "expected_finding_zh_cn": "用同窗的内参与位姿替换量化相机误差的影响。"
+      "expected_finding_zh_cn": "用同窗的内参与位姿替换量化相机误差的影响。",
+      "figure_contract": {
+        "proposed_title": "Sensitivity to source camera estimates",
+        "proposed_title_zh_cn": "源相机估计的渲染敏感性",
+        "required_data": [
+          "DSEC",
+          "EventScape"
+        ],
+        "required_method": [
+          "替换源内参",
+          "替换源位姿"
+        ],
+        "suggested_plot_type": "metric_summary",
+        "validation_metric": "PSNR / SSIM / LPIPS",
+        "scientific_claim_boundary": "Reference camera controls quantify sensitivity at fixed target cameras.",
+        "scientific_claim_boundary_zh_cn": "固定目标相机，只替换被检验的源相机参数。",
+        "panels": [
+          {
+            "label": "a",
+            "scientific_role": "配对比较",
+            "required_method": "同窗配对",
+            "required_data_roles": [
+              "DSEC",
+              "EventScape"
+            ],
+            "expected_content": "Matched change with reference source intrinsics",
+            "expected_content_zh_cn": "参考内参与预测内参的同窗差"
+          },
+          {
+            "label": "b",
+            "scientific_role": "配对比较",
+            "required_method": "同窗配对",
+            "required_data_roles": [
+              "DSEC",
+              "EventScape"
+            ],
+            "expected_content": "Matched change with reference source poses",
+            "expected_content_zh_cn": "参考位姿与预测位姿的同窗差"
+          }
+        ]
+      }
     }
   ],
   "methodological_hypothesis": "An auxiliary source-view photometric loss can improve appearance preservation without changing the inference inputs or the frozen geometry backbone.",

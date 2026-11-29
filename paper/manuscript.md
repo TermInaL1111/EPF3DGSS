@@ -75,7 +75,7 @@ These are real-event scores with predicted source poses. In the largest-displace
 
 ## External novel-view baselines on DSEC and EventScape
 
-EA3D reports two-view novel-view synthesis on seven static DSEC sequences. The rows below are from its Table 2. E-NeRF and Event3DGS optimize each test scene with sparse image supervision. The evaluation protocol in Section 4.1 describes simulating aligned events for these optimization-based baselines, and Appendix B.1 specifies a 50-frame range for the two-view DSEC setting. EA3D uses RGB and events at inference. Our experiment uses a single held-out DSEC sequence, an event-only input, and grayscale targets. The reported scores describe each paper's evaluation protocol. [@yu2026ea3d]
+EA3D reports two-view novel-view synthesis on seven static DSEC sequences. The rows below are from its Table 2. E-NeRF and Event3DGS optimize each test scene with sparse image supervision. The evaluation protocol in Section 4.1 describes simulating aligned events for these optimization-based baselines, and Appendix B.1 specifies a 50-frame range for the two-view DSEC setting. EA3D uses RGB and events at inference. Our experiment uses a single held-out DSEC sequence, an event-only input, and grayscale targets. The reported scores describe each paper's evaluation protocol. [@Yu2026EA3D13]
 
 | DSEC method (published) | PSNR (dB) ↑ | SSIM ↑ | LPIPS ↓ |
 |---|---:|---:|---:|
@@ -100,7 +100,7 @@ EvGGS retains the official 0.8 m depth cap and transfers from EV3DS. EPF is trai
 
 ### Two source views separated by 50 frames on DSEC
 
-We evaluate the frozen EPF checkpoint at the 50-frame input spacing specified in EA3D Appendix B.1. Seven sequences excluded from Gaussian-head training provide 21 disjoint spans. Six sequences previously served as validation data. Each span uses source indices 0 and 50 and target indices 10, 25, 40, and 60. The median source-camera displacement is 16.51 m. KISS-ICP applied to the DSEC LiDAR recordings supplies the reference trajectory. EPF uses two 50 ms real event packets, and we score the full grayscale target at 640 × 480. The exact EA3D evaluation frame list was unavailable, so we report the results for the declared DSEC protocol. [@yu2026ea3d] · [Paired window results](../results/dsec_wide_nvs/comparison.json)
+We evaluate the frozen EPF checkpoint at the 50-frame input spacing specified in EA3D Appendix B.1. Seven sequences excluded from Gaussian-head training provide 21 disjoint spans. Six sequences previously served as validation data. Each span uses source indices 0 and 50 and target indices 10, 25, 40, and 60. The median source-camera displacement is 16.51 m. KISS-ICP applied to the DSEC LiDAR recordings supplies the reference trajectory. EPF uses two 50 ms real event packets, and we score the full grayscale target at 640 × 480. The exact EA3D evaluation frame list was unavailable, so we report the results for the declared DSEC protocol. [@Yu2026EA3D13] · [Paired window results](../results/dsec_wide_nvs/comparison.json)
 
 | Method, 84 target views | PSNR (dB) ↑ | SSIM ↑ | LPIPS-VGG ↓ | LPIPS-Alex ↓ |
 |---|---:|---:|---:|---:|
