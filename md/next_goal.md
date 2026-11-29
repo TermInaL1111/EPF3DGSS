@@ -22,7 +22,7 @@ cd refs/Draftpaper_loop_repo
 .venv/bin/python -m draftpaper_cli.cli verify-next-action --project "$project"
 ```
 
-本地项目已同步中英文研究目标，围绕源视图监督、几何迁移和源相机控制组织证据。当前运行时检查通过，已将 12k 配对渲染表、三域同窗图、汇总 JSON 和 MVSEC 官方权重复评逐窗结果导入现有项目。Draftpaper 的结果清单现有 7 张图和 8 张表。证据绑定与文献合并已按作者确认应用。Draftpaper 的结果段生成仍要求结果有效性评估，本地英文稿和 PDF 已包含核验结果。 [研究目标](../paper/research_objective.json) · [英文稿](../paper/manuscript.md) · [Draftpaper_loop 上游](https://github.com/xiejhhhhhh/Draftpaper_loop)
+本地项目已同步中英文研究目标，围绕源视图监督、几何迁移和源相机控制组织证据。当前运行时检查通过，已将 12k 配对渲染表、三域同窗图、汇总 JSON 和 MVSEC 官方权重复评逐窗结果导入现有项目。Draftpaper 的结果清单现有 7 张图和 8 张表。证据绑定与文献合并已按作者确认应用。Draftpaper 结果段自动生成仍缺有效性评估，自动生成的证据上下文为 23,840 token，高于该版本 16,000 token 的结果段上限。仓库英文稿和 PDF 已包含三域结果表与渲染图。 [研究目标](../paper/research_objective.json) · [英文稿](../paper/manuscript.md) · [Draftpaper_loop 上游](https://github.com/xiejhhhhhh/Draftpaper_loop)
 
 已生成证据绑定预览，覆盖三域主协议和 MVSEC 标定位姿对照的 60 项渲染数值，DSEC、EventScape 和 MVSEC night1 的 80 项几何数值，以及 RGB 外观监督的 64 项渲染数值。Draftpaper 逐项核对了数值和来源。预览编号为 `binding-packet-967ab2447a484a538eca26439fc6d2cd`，位于本地项目的 `review/evidence_bindings/`，作者确认后已应用，回执为 `binding-receipt-29a0512832ea4177a5561ee3ad266162`。证据登记状态为 ready，204 条记录均已登记。
 

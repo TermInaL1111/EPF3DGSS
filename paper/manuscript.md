@@ -63,6 +63,14 @@ For the source-supervised model on MVSEC, real events improve PSNR in 15 of 72 w
 
 The frozen encoder takes the RGB frame paired with each source event packet to compute its feature target. We compare this target with features of the grayscale image rendered at the corresponding RGB camera. Event packets enter the event student. Adding the training loss at the same 12,000-step budget changes PSNR by −0.062 dB on DSEC, +0.013 dB on EventScape, and −0.130 dB on MVSEC. LPIPS-Alex improves by 2.58%, 5.01%, and 1.27%, respectively. The teacher-supervised MVSEC model scores 13.111 dB with real events and 15.155 dB with zero events. [Paired metrics and window groups](../results/source_view_supervision/rgb_teacher_comparison.json)
 
+| Test set | PSNR (dB) ↑ | SSIM ↑ | LPIPS-VGG ↓ | LPIPS-Alex ↓ |
+|---|---:|---:|---:|---:|
+| DSEC | 18.323 | 0.7287 | 0.6284 | 0.5635 |
+| EventScape | 18.126 | 0.6057 | 0.5588 | 0.4961 |
+| MVSEC | 13.111 | 0.3125 | 0.7090 | 0.7301 |
+
+These are real-event scores with predicted source poses. In the largest-displacement tercile of each domain, adding the appearance loss changes PSNR by −0.038, +0.006, and −0.116 dB, respectively. Neither training intervention reaches 19 dB on the held-out sets. [Paired per-window results](../results/source_view_supervision/rgb_teacher_comparison.json)
+
 ![Held-out comparison of source-view supervision and additional RGB appearance supervision. The last column shows the latter model with zero events.](rgb_teacher_comparison.png)
 
 ## EV3DS pilot results
