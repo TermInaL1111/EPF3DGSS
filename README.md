@@ -2,11 +2,41 @@
 
 研究目标是用训练期 RGB 视觉基础模型先验，从多视图事件包一次预测场景高斯与相对位姿，支持灰度新视角渲染。原始设计见 md/方案.md。
 
-## 当前主线：Déjà-Events 风格的事件 DVLT 学生接 Gaussian head
+## 单目时序事件重建
 
-训练时，同场景、同源帧编号的 RGB 对送入冻结 DVLT 教师。事件体素与 F³ 特征进入事件适配的 DVLT 学生。学生保留 DINOv2、帧内及跨帧循环 Transformer、深度与射线解码器；用 LoRA、依赖事件密度的门控与 REALM 思路的渐进掩码进行 token 蒸馏。新的 GS head 读取**学生自己的几何 tokens、深度、相机预测**和事件细节。推理入口为 reconstruct.py。EvGGS 仅用于外部对照。
+主线先在 DSEC 或 EventScape 蒸馏 Déjà View 事件学生，再冻结几何骨干。高斯头从学生深度与相对源位姿反投影点图，在多尺度八叉树叶节点聚合特征与灰度，再一次预测高斯属性。当前 DSEC 和 EventScape 的配对渲染模型使用已知传感器内参和预测源位姿。训练期的 RGB 教师接收与事件包对齐的 RGB 图像。
 
-| 环节 | 当前实验设置 |
+| 实验 | 评测范围 | 归档 |
+|---|---|---|
+| 源视图灰度监督与 RGB 外观监督 | DSEC 21 窗，EventScape Town05 463 窗，MVSEC 跨域 72 窗 | [配对结果](results/source_view_supervision/) |
+| EvGGS 官方权重同窗复评 | 两个模型使用相同目标和参考源位姿 | [评测口径](md/evggs_baseline.md) |
+| DSEC 两源相隔 50 帧 | 7 条序列、21 个片段、84 个目标视图，单列严格留出组 | [逐目标结果](results/dsec_wide_nvs/) |
+| 深度、点图与位姿 | DSEC 207 个单目窗，EventScape 与 MVSEC night1 | [逐窗几何](results/monocular_geometry/) · [MVSEC night1](results/mvsec_outdoor_night1/) |
+
+### 从仓库复算指标
+
+在仓库根目录用 Python 3.10 或更新版本运行：
+
+```bash
+python3 scripts/verify_paper_results.py
+```
+
+命令核对配对训练顺序、数据划分及逐窗指标，并复算源视图和 RGB 外观监督的三域结果、EvGGS 同窗对照、DSEC 50 帧对照与长程蒸馏几何表。使用仓库中的评分归档即可运行。重新生成预测需要服务器数据、模型权重和 CUDA 环境。
+
+### 重新训练和评测
+
+服务器环境入口为 [server_env.sh](scripts/server_env.sh)。配对 Gaussian head 续训的入口为 [run_source_view_supervision.sh](scripts/run_source_view_supervision.sh)，三个参数分别为 `target`、`source` 和 `rgb_teacher`。后两组共用 GPU 1，依次运行。初始和各阶段检查点的路径与 SHA-256 记录在 [运行清单](results/run_manifest.json)。蒸馏入口见 [DSEC](scripts/run_dsec_full.sh) 和 [EventScape](scripts/run_eventscape_saag.sh)。DSEC 50 帧复评入口见 [run_dsec_wide_nvs.sh](scripts/run_dsec_wide_nvs.sh)。
+
+[实验汇报](md/1128.md) · [逐项实验记录](md/1128_results.md) · [工作稿 PDF](paper/manuscript.pdf)
+
+<details>
+<summary>EV3DS 上的早期 DVLT 实验归档</summary>
+
+## EV3DS 上的早期 DVLT 与逐像素高斯头
+
+训练时，同场景、同源帧编号的 RGB 对送入冻结 DVLT 教师。事件体素与 F³ 特征进入事件适配的 DVLT 学生。学生保留 DINOv2、帧内及跨帧循环 Transformer、深度与射线解码器；用 LoRA、依赖事件密度的门控与 REALM 思路的渐进掩码进行 token 蒸馏。该先导高斯头 读取**学生自己的几何 tokens、深度、相机预测**和事件细节。推理入口为 reconstruct.py。EvGGS 仅用于外部对照。
+
+| 环节 | EV3DS 先导设置 |
 |---|---|
 | 输入 | 两包原始事件，原传感器 640×480 |
 | 学生 DVLT | 224×168，14 像素 patch，每视图 16×12 个空间 token，12 次共享循环 |
@@ -16,7 +46,7 @@
 
 event_dvlt.py 实现推理骨干与读出头；train_event_dvlt.py 实现训练与空事件对照。以下旧版实验使用小卷积学生，用于方法对照；旧权重 epf3dgs_ev3ds_pilot.pt 对应旧学生。原方案见 md/方案.md。
 
-主线学生的增量权重见 [event_dvlt_gs.pt](weights/event_dvlt_gs.pt)，搭配原始 DVLT 与 F³ 权重使用。两包输入均为形状 (4,N) 的 x、y、t、p 数组。当前配置的复现命令如下。
+EV3DS 先导学生的增量权重见 [event_dvlt_gs.pt](weights/event_dvlt_gs.pt)，搭配原始 DVLT 与 F³ 权重使用。两包输入均为形状 (4,N) 的 x、y、t、p 数组。当前配置的复现命令如下。
 
 ```bash
 assets=/cloud/cloud-ssd4/epf-assets
@@ -50,6 +80,8 @@ done
 ```
 
 几何与灰度替换仅用于误差诊断。逐窗口输出和实现见 [factor_weak.json](results/event_dvlt/factor_weak.json) 和 [factor_audit.py](factor_audit.py)。
+
+</details>
 
 <details>
 <summary>早期卷积学生实验归档</summary>
