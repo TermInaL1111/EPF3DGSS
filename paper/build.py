@@ -5,7 +5,10 @@ import pypandoc
 import typst
 
 root = Path(__file__).resolve().parent
-content = pypandoc.convert_file(root/"manuscript.md","typst",format="gfm")
+content = pypandoc.convert_file(
+    root / "manuscript.md", "typst", format="markdown",
+    extra_args=["--citeproc", "--bibliography", str(root / "references.bib")],
+)
 style = '''
 #set document(title: "Feed-Forward Gaussian Reconstruction from Events with a Distilled DVLT Backbone")
 #set page(paper: "a4", margin: (x: 22mm, y: 19mm), numbering: "1")
