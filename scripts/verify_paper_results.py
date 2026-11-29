@@ -10,7 +10,7 @@ from audit_nvs_protocol import audit
 from summarize_attribute_supervision import read_json
 from summarize_dsec_wide_nvs import summarize as summarize_wide
 from summarize_source_view_supervision import index, summarize as summarize_training
-from verify_external_nvs import verify as verify_external
+from verify_external_nvs import pixel_center_comparison, verify as verify_external
 
 
 def check_scores(rows, scores, common_normal_rows=None):
@@ -82,6 +82,8 @@ def main(results):
     if audit(results) != read_json(results / 'nvs_protocol_audit.json'):
         raise ValueError('NVS split and sampling audit differs')
     list(verify_external(results))
+    if pixel_center_comparison(results) != read_json(results / 'external_nvs' / 'pixel_center_comparison.json'):
+        raise ValueError('Short-window raster projection comparison differs')
     wide = results / 'dsec_wide_nvs'
     if json.loads(json.dumps(summarize_wide(wide, ['epf.json', 'evggs.json']))) != read_json(wide / 'comparison.json'):
         raise ValueError('DSEC wide-view summary differs')

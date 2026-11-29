@@ -210,14 +210,20 @@ def run(args, data, checkpoint, test):
                           reference_metric_depth=depth if source_control == 'reference_depth' else None,
                           event_leaf_ranking=args.event_leaves, matched_leaf_budget=bool(boundary))
         coverage = None
+        render_k = k
+        if args.target_pixel_centers:
+            # Camera manifests use integer pixel indices. gsplat evaluates at
+            # half-integer centers, so move the raster principal point only.
+            render_k = k.clone()
+            render_k[..., :2, 2] += .5
         if args.source_camera_control:
-            image,alpha = render(cloud,query,k,return_alpha=True)
+            image,alpha = render(cloud,query,render_k,return_alpha=True)
             coverage = dict(alpha_mean=float(alpha.mean()),
                             alpha_covered_fraction=float((alpha>=.5).float().mean()))
             if 'fitted_intrinsics' in cloud:
                 coverage.update(geometry_audit(cloud,depth,ki,poses,query,k))
         else:
-            image = render(cloud,query,k)
+            image = render(cloud,query,render_k)
         count = cloud.get('gaussian_count')
         if (args.eventscape_cameras or args.dsec_temporal_cameras) and count is None:
             count = (cloud['centers'].shape[1],)
@@ -412,6 +418,9 @@ def main(args):
         raise ValueError('Head initialization requires predicted geometry without a boundary head')
     if args.source_camera_control and (args.steps or not args.init_head):
         raise ValueError('Source-camera comparison requires evaluation of a frozen trained head')
+    if args.target_pixel_centers and (args.steps or not args.source_camera_control
+                                      or not (args.dsec_temporal_cameras or args.eventscape_cameras)):
+        raise ValueError('Target pixel-center correction requires frozen DSEC/EventScape camera evaluation')
     if args.source_camera_components and not args.source_camera_control:
         raise ValueError('Source-camera components require the full source-camera comparison')
     if args.source_depth_control and (not args.source_camera_control or args.head != 'octree'):
@@ -495,6 +504,8 @@ def main(args):
         config.pop('rgb_teacher_weight')
     if not args.source_camera_control:
         config.pop('source_camera_control')
+    if not args.target_pixel_centers:
+        config.pop('target_pixel_centers')
     if not args.source_camera_components:
         config.pop('source_camera_components')
     if not args.source_depth_control:
@@ -583,6 +594,8 @@ if __name__=='__main__':
                         help='Training-only weight of DVLT RGB encoder token loss on the two source renders')
     parser.add_argument('--source-camera-control',action='store_true',
                         help='Compare predicted and calibrated source cameras and report alpha coverage')
+    parser.add_argument('--target-pixel-centers', action='store_true',
+                        help='Use half-integer raster pixel centers for frozen evaluation on DSEC/EventScape')
     parser.add_argument('--source-camera-components',action='store_true',
                         help='Also compare calibrated intrinsics and poses separately for real events')
     parser.add_argument('--source-depth-control',action='store_true',

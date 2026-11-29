@@ -107,18 +107,18 @@ EA3D reports two-view novel-view synthesis on seven static DSEC sequences. The r
 | NVS-Solver | 18.68 | 0.689 | 0.283 |
 | EA3D | 24.89 | 0.792 | 0.211 |
 
-For a paired comparison, we rerun EvGGS with its official EV3DS checkpoint and reevaluate EPF with its 12,000-step RGB appearance checkpoint. Both methods receive the same two source timestamps, calibration, offline RGB-D source poses, and target camera. The metrics use the full grayscale frame, scored at 640 × 480 on DSEC and 512 × 256 on EventScape. We report 21 windows from DSEC and 463 windows across 116 EventScape Town05 scenes. [Evaluation protocol](../md/evggs_baseline.md) · [Per-window results](../results/external_nvs/comparison.json)
+For a paired comparison, we rerun EvGGS with its official EV3DS checkpoint and reevaluate EPF with its 12,000-step RGB appearance checkpoint. Both methods receive the same two source timestamps, calibration, offline RGB-D source poses, and target camera with aligned raster pixel centers. The metrics use the full grayscale frame, scored at 640 × 480 on DSEC and 512 × 256 on EventScape. We report 21 windows from DSEC and 463 windows across 116 EventScape Town05 scenes. [Evaluation protocol](../md/evggs_baseline.md) · [Per-window results](../results/external_nvs/pixel_center_comparison.json)
 
 | Held-out set | Method | PSNR (dB) ↑ | SSIM ↑ | LPIPS-VGG ↓ | LPIPS-Alex ↓ |
 |---|---|---:|---:|---:|---:|
 | DSEC (21 windows) | EvGGS official checkpoint, zero-shot | 7.266 | 0.0144 | 0.6695 | 0.7687 |
-| | EPF, RGB appearance supervision | 18.391 | 0.7306 | 0.6254 | 0.5585 |
+| | EPF, RGB appearance supervision | 18.385 | 0.7307 | 0.6253 | 0.5585 |
 | EventScape (463 windows) | EvGGS official checkpoint, zero-shot | 8.087 | 0.0485 | 0.7234 | 0.9068 |
-| | EPF, RGB appearance supervision | 18.161 | 0.6099 | 0.5555 | 0.4904 |
+| | EPF, RGB appearance supervision | 18.159 | 0.6107 | 0.5553 | 0.4904 |
 
 EvGGS retains the official 0.8 m depth cap and transfers from EV3DS. EPF is trained on DSEC and EventScape training splits, so the comparison measures the performance of these checkpoints under shared camera and scoring conditions. An external baseline trained on the same DSEC and EventScape data remains to be evaluated.
 
-![First paired held-out window from each dataset. EvGGS and EPF use the same reference source cameras and target image.](dsec_eventscape_evggs.png)
+![First paired held-out window from each dataset. EvGGS and EPF use the same reference source cameras and target image.](dsec_eventscape_evggs_aligned.png)
 
 ### Two source views separated by 50 frames on DSEC
 

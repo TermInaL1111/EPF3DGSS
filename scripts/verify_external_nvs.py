@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import json
 from hashlib import sha256
 from math import isclose, isfinite
 from pathlib import Path
@@ -71,10 +72,36 @@ def verify(results):
                 raise ValueError(f'{dataset}/{metric} does not match the archived difference')
 
 
+def pixel_center_comparison(results):
+    external = results / 'external_nvs'
+    original = read_json(external / 'comparison.json')
+    comparison = {}
+    for dataset in ('dsec', 'eventscape'):
+        corrected = read_json(external / f'epf_pixel_centers_{dataset}.json')
+        prior = read_json(external / f'epf_calibrated_{dataset}.json')
+        evggs = read_json(external / f'evggs_{dataset}.json')['results']
+        expected = index(prior, 'sequence', 'frame')
+        if any(index(rows, 'sequence', 'frame') != expected for rows in (corrected, evggs)):
+            raise ValueError(f'Pixel-center comparison windows differ for {dataset}')
+        means = {}
+        for label, rows in (('before', prior), ('aligned', corrected), ('evggs', evggs)):
+            means[label] = {metric: mean(row['matched'][metric] for row in rows) for metric in METRICS}
+        if means['before'] != original[dataset]['epf'] or means['evggs'] != original[dataset]['evggs']:
+            raise ValueError(f'Pixel-center references differ for {dataset}')
+        comparison[dataset] = dict(
+            windows=len(expected), **means,
+            correction_delta={k: means['aligned'][k] - means['before'][k] for k in METRICS},
+            epf_vs_evggs_improvement_pct={
+                k: 100 * sign * (means['aligned'][k] - means['evggs'][k]) / abs(means['evggs'][k])
+                for k, sign in METRICS.items()})
+    return comparison
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--results', type=Path, default=Path('results'))
     parser.add_argument('--csv', type=Path, help='Write the verified result table')
+    parser.add_argument('--pixel-centers-out', type=Path, help='Write the projection correction comparison')
     args = parser.parse_args()
     table = list(verify(args.results))
     if args.csv:
@@ -82,4 +109,6 @@ if __name__ == '__main__':
             writer = csv.DictWriter(stream, fieldnames=list(table[0]))
             writer.writeheader()
             writer.writerows(table)
+    if args.pixel_centers_out:
+        args.pixel_centers_out.write_text(json.dumps(pixel_center_comparison(args.results), indent=2, allow_nan=False)+'\n')
     print(f'Verified {len(table)} rows and {sum(row["windows"] for row in table if row["model"] == "evggs")} paired windows.')

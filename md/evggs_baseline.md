@@ -105,3 +105,11 @@ python train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fie
 ```
 
 从仓库根目录执行 `python3 scripts/verify_external_nvs.py`，即可从归档核对测试清单摘要、EvGGS 权重身份、两模型的逐窗配对及结果表。添加 `--csv 路径` 可导出经核对的四行数据。 [首窗渲染](../paper/dsec_eventscape_evggs.png)
+
+### 目标像素中心复评
+
+相机清单使用整数像素索引。EvGGS 的投影转换与 gsplat 的半整数像素采样需要一致的目标主点。短窗 EPF 的初次归档沿用了训练投影，复评时将目标渲染主点的两个分量各加 0.5 像素。评价使用相同冻结权重、事件包、参考源位姿和目标图。DSEC 50 帧复评和 MVSEC 对照的评测入口已采用对应的对齐口径。
+
+使用上一节 EPF 命令，添加 `--target-pixel-centers` 并指定新输出目录。该参数用于冻结评测。逐窗复算入口为 `python3 scripts/verify_external_nvs.py --pixel-centers-out /tmp/epf-pixel-centers.json`。
+
+复评覆盖全部 484 个短窗，EPF 的 PSNR 在 DSEC 从 18.391 变为 18.385 dB，在 EventScape 从 18.161 变为 18.159 dB。工作稿采用修正后的分数。 [修正前后逐窗汇总](../results/external_nvs/pixel_center_comparison.json) · [对齐后的首窗渲染](../paper/dsec_eventscape_evggs_aligned.png)
