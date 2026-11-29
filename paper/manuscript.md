@@ -59,6 +59,10 @@ For the source-supervised model on MVSEC, real events improve PSNR in 15 of 72 w
 
 ![Example renders on DSEC, EventScape, and MVSEC. Each row shows the same target view for the two training conditions and the source-supervised model's zero-event control.](source_view_comparison.png)
 
+### Evaluation coverage
+
+DSEC and EventScape use disjoint sequence IDs across the camera train, validation, and test splits. The RGB-D camera quality check retains 21 of 24 DSEC test candidates and 463 of 464 EventScape candidates. The rendering metrics therefore describe the accepted camera windows. Each 50-frame DSEC span has four correlated targets. Its seven sequences come from two drive recordings, and six previously served as validation data. We report descriptive means for this set and the strict Thun holdout. The paired continuations share seed 11. The Town05 scene bootstrap quantifies evaluation-scene variation conditional on that training run. [Split and window audit](../results/nvs_protocol_audit.json)
+
 ### RGB appearance supervision on held-out views
 
 The frozen encoder takes the RGB frame paired with each source event packet to compute its feature target. We compare this target with features of the grayscale image rendered at the corresponding RGB camera. Event packets enter the event student. Adding the training loss at the same 12,000-step budget changes PSNR by −0.062 dB on DSEC, +0.013 dB on EventScape, and −0.130 dB on MVSEC. LPIPS-Alex improves by 2.58%, 5.01%, and 1.27%, respectively. The teacher-supervised MVSEC model scores 13.111 dB with real events and 15.155 dB with zero events. [Paired metrics and window groups](../results/source_view_supervision/rgb_teacher_comparison.json)

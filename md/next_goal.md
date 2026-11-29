@@ -56,6 +56,10 @@ python3 scripts/summarize_source_view_supervision.py "$archive" \
 
 复算核对采样顺序、训练窗和测试窗、位移分组及 EvGGS 相机口径。检查点路径和权重哈希保存在服务器原始汇总和运行清单中。 [评测归档](../results/source_view_supervision) · [运行清单](../results/run_manifest.json)
 
+## 评测口径核验
+
+存档补齐 DSEC 与 EventScape 的相机验证清单。以序列核对训练、验证、测试三份清单，核验各组逐窗预测与目标索引。DSEC 测试保留 21/24 个可用相机窗口，EventScape 为 463/464。短跨度测试的帧区间在同序列内互不重叠。DSEC 50 帧测试的 84 个目标来自两条驾驶记录、21 个片段；同片段目标相关。三组配对续训共享种子 11，Town05 场景 bootstrap 区间描述该训练种子下的场景差异。 [复算脚本](../scripts/audit_nvs_protocol.py) · [审计产物](../results/nvs_protocol_audit.json)
+
 ## 训练期 RGB 教师外观蒸馏
 
 如果源视图灰度监督的收益未在最终留出测试复现，在相同源视图监督配置上加教师损失。以同一初始权重、样本序和预算对比 `source` 与 `rgb_teacher`。同一源相机分别提供原色 RGB 帧和高斯灰度渲染。两者都缩放到 224×168，将灰度复制为三通道，再由冻结的 DVLT RGB 图像编码器提取 patch 特征。对两个源视图取平均余弦距离，试验权重为 0.1。DSEC 教师帧来自生成源灰度标签的已标定 RGB 相机。训练时只有高斯渲染路径接收梯度。评测仍只用事件、已知内参和预测源位姿。 [训练实现](../train_dsec_gaussians.py) · [启动脚本](../scripts/run_source_view_supervision.sh)
