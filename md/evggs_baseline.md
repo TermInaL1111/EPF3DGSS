@@ -74,7 +74,7 @@ IncEventGS 在 Replica 报告 PSNR、SSIM 和 LPIPS，按 EventNeRF 的脚本对
 
 采用同一单目事件相机的 `i`、`i+2` 事件包渲染 `i+4`。DSEC 读取校正后的原生事件坐标，按原时序数据加载器取 50 ms。EventScape 读取同帧索引的原生事件包。EvGGS 使用其官方事件分帧、五通道体素、深度与高斯预测。两模型在相机对照中使用相同的离线 RGB-D 参考源位姿及相同物理内参，DSEC 的目标是经过外参变换的左 RGB 相机。阴影及空白处一起参与全帧灰度评分。DSEC 在 640×480 评分。EventScape 先在 640×480 渲染，再面积降采样至 512×256。SSIM 使用 11×11 有效窗口，LPIPS 同时保留 VGG 和 AlexNet。
 
-EvGGS 直接使用官方 EV3DS 权重和最大深度 0.8 m 的配置。EPF 权重经过 DSEC 和 EventScape 混合训练。表中的差异衡量这两套权重在统一测试相机和帧下的表现。 [汇报表 18–19](1128.md#4-dsec-与-eventscape-的新视角外部基线)
+EvGGS 直接使用官方 EV3DS 权重和最大深度 0.8 m 的配置。EPF 权重经过 DSEC 和 EventScape 混合训练。表中的差异衡量这两套权重在统一测试相机和帧下的表现。 [汇报表 18](1128.md#4-dsec-与-eventscape-的新视角外部基线)
 
 ```bash
 source scripts/server_env.sh
