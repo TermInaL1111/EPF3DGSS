@@ -557,6 +557,77 @@
           "lpips_alex": 0.7394637597931756
         }
       }
+    },
+    {
+      "id": "source_view_rgb_teacher_12000",
+      "head": "octree_pixel",
+      "train": "DSEC+EventScape",
+      "target": 4,
+      "steps": 12000,
+      "status": "finished",
+      "run_dir": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_12000",
+      "checkpoint": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_12000/latest.pt",
+      "checkpoint_sha256": "0eae57e67b07dbbba16cbfba37a486cf855178857f7ccc39038dbe7aa1badd6c",
+      "checkpoint_bytes": 4354057,
+      "initial_checkpoint": {
+        "path": "/data/userwj/epf-runs/octree_pixel_mixed_12k/latest.pt",
+        "bytes": 4354057,
+        "sha256": "f29be4472f61bc687c24ac14d8d06ffda8a50ad188fbff9e8d93f927697b1f02"
+      },
+      "checkpoints": {
+        "4000": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_12000/step_004000.pt",
+          "bytes": 4354502,
+          "sha256": "80b4343d76a7d6a79012891b0df0e2696b2fbeb534ab27209d7bea0eed00bdf9"
+        },
+        "8000": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_12000/step_008000.pt",
+          "bytes": 4354502,
+          "sha256": "370f6894fc41f9bdb3aabea85b93e5068d660f66bb3b84db50b9f4068074bf05"
+        },
+        "12000": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_12000/step_012000.pt",
+          "bytes": 4354502,
+          "sha256": "92843410bfea784c502a0d6afc617c7922c1a870bad1c0c751a8f6d25c00c415"
+        },
+        "latest": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_12000/latest.pt",
+          "bytes": 4354057,
+          "sha256": "0eae57e67b07dbbba16cbfba37a486cf855178857f7ccc39038dbe7aa1badd6c"
+        }
+      },
+      "config_json": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_12000/config.json",
+      "train_jsonl": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_12000/train.jsonl",
+      "comparison_json": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_comparison.json",
+      "eval": {
+        "dsec": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_12000/val_test_dsec.json",
+          "windows": 21,
+          "zero_psnr": 11.006539798918224,
+          "psnr": 18.322848002115887,
+          "ssim": 0.7287145058314005,
+          "lpips_vgg": 0.6284390886624655,
+          "lpips_alex": 0.5634946368989491
+        },
+        "eventscape": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_12000/val_test_eventscape.json",
+          "windows": 463,
+          "zero_psnr": 11.987488866109828,
+          "psnr": 18.12630823930448,
+          "ssim": 0.6056816675750535,
+          "lpips_vgg": 0.5587942651744537,
+          "lpips_alex": 0.4961453854522746
+        },
+        "mvsec": {
+          "path": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_12000/mvsec.json",
+          "windows": 72,
+          "zero_psnr": 15.154838932885063,
+          "psnr": 13.110775311787924,
+          "ssim": 0.31254126359191203,
+          "lpips_vgg": 0.7089566133088536,
+          "lpips_alex": 0.7300644963979721
+        }
+      }
     }
   ]
 }
