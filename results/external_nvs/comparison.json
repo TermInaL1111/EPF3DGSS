@@ -1,0 +1,72 @@
+{
+  "dsec": {
+    "windows": 21,
+    "scenes": 1,
+    "evggs": {
+      "psnr": 7.265625613076346,
+      "ssim": 0.014351250869887216,
+      "lpips_vgg": 0.6695026272819156,
+      "lpips_alex": 0.7687044285592579
+    },
+    "epf": {
+      "psnr": 18.391195842197963,
+      "ssim": 0.7306141086987087,
+      "lpips_vgg": 0.6254131424994696,
+      "lpips_alex": 0.5585264648709979
+    },
+    "epf_advantage": {
+      "psnr": 11.125570229121617,
+      "ssim": 0.7162628578288215,
+      "lpips_vgg": 0.04408948478244601,
+      "lpips_alex": 0.21017796368826003
+    },
+    "evggs_per_window": "results/external_nvs/evggs_dsec.json",
+    "epf_per_window": "results/external_nvs/epf_calibrated_dsec.json",
+    "test_manifest_sha256": "ce64d5f66e2d3b1f54e448dec41ea8dfe6a1bebf4e21b5d9567a782ebbcb865d"
+  },
+  "eventscape": {
+    "windows": 463,
+    "scenes": 116,
+    "evggs": {
+      "psnr": 8.086928716746057,
+      "ssim": 0.04849841183083651,
+      "lpips_vgg": 0.7233531458331494,
+      "lpips_alex": 0.9068188716216942
+    },
+    "epf": {
+      "psnr": 18.160724091993295,
+      "ssim": 0.6098737582789642,
+      "lpips_vgg": 0.5554536030694166,
+      "lpips_alex": 0.490402333164833
+    },
+    "epf_advantage": {
+      "psnr": 10.073795375247238,
+      "ssim": 0.5613753464481277,
+      "lpips_vgg": 0.16789954276373276,
+      "lpips_alex": 0.41641653845686116
+    },
+    "evggs_per_window": "results/external_nvs/evggs_eventscape.json",
+    "epf_per_window": "results/external_nvs/epf_calibrated_eventscape.json",
+    "test_manifest_sha256": "404ddb4dae7ce8ef2969b9b2333255b12eec2080dc1e9424e332caf239a33337"
+  },
+  "protocol": {
+    "source_offsets": [
+      0,
+      2
+    ],
+    "source_poses": "shared RGB-D reference",
+    "score_rasters_wh": {
+      "dsec": [
+        640,
+        480
+      ],
+      "eventscape": [
+        512,
+        256
+      ]
+    },
+    "target_offset": 4,
+    "epf_checkpoint": "/data/userwj/epf-runs/source_view_supervision/rgb_teacher_12000/latest.pt",
+    "epf_checkpoint_sha256": "0eae57e67b07dbbba16cbfba37a486cf855178857f7ccc39038dbe7aa1badd6c"
+  }
+}

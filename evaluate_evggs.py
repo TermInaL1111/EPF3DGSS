@@ -1,5 +1,6 @@
-"""Evaluate the official EvGGS model on EV3DS and the shared MVSEC windows."""
+"""Evaluate official EvGGS weights on native and shared temporal windows."""
 import argparse
+from contextlib import ExitStack, closing
 import hashlib
 import json
 import os
@@ -175,6 +176,66 @@ def mvsec(args, model, metrics):
                            matched=scores, depth=depths, depth_dt_s=offsets)
 
 
+def held_out_temporal(args, model, metrics):
+    from lib.dataset.Ev3D import ReadEventFromH5
+    from dsec_data import camera_matrix
+    from dsec_temporal_gaussian_data import DSECTemporalGaussianSequence, load_dsec_camera_splits
+    from eventscape_gaussian_data import NATIVE_K, load_camera_splits, open_gaussian_sequences
+
+    loader = ReadEventFromH5.__new__(ReadEventFromH5)
+    dsec = args.dataset == 'dsec'
+    with ExitStack() as stack:
+        if dsec:
+            splits = load_dsec_camera_splits(args.cameras)
+            sequences = {name: stack.enter_context(closing(DSECTemporalGaussianSequence(
+                args.root, name, cameras, target_offset=4))) for name, cameras in splits['test'].items()}
+            loader.H, loader.W = 480, 640
+        else:
+            splits = load_camera_splits(args.cameras)
+            sequences = open_gaussian_sequences(args.root, {'test': splits['test']}, stack, target_offset=4)
+            loader.H, loader.W = 256, 512
+
+        for name, sequence in list(sequences.items())[:args.limit_scenes]:
+            native_k = (camera_matrix(sequence.calib['intrinsics']['camRect0']['camera_matrix'])
+                        if dsec else NATIVE_K)
+            source_k = torch.tensor(native_k, dtype=torch.float32, device='cuda')
+            # Upstream depth unprojection and rasterization use half-integer pixel centers.
+            source_k[:2, 2] += .5
+            for index in sequence.indices[:args.count]:
+                reference = sequence.cameras[str(index)]
+                later = sequence.camera(reference, sequence.source_offsets[1])
+                query = sequence.camera(reference, sequence.target_offset)
+                sources = [index + offset for offset in sequence.source_offsets]
+                target_index = index + sequence.target_offset
+                if dsec:
+                    event_from_rgb = np.linalg.inv(sequence.rgb_from_event)
+                    later = event_from_rgb @ later @ sequence.rgb_from_event
+                    query = event_from_rgb @ query
+                    target_k = sequence.rgb_k
+                    gray = sequence.gray(target_index)
+                    packets = (sequence.packet(view, index) for view in range(2))
+                else:
+                    target_k = sequence.render_k
+                    gray = sequence.native_gray(index)
+                    packets = (sequence.sequence.packet(frame).astype(np.float64) for frame in sources)
+
+                item = {}
+                for packet, frame_key, voxel_key in zip(
+                        packets, ('leframe', 'reframe'), ('left_voxel', 'right_voxel')):
+                    item[frame_key], item[voxel_key] = event_input(packet, loader, slice(None))
+                poses = (torch.eye(4, device='cuda')[None],
+                         torch.as_tensor(later, dtype=torch.float32, device='cuda')[None])
+                query = torch.as_tensor(query, dtype=torch.float32, device='cuda')
+                target_k = torch.tensor(target_k, dtype=torch.float32, device='cuda')
+                target_k[:2, 2] += .5
+                camera = camera_batch(target_k, query, 480, 640, 200.)
+                target = torch.as_tensor(gray, device='cuda')[None].float() / 255
+                prediction, _ = render_window(model, item, camera, poses, source_k[None],
+                                              None if dsec else target.shape[-2:])
+                yield dict(sequence=name, frame=index, sources=sources, target=target_index,
+                           matched=render_metrics(prediction, target, metrics))
+
+
 @torch.inference_mode()
 def main(args):
     if args.preview_dir:
@@ -194,7 +255,8 @@ def main(args):
     model.load_state_dict(checkpoint['network'], strict=True)
     metrics = PerceptualMetrics('cuda')
     rows = []
-    run = ev3ds if args.dataset == 'ev3ds' else mvsec
+    run = {'ev3ds': ev3ds, 'mvsec': mvsec, 'dsec': held_out_temporal,
+           'eventscape': held_out_temporal}[args.dataset]
     for row in run(args, model, metrics):
         rows.append(row)
         if len(rows) == 1 or len(rows) % 20 == 0:
@@ -213,9 +275,11 @@ def main(args):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('dataset', choices=['ev3ds','mvsec'])
+    p.add_argument('dataset', choices=['ev3ds','mvsec','dsec','eventscape'])
     for name in ('repository','weights','root','out'):
         p.add_argument(name, type=lambda s: Path(s).resolve())
+    p.add_argument('--cameras', type=lambda s: Path(s).resolve(),
+                   help='Directory containing the shared temporal camera manifests')
     p.add_argument('--calibration', type=lambda s: Path(s).resolve())
     p.add_argument('--split', choices=['val','test'], default='val')
     p.add_argument('--native', action='store_true', help='Use the official EV3DS two-packet protocol')
@@ -226,4 +290,6 @@ if __name__ == '__main__':
     args = p.parse_args()
     if args.dataset == 'mvsec' and (args.native or args.calibration is None):
         p.error('MVSEC requires --calibration and uses the shared window protocol')
+    if args.dataset in ('dsec', 'eventscape') and (args.cameras is None or args.split != 'test' or args.native):
+        p.error('Shared DSEC/EventScape evaluation requires --split test and --cameras')
     main(args)

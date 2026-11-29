@@ -47,6 +47,10 @@
 - 复现某个头需要同时有：本仓库对应 commit 的代码 + `eventscape_realm_20k/geometry/latest.pt` + 该 run 的 `latest.pt`。
 - 评测命令统一为：`--head <head> --steps 0 --init-head <run>/latest.pt --known-source-intrinsics --target-offset 4`。
 
+## DSEC 与 EventScape 外部基线
+
+- 使用 GPU 0、1 完成 EvGGS 官方权重零样本评测和 EPF 参考源位姿复评。核对 DSEC 21 窗与 EventScape 463 窗的序列、起始帧、两帧源输入和目标帧，归档逐窗指标、权重和测试清单摘要。 [运行汇总](../results/external_nvs/comparison.json) · [复现命令](evggs_baseline.md)
+
 ## 配对续训与评测
 
 - RGB 外观监督组从写入配置到保存 12k 权重约 85 分钟，从保存权重到完成三域评测约 4 分钟，已保存 4k、8k、12k 权重。12k 权重的 SHA-256 为 `92843410bfea784c502a0d6afc617c7922c1a870bad1c0c751a8f6d25c00c415`。已从归档复算并核对所有 12,000 步的配对采样顺序。 [权重和评测清单](../results/run_manifest.json) · [配对结果](../results/source_view_supervision/rgb_teacher_comparison.json)

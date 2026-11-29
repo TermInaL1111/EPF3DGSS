@@ -68,3 +68,38 @@ MVSEC 对照使用 72 个共享窗口和同一 128×96 灰度目标，双方提�
 IncEventGS 在 Replica 报告 PSNR、SSIM 和 LPIPS，按 EventNeRF 的脚本对预测与真值做线性颜色对齐。TUM-VIE 的真实场景新视图使用定性对照，位姿另报 ATE。EPF 与 EvGGS 的 MVSEC 主表在原始灰度上评分，因此论文引用 IncEventGS 的结果时应保留这一评分差异和逐场景优化设置。 [IncEventGS 论文第 4.1 节](https://openaccess.thecvf.com/content/CVPR2025/papers/Huang_IncEventGS_Pose-Free_Gaussian_Splatting_from_a_Single_Event_Camera_CVPR_2025_paper.pdf)
 
 无 F³ 组完成 22,522 步 DSEC 蒸馏和 5,000 步 Gaussian head 训练后，在同一批 72 个 MVSEC 室内窗口上达到 15.18 dB PSNR、0.360 SSIM、0.697 LPIPS-VGG、0.661 LPIPS-AlexNet。相对 EvGGS，PSNR 高 2.71 dB，SSIM 高 0.307，两种 LPIPS 分别高 0.041 和 0.118。EvGGS 使用标定源位姿，EPF 预测源位姿，两者的权重训练域也不同。有 F³ 组正在蒸馏。 [可机读配对结果](../results/dsec_full/no_f3_vs_evggs_mvsec.json)
+
+
+## DSEC 与 EventScape 留出复评
+
+采用同一单目事件相机的 `i`、`i+2` 事件包渲染 `i+4`。DSEC 读取校正后的原生事件坐标，按原时序数据加载器取 50 ms。EventScape 读取同帧索引的原生事件包。EvGGS 使用其官方事件分帧、五通道体素、深度与高斯预测。两模型在相机对照中使用相同的离线 RGB-D 参考源位姿及相同物理内参，DSEC 的目标是经过外参变换的左 RGB 相机。阴影及空白处一起参与全帧灰度评分。DSEC 在 640×480 评分。EventScape 先在 640×480 渲染，再面积降采样至 512×256。SSIM 使用 11×11 有效窗口，LPIPS 同时保留 VGG 和 AlexNet。
+
+EvGGS 直接使用官方 EV3DS 权重和最大深度 0.8 m 的配置。EPF 权重经过 DSEC 和 EventScape 混合训练。表中的差异衡量这两套权重在统一测试相机和帧下的表现。 [汇报表 18–19](1128.md#4-dsec-与-eventscape-的新视角外部基线)
+
+```bash
+source scripts/server_env.sh
+run=/data/userwj/epf-runs
+repo=/data/userwj/projects/epf-deps/EvGGS
+weights="$EPF_ASSETS/evggs/CKPT/pretrain_evggs.pth"
+mkdir -p "$run/external_nvs"
+CUDA_VISIBLE_DEVICES=0 python evaluate_evggs.py dsec "$repo" "$weights" "$EPF_DSEC" \
+    "$run/external_nvs/evggs_dsec.json" --split test --cameras "$run/dsec_temporal_cameras"
+CUDA_VISIBLE_DEVICES=1 python evaluate_evggs.py eventscape "$repo" "$weights" /data/userwj/datasets/EventScape \
+    "$run/external_nvs/evggs_eventscape.json" --split test --cameras "$run/eventscape_rgbd_cameras"
+```
+
+EPF 相机对照从 RGB 外观监督组的 12k 最终检查点复评。使用 `matched_calibrated_*` 列与 EvGGS 配对。
+
+```bash
+source scripts/server_env.sh
+run=/data/userwj/epf-runs
+deps=/data/userwj/projects/epf-deps
+export CUDA_VISIBLE_DEVICES=0
+export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
+python train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fields" \
+    "$run/eventscape_realm_20k/geometry/latest.pt" "$run/external_nvs/epf_rgb_teacher" \
+    --eventscape-root /data/userwj/datasets/EventScape --eventscape-cameras "$run/eventscape_rgbd_cameras" \
+    --dsec-temporal-cameras "$run/dsec_temporal_cameras" --head octree_pixel --geometry predicted \
+    --source-camera-control --target-offset 4 --steps 0 --lpips \
+    --init-head "$run/source_view_supervision/rgb_teacher_12000/latest.pt"
+```
