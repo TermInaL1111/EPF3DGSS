@@ -53,6 +53,15 @@ def archive(run, destination, cameras):
             name = f'test_{arm}'
             folder = stage / name
             folder.mkdir()
+            test_config = read_json(run / name / 'config.json')
+            train_config = read_json(run / arm / 'config.json')
+            checkpoint = f'{arm}/step_{steps:06}.pt'
+            if (test_config['steps'] != 0 or not test_config.get('appearance_control') or
+                    Path(test_config['init_head']).resolve() != (run / checkpoint).resolve() or
+                    any(test_config[key] != train_config[key] for key in
+                        ('head', 'geometry', 'geometry_checkpoint', 'target_offset', 'known_source_intrinsics',
+                         'dsec_temporal_cameras', 'eventscape_cameras', 'eventscape_root'))):
+                raise ValueError(f'Test configuration differs from the locked protocol for {arm}')
             for item in ('config.json', 'val_test_dsec.json', 'val_test_eventscape.json',
                          'preview_test_dsec.png', 'preview_test_eventscape.png', 'mvsec.json', 'mvsec_preview.json'):
                 copy2(run / name / item, folder / item)
