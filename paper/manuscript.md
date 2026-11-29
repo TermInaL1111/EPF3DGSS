@@ -48,6 +48,8 @@ The paired 12,000-step runs use the same 4,034 training windows in the same orde
 | DSEC | Target and sources | 18.385 | 0.7295 | 0.6359 | 0.5784 | 10.631 |
 | EventScape | Target | 18.098 | 0.6046 | 0.5758 | 0.5363 | 11.263 |
 | EventScape | Target and sources | 18.114 | 0.6057 | 0.5692 | 0.5223 | 11.928 |
+| MVSEC | Target | 13.687 | 0.3219 | 0.7131 | 0.7397 | 14.990 |
+| MVSEC | Target and sources | 13.240 | 0.3138 | 0.7129 | 0.7395 | 14.997 |
 
 Adding source-view losses changes mean PSNR by −0.046 dB on DSEC and +0.016 dB on EventScape. The two LPIPS scores decrease on both sets. With source-view supervision, real events score 7.75 dB above zero inputs on DSEC and 6.19 dB above zero inputs on EventScape. On 72 cross-domain MVSEC windows, adding source-view supervision reduces PSNR from 13.687 to 13.240 dB. The latter falls 1.76 dB below its zero-event control, although both LPIPS scores improve over the zero-event control. In the largest displacement terciles, the PSNR change is −0.007 dB on DSEC, +0.018 dB on EventScape, and −0.516 dB on MVSEC. [Paired window and displacement results](../results/source_view_supervision/comparison.json)
 
@@ -76,6 +78,22 @@ The frozen encoder takes the RGB frame paired with each source event packet to c
 These are real-event scores with predicted source poses. In the largest-displacement tercile of each domain, adding the appearance loss changes PSNR by −0.038, +0.006, and −0.116 dB, respectively. Neither training intervention reaches 19 dB on the held-out sets. [Paired per-window results](../results/source_view_supervision/rgb_teacher_comparison.json)
 
 ![Held-out comparison of source-view supervision and additional RGB appearance supervision. The last column shows the latter model with zero events.](rgb_teacher_comparison.png)
+
+### Effect by target displacement
+
+The groups are within-dataset terciles of the first-source-to-target translation. Both contrasts use the same windows, and both columns give the change from the respective preceding training condition. The MVSEC frame spacing and motion are smaller than those of the other two sets. [Source-view contrast](../results/source_view_supervision/comparison.json) · [Appearance contrast](../results/source_view_supervision/rgb_teacher_comparison.json)
+
+| Test set | Tercile | Windows | Translation (m) | Source loss Δ (dB) | RGB appearance Δ (dB) |
+|---|---|---:|---:|---:|---:|
+| DSEC | Short | 7 | 1.011–1.220 | -0.140 | -0.101 |
+| DSEC | Medium | 7 | 1.281–1.355 | +0.009 | -0.049 |
+| DSEC | Long | 7 | 1.362–1.451 | -0.007 | -0.038 |
+| EventScape | Short | 155 | 0.042–0.553 | +0.026 | +0.024 |
+| EventScape | Medium | 154 | 0.554–0.765 | +0.004 | +0.007 |
+| EventScape | Long | 154 | 0.765–1.886 | +0.018 | +0.006 |
+| MVSEC | Short | 24 | 0.0000–0.0170 | -0.472 | -0.135 |
+| MVSEC | Medium | 24 | 0.0171–0.0342 | -0.352 | -0.137 |
+| MVSEC | Long | 24 | 0.0344–0.1137 | -0.516 | -0.116 |
 
 ## External novel-view baselines on DSEC and EventScape
 
@@ -117,7 +135,29 @@ The reference source poses improve EPF PSNR by 0.49 dB overall and by 1.86 dB on
 
 ![First DSEC evaluation span with 50 frames between the sources. The same target image is scored for all four local conditions.](dsec_wide_nvs.png)
 
-## EV3DS pilot results
+## Held-out monocular geometry
+
+We evaluate five checkpoints on the same 207 nonoverlapping 18-frame clips from seven held-out DSEC sequences. The depth reference comes from rectified event-camera disparity with a 50 m cap. We align depth by one median scale per window and align camera trajectories and pointmaps with Sim(3). KISS-ICP trajectories from the two source LiDAR drives provide pseudo-ground-truth camera poses. Every clip had synchronized reference poses. The published Déjà-Events protocol uses a different validation split and LiDAR odometry reference.
+
+| Training domain and adaptation | Depth AbsRel ↓ | δ1 ↑ | Pointmap AbsRel ↓ | ATE (m) ↓ | AUC@20° ↑ |
+|---|---:|---:|---:|---:|---:|
+| EventScape, direct distillation | 0.1855 | 0.7680 | 0.1958 | 0.1592 | 0.8108 |
+| EventScape, SAAG | 0.1816 | 0.7723 | 0.1928 | 0.1194 | 0.8122 |
+| EventScape, SAAG + REALM | 0.1725 | 0.7685 | 0.1882 | 0.1723 | 0.8272 |
+| DSEC, without F³ | 0.1426 | 0.8215 | 0.1640 | 0.1231 | 0.8449 |
+| DSEC, with F³ | 0.1425 | 0.8227 | 0.1625 | 0.1341 | 0.8538 |
+
+Compared with direct distillation, SAAG + REALM reduces DSEC scale-aligned depth error by 7.00% and pointmap error by 3.89%, while ATE rises by 8.19%. Without scale alignment, all five depth AbsRel values exceed 0.90 under the raw decoder scale. On 948 EventScape clips with checked RGB-D pose references, SAAG alone changes the pointmap error by less than 0.01% and lowers ATE by 0.10%. These results qualify the geometry gains separately from rendering quality. [Evaluation evidence](../results/monocular_geometry_final.json)
+
+On EventScape Town05, the combined adaptation changes depth AbsRel from 0.1742 to 0.1718 and δ1 from 0.7777 to 0.7705 across 1,368 windows. In the 948-window subset with checked pose references, pointmap AbsRel changes from 0.4219 to 0.4230. On 146 MVSEC outdoor night1 windows, day1 adaptation reduces depth AbsRel from 0.3946 to 0.3482 and ATE from 0.3594 to 0.2479 m. The same adaptation reduces AUC@20° from 0.6628 to 0.6319. The reproduced MVSEC numbers describe night1. [EventScape and MVSEC evaluation evidence](../results/nov28_completed.json)
+
+## Discussion and conclusion
+
+Training-time source-view supervision yields small changes in DSEC and EventScape PSNR. The appearance loss reduces both LPIPS measures on each evaluated domain, with the largest relative AlexNet LPIPS change on EventScape. Both interventions reduce MVSEC PSNR. The MVSEC zero-event and source-copy controls show why an image-level gain on these small-motion windows must be interpreted alongside the event conditioning and the target displacement.
+
+The 50-frame DSEC experiment increases the input spacing and tests extrapolation beyond the later source. The 1.86 dB benefit from supplying reference poses on the extrapolation targets locates some of the error in source pose estimation. The reference-pose result still averages 14.83 dB across all target offsets. These measurements concern two drive recordings and a grayscale rendering protocol. The EventScape and DSEC EvGGS comparison uses an EV3DS-trained checkpoint, and the literature table uses the datasets, inputs and metrics of its own evaluation. These comparisons support a scoped assessment of the rendering pipeline. They leave a same-training-domain external comparison and variation across training seeds open.
+
+## Appendix. EV3DS and early-stage diagnostics
 
 ### EvGGS under its native EV3DS protocol
 
@@ -136,7 +176,7 @@ After 32 distillation updates and 64 joint updates, the masked student reaches 1
 
 On 72 zero-shot MVSEC windows sampled equally from three indoor flights, matched events yield 13.41 dB and 2.43 degrees mean relative rotation error. Empty inputs yield 13.09 dB and 1.88 degrees. Both protocols use grayscale rendering. These results motivate checking the teacher and student geometry on the same windows and isolating the effect of token distillation before attributing a reconstruction benefit to RGB priors.
 
-## Where does geometry transfer fail?
+### Where does geometry transfer fail?
 
 We run the frozen RGB teacher and the masked event student on the same 48 held-out source pairs. We fit cameras from the decoded rays using the same random seed and measure rotation relative to the first view. For each of 96 source images we measure Spearman correlation between the decoded depth and the nearest-neighbor-resized reference depth over valid foreground pixels. This tests depth ordering before Gaussian readout and is invariant to a global scale factor.
 
@@ -150,13 +190,13 @@ The third row adds mean absolute errors on teacher log-depth and six ray channel
 
 ![Mean foreground depth rank correlation by held-out object, averaged over sixteen source views per object.](geometry_transfer.png)
 
-## Temporal pairing audit
+### Temporal pairing audit
 
 Each training item pairs source PNGs at indices i and i + 4 with two NPY packets carrying the same scene and indices. We tested both source indices for all 12 training and 17 validation objects, totaling 464 packets. For each packet, we accumulated signed polarities per pixel and computed cosine similarity against log-grayscale differences for three candidate RGB intervals ending at i − 1, i, and i + 1. The mean similarities were 0.184, 0.782, and 0.146. The nominal interval had the highest similarity for 463 packets. The exception, Towel frame 43, favored the following interval and was retained in training.
 
 The RGB video frame at each index also had the smallest mean pixel error against the corresponding scene PNG among the three candidates in all 464 cases. Repeating the event check on the independent H5 stream using the video rate and timestamp-defined intervals selected the nominal interval in all 464 cases. This audit supports visual alignment at the frame level. It does not establish a common physical clock for the H5 and NPY streams or subframe timestamp accuracy.
 
-## Equal-budget distillation comparison
+### Equal-budget distillation comparison
 
 We train two students for 384 joint updates on the same 12 objects with identical initialization, sampled windows, 25% event-token masking and rendering supervision throughout. Both start from pretrained DVLT. One additionally receives RGB teacher token alignment with unit weight. We evaluate all 17 validation objects (136 windows). The shuffled condition replaces the entire source pair with events from the next validation object at the same frame indices.
 
@@ -169,7 +209,7 @@ The distilled student changes matched foreground PSNR by -0.84 dB on average, wi
 
 ![Target and event-conditioned reconstructions after 384 updates. The final two columns use the distilled checkpoint with cross-object and empty inputs.](event_conditioning.png)
 
-## Strength and location of token supervision
+### Strength and location of token supervision
 
 Using the same 384-update schedule, we reduce the token loss coefficient to 0.05. One variant weights spatial tokens uniformly. A second mixes equal parts uniform weight and normalized square-root event activity on the patch grid. Camera and register tokens retain unit weight. We apply the same weighting to the masked-token term.
 
@@ -180,7 +220,7 @@ Using the same 384-update schedule, we reduce the token loss coefficient to 0.05
 
 Entries are mean foreground PSNR in dB over 136 validation windows. Reducing the coefficient recovers part of the gap to the rendering-only student (13.88 dB). Event weighting changes matched foreground PSNR by 0.05 dB, and both variants score higher with empty inputs than with matched ones. These single-seed results provide little evidence that spatial weighting helps recover scene-specific appearance.
 
-## Separating appearance and geometry errors
+### Separating appearance and geometry errors
 
 We render the weak, uniformly distilled student under controlled substitutions on the same 136 windows. Source-gray substitution assigns the true grayscale at each source pixel to its corresponding Gaussian. Camera substitution backprojects student depths using reference intrinsics and source transforms. Full reference geometry uses calibrated cameras, reference foreground depth, isotropic pixel-sized Gaussians and unit opacity. Background pixels use a far plane at 10 scene units.
 
@@ -194,21 +234,5 @@ We render the weak, uniformly distilled student under controlled substitutions o
 | Full reference geometry and gray | 23.53 | 0.925 |
 
 With predicted geometry, even true source intensities transfer poorly to the target. With reference geometry, the student’s predicted intensities also miss much of the foreground texture. Simultaneously replacing geometry and appearance raises foreground PSNR by 9.98 dB. The last row measures what this renderer can recover with privileged inputs and a chosen background model. Only the first row measures event-only reconstruction.
-
-## Held-out monocular geometry
-
-We evaluate five checkpoints on the same 207 nonoverlapping 18-frame clips from seven held-out DSEC sequences. The depth reference comes from rectified event-camera disparity with a 50 m cap. We align depth by one median scale per window and align camera trajectories and pointmaps with Sim(3). KISS-ICP trajectories from the two source LiDAR drives provide pseudo-ground-truth camera poses. Every clip had synchronized reference poses. The published Déjà-Events protocol uses a different validation split and LiDAR odometry reference.
-
-| Training domain and adaptation | Depth AbsRel ↓ | δ1 ↑ | Pointmap AbsRel ↓ | ATE (m) ↓ | AUC@20° ↑ |
-|---|---:|---:|---:|---:|---:|
-| EventScape, direct distillation | 0.1855 | 0.7680 | 0.1958 | 0.1592 | 0.8108 |
-| EventScape, SAAG | 0.1816 | 0.7723 | 0.1928 | 0.1194 | 0.8122 |
-| EventScape, SAAG + REALM | 0.1725 | 0.7685 | 0.1882 | 0.1723 | 0.8272 |
-| DSEC, without F³ | 0.1426 | 0.8215 | 0.1640 | 0.1231 | 0.8449 |
-| DSEC, with F³ | 0.1425 | 0.8227 | 0.1625 | 0.1341 | 0.8538 |
-
-Compared with direct distillation, SAAG + REALM reduces DSEC scale-aligned depth error by 7.00% and pointmap error by 3.89%, while ATE rises by 8.19%. Without scale alignment, all five depth AbsRel values exceed 0.90 under the raw decoder scale. On 948 EventScape clips with checked RGB-D pose references, SAAG alone changes the pointmap error by less than 0.01% and lowers ATE by 0.10%. These results qualify the geometry gains separately from rendering quality. [Evaluation evidence](../results/monocular_geometry_final.json)
-
-On EventScape Town05, the combined adaptation changes depth AbsRel from 0.1742 to 0.1718 and δ1 from 0.7777 to 0.7705 across 1,368 windows. In the 948-window subset with checked pose references, pointmap AbsRel changes from 0.4219 to 0.4230. On 146 MVSEC outdoor night1 windows, day1 adaptation reduces depth AbsRel from 0.3946 to 0.3482 and ATE from 0.3594 to 0.2479 m. The same adaptation reduces AUC@20° from 0.6628 to 0.6319. The reproduced MVSEC numbers describe night1. [EventScape and MVSEC evaluation evidence](../results/nov28_completed.json)
 
 ## References
