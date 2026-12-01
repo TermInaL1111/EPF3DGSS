@@ -6,7 +6,9 @@
 
 把下面一段发给当前仓库的 Codex 任务，即可检查一项具体论文论断。
 
-> 使用现有 EPF3DGSS 的 Draftpaper-loop 项目。核查「长基线源平移误差限制 DSEC 外推画质」这条 Results 论断。先找已登记的证据，再沿 JSON 定位复核基线、平移干预和外推目标数。输出可发表的一句话、支持它的表格和适用范围。只检查和起草，保持论文文件原状。
+> 使用现有 EPF3DGSS 的 Draftpaper-loop 项目。核查「长基线源平移误差限制 DSEC 外推画质」这条 Results 论断。先找已登记的证据，再沿 JSON 定位复核基线、平移干预和外推目标数。把支撑数字、适用范围和可用于 Results 的一句话发到聊天。
+
+实际核查得到两条证据。DSEC 的 21 个外推目标在固定头的条件下，从预测源位姿的 12.541 dB 提高到仅替换参考源平移的 14.354 dB。Results 可以报告这项 +1.813 dB 的同窗干预结果。 [表 23 原始汇总](../../results/nvs_geometry_controls/comparison.json)
 
 | 场景 | 给 Codex 的指令示例 | 应看到什么 |
 |---|---|---|
@@ -25,6 +27,6 @@ project=/home/userwj/EPF3DGSS/draftpaper/event-only-pose-free-feed-forward-3d-ga
 .venv/bin/python -m draftpaper_cli.cli inspect-evidence-bindings --project "$project"
 ```
 
-`status` 返回当前论文阶段、计划状态和发布条件。`inspect-evidence-bindings` 返回登记数、回执、缺失项及证据注册表路径。注册表中的每条记录含有数值、单位、方法、数据划分、聚合方式、源文件哈希和原值位置。报告里的表格以及逐窗数据可以沿链接直接核对。 [12.03 研究报告](1203.md)
+`status` 返回当前论文阶段、计划状态和发布条件。`inspect-evidence-bindings` 返回登记数、回执、缺失项及证据注册表路径。注册表中的每条记录含有数值、单位、方法、数据划分、聚合方式、源文件哈希和对应回执。用回执里的 `source_locator` 可以定位源文件中的原值。报告里的表格以及逐窗数据可以沿链接直接核对。 [12.03 研究报告](1203.md)
 
 截至 2026-12-01，已核验 **540 条结果记录、6 份登记回执**，未完成绑定和工件漂移均为 0。现阶段可用于编写和核对结果，论文仍处于研究计划阶段。 [Draftpaper-loop 中文手册](https://github.com/xiejhhhhhh/Draftpaper_loop/blob/main/README.zh-CN.md)
