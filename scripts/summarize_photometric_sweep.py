@@ -14,11 +14,21 @@ STEPS = 2000
 
 
 def digest(path):
+    checksum = hashlib.sha256()
     with path.open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            checksum.update(block)
+    return checksum.hexdigest()
 
 
-def select(root):
+def with_cameras(config, cameras):
+    if cameras is None:
+        return config
+    keys = ('dsec_temporal_cameras', 'eventscape_cameras')
+    return config | {key: str(cameras / Path(config[key]).name) for key in keys}
+
+
+def select(root, cameras=None, hashes=None):
     configs = {arm: read_json(root / arm / 'config.json') for arm in LOSSES}
     config = configs['control']
     shared = {k: v for k, v in config.items() if k != 'out'}
@@ -29,6 +39,7 @@ def select(root):
     schedule = None
     rows = {}
     weights = {}
+    config = with_cameras(config, cameras)
     train_windows = set.union(*(manifest_windows(config, dataset, 'train') for dataset in DATASETS))
     for arm, (mse, gradient) in LOSSES.items():
         current = configs[arm].copy()
@@ -44,7 +55,8 @@ def select(root):
         schedule = steps
         rows['average' if arm == 'control' else arm] = indexed(
             read_json(root / arm / f'val_{STEPS:06}.json'), 'sequence', 'frame')
-        weights[arm] = digest(root / arm / f'step_{STEPS:06}.pt')
+        checkpoint = f'{arm}/step_{STEPS:06}.pt'
+        weights[arm] = hashes[checkpoint] if hashes is not None else digest(root / checkpoint)
 
     validation = {}
     for dataset in DATASETS:
@@ -58,14 +70,15 @@ def select(root):
     eligible = [arm for arm, values in deltas.items()
                 if all(d['psnr']['delta'] >= 0 and d['lpips_vgg']['delta'] <= 0.005 for d in values)]
     winner = max(eligible, key=ranking.__getitem__) if eligible else 'control'
+    inputs = hashes if hashes is not None else {
+        key: digest(Path(config[key])) for key in ('geometry_checkpoint', 'init_head')}
     return dict(selected=winner, ranking=ranking, validation=validation, checkpoint_sha256=weights,
-                frozen_geometry_sha256=digest(Path(config['geometry_checkpoint'])),
-                initialization_sha256=digest(Path(config['init_head'])))
+                frozen_geometry_sha256=inputs['geometry_checkpoint'], initialization_sha256=inputs['init_head'])
 
 
-def test(root, selection):
+def test(root, selection, cameras=None):
     winner = selection['selected']
-    config = read_json(root / 'control' / 'config.json')
+    config = with_cameras(read_json(root / 'control' / 'config.json'), cameras)
     candidates = {'average': 'control'}
     if winner != 'control':
         candidates[winner] = winner
@@ -93,8 +106,13 @@ if __name__ == '__main__':
     parser.add_argument('root', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--selection', type=Path)
+    parser.add_argument('--archived-cameras', type=Path)
     args = parser.parse_args()
-    report = test(args.root, read_json(args.selection)) if args.selection else select(args.root)
+    if args.selection:
+        report = test(args.root, read_json(args.selection), args.archived_cameras)
+    else:
+        hashes = read_json(args.root / 'checkpoint_hashes.json') if args.archived_cameras else None
+        report = select(args.root, args.archived_cameras, hashes)
     with args.output.open('x') as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write('\n')
