@@ -168,7 +168,7 @@ def main(args):
                 snapshot = args.out/f'step_{step:06}.pt'
                 tmp.replace(args.out/'latest.pt')
                 if not snapshot.exists():
-                    (args.out/'latest.pt').hardlink_to(snapshot)
+                    snapshot.hardlink_to(args.out/'latest.pt')
         rows = []
         selected = np.linspace(0, len(val)-1, min(args.val_windows, len(val)), dtype=int)
         with torch.no_grad():

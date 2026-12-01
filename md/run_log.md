@@ -76,6 +76,8 @@
 - 两臂几何通过检查后自动做冻结高斯头迁移，保留基础模型的尺度参数、几何及事件特征投影和渲染权重，复用三域真实及全零事件的固定画质队列。 [固定头迁移入口](../scripts/run_matched_teacher_renders.sh)
 - 首轮米制权重 0.20 的三域结果已归档，深度窗 168/116/72，固定头渲染窗 21/463/72。与原基线的逐窗身份和分数一致性通过复核，汇总在归档目录独立复算一致。 [结果与预览](../results/eventscape_metric_boundary/global020/)
 - Thun IncEventGS 优化已导出 13 个源位姿和 166,252 个高斯，耗时 2,360.19 s。旧的进程在训练后切换到评分时读到了修改中的 shell 内容而退出，保留已导出场景并排队只评分。 [共同评测入口](../scripts/run_inceventgs_pair.sh)
+- Thun 和 EventScape 第二片段的 IncEventGS / EPF 评分完成，已从浮点渲染独立复算。Thun 的 IncEventGS 源 ATE 为 0.0195 m；EPF 的校正 PSNR 高 0.516 dB。 [当前三片段汇总](../results/inceventgs_local/benchmark_comparison.json)
+- 有无 RGB 教师的 2,000 步对照完成，三域几何与冻结头渲染结果复算一致。按计划保存每 500 步权重，并复核两臂初始适配器指纹和逐步采样一致。两组并行边界实验在第 1,000 步写快照时因硬链接方向写反而退出，已保留初次权重并修正，使用原预算重新开始。 [两臂结果](../results/matched_depth_teacher/) · [并行入口](../scripts/run_metric_boundary_variant.sh)
 
 ## DSEC 两视图 50 帧跨度
 

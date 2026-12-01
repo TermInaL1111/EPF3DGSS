@@ -1,0 +1,204 @@
+{
+  "weight_sources": {
+    "base_weights_sha256": "3d0f2bb98996d133b87d72ab10612ee0f6f6734dd2bd3fe7d1c42ab7e7f4058c",
+    "arms": {
+      "depth_supervised": {
+        "steps": 2000,
+        "initial_adapter_sha256": "9eb69dbd43ba6257b0591d0ec8bc2cb5a348e932904238c4eca80489219f2b39",
+        "checkpoint_sha256": "bf2c7a803f763eef19c497572c569798ecc779d999f2cbed0ce569d51665ad9d",
+        "frozen_scene_sha256": "512d39d66d0ffddcc0cfe81bcc6be906716a18e205dc40e255456ef6d26ad2f4"
+      },
+      "depth_with_rgb_teacher": {
+        "steps": 2000,
+        "initial_adapter_sha256": "9eb69dbd43ba6257b0591d0ec8bc2cb5a348e932904238c4eca80489219f2b39",
+        "checkpoint_sha256": "63ac118821cf5b6019a6afef93b5117626ad7cdcddf80d0adc53c3ad81b53e4d",
+        "frozen_scene_sha256": "d57d8f7b2bc3a57c3be796bbeebc19455a059b5290b8268b32267993c9773aa0"
+      }
+    }
+  },
+  "results": {
+    "dsec": {
+      "windows": 21,
+      "methods": {
+        "original": {
+          "matched": {
+            "psnr": 18.441038767496746,
+            "ssim": 0.7295975344521659,
+            "lpips_vgg": 0.6398473098164513,
+            "lpips_alex": 0.5836413020179385
+          },
+          "zero": {
+            "psnr": 10.361156736101423,
+            "ssim": 0.5478729889506385,
+            "lpips_vgg": 0.6747578070277259,
+            "lpips_alex": 0.7640551357042222
+          }
+        },
+        "depth_supervised": {
+          "matched": {
+            "psnr": 9.906237465994698,
+            "ssim": 0.448249815475373,
+            "lpips_vgg": 0.6857726148196629,
+            "lpips_alex": 0.671677807966868
+          },
+          "zero": {
+            "psnr": 8.962140355791364,
+            "ssim": 0.33168875035785494,
+            "lpips_vgg": 0.6950621888751075,
+            "lpips_alex": 0.7551612995919728
+          }
+        },
+        "depth_with_rgb_teacher": {
+          "matched": {
+            "psnr": 9.968154135204497,
+            "ssim": 0.49948566868191674,
+            "lpips_vgg": 0.677240666889009,
+            "lpips_alex": 0.6544783399218604
+          },
+          "zero": {
+            "psnr": 10.479790188017345,
+            "ssim": 0.5376724572408766,
+            "lpips_vgg": 0.7404237900461469,
+            "lpips_alex": 0.819967215969449
+          }
+        }
+      },
+      "teacher_minus_supervised": {
+        "matched": {
+          "psnr": 0.06191666920979877,
+          "ssim": 0.051235853206543724,
+          "lpips_vgg": -0.008531947930653927,
+          "lpips_alex": -0.017199468045007604
+        },
+        "zero": {
+          "psnr": 1.517649832225981,
+          "ssim": 0.2059837068830217,
+          "lpips_vgg": 0.04536160117103938,
+          "lpips_alex": 0.06480591637747624
+        }
+      }
+    },
+    "eventscape": {
+      "windows": 463,
+      "methods": {
+        "original": {
+          "matched": {
+            "psnr": 18.099772088728507,
+            "ssim": 0.6049065329858603,
+            "lpips_vgg": 0.5753195265199402,
+            "lpips_alex": 0.5356139413867604
+          },
+          "zero": {
+            "psnr": 11.267090776826599,
+            "ssim": 0.4054214089915768,
+            "lpips_vgg": 0.6919348310703335,
+            "lpips_alex": 0.8342409848394455
+          }
+        },
+        "depth_supervised": {
+          "matched": {
+            "psnr": 10.92756411735749,
+            "ssim": 0.2888185884602384,
+            "lpips_vgg": 0.6963268263551123,
+            "lpips_alex": 0.7368128064126742
+          },
+          "zero": {
+            "psnr": 8.983027979313169,
+            "ssim": 0.18701909282938708,
+            "lpips_vgg": 0.7426447173174205,
+            "lpips_alex": 0.8576171217932814
+          }
+        },
+        "depth_with_rgb_teacher": {
+          "matched": {
+            "psnr": 16.55290941234284,
+            "ssim": 0.565835125631699,
+            "lpips_vgg": 0.5839359111456325,
+            "lpips_alex": 0.5080775552897937
+          },
+          "zero": {
+            "psnr": 12.535832510138691,
+            "ssim": 0.4837557855615348,
+            "lpips_vgg": 0.746524096178957,
+            "lpips_alex": 0.8811530908549579
+          }
+        }
+      },
+      "teacher_minus_supervised": {
+        "matched": {
+          "psnr": 5.625345294985349,
+          "ssim": 0.27701653717146063,
+          "lpips_vgg": -0.11239091520947986,
+          "lpips_alex": -0.2287352511228805
+        },
+        "zero": {
+          "psnr": 3.5528045308255223,
+          "ssim": 0.29673669273214776,
+          "lpips_vgg": 0.003879378861536442,
+          "lpips_alex": 0.02353596906167643
+        }
+      }
+    },
+    "mvsec": {
+      "windows": 72,
+      "methods": {
+        "original": {
+          "matched": {
+            "psnr": 13.713979164759317,
+            "ssim": 0.32249213610258365,
+            "lpips_vgg": 0.7131729390886095,
+            "lpips_alex": 0.7395510839091407
+          },
+          "zero": {
+            "psnr": 14.97411102718777,
+            "ssim": 0.3518680894954337,
+            "lpips_vgg": 0.7694987282156944,
+            "lpips_alex": 0.7744630608293745
+          }
+        },
+        "depth_supervised": {
+          "matched": {
+            "psnr": 14.55627049340142,
+            "ssim": 0.2173553116930028,
+            "lpips_vgg": 0.7178245551056333,
+            "lpips_alex": 0.6452311550577482
+          },
+          "zero": {
+            "psnr": 13.665279732810127,
+            "ssim": 0.17783437658929163,
+            "lpips_vgg": 0.7148485423790084,
+            "lpips_alex": 0.7172749307420518
+          }
+        },
+        "depth_with_rgb_teacher": {
+          "matched": {
+            "psnr": 14.523027353816563,
+            "ssim": 0.316289405648907,
+            "lpips_vgg": 0.69399593770504,
+            "lpips_alex": 0.6904498421483569
+          },
+          "zero": {
+            "psnr": 15.148012532128227,
+            "ssim": 0.3645302357359065,
+            "lpips_vgg": 0.7419579012526406,
+            "lpips_alex": 0.7754299251569642
+          }
+        }
+      },
+      "teacher_minus_supervised": {
+        "matched": {
+          "psnr": -0.03324313958485803,
+          "ssim": 0.09893409395590422,
+          "lpips_vgg": -0.023828617400593277,
+          "lpips_alex": 0.04521868709060872
+        },
+        "zero": {
+          "psnr": 1.4827327993181,
+          "ssim": 0.18669585914661485,
+          "lpips_vgg": 0.027109358873632194,
+          "lpips_alex": 0.05815499441491234
+        }
+      }
+    }
+  }
+}

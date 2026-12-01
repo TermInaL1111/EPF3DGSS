@@ -1,0 +1,232 @@
+{
+  "locked_cohort_sha256": "2d6c03d7492215360537609115d7edecfa735f9820281a63cc3adcc2ac0d2654",
+  "missing": [
+    "dsec_zurich_01_a_2"
+  ],
+  "scenes": {
+    "dsec_thun_00_a_2": {
+      "sequence": "thun_00_a",
+      "dataset": "dsec",
+      "split": "strict_holdout",
+      "fit_frame_count": 14,
+      "query_count": 4,
+      "event_count": 11570386,
+      "event_span_seconds": 1.299985,
+      "methods": {
+        "inceventgs": {
+          "metrics": {
+            "direct": {
+              "psnr": 3.750219941139221,
+              "ssim": 0.24594782292842865,
+              "lpips_vgg": 0.7194460183382034,
+              "lpips_alex": 0.8777597397565842
+            },
+            "log_affine": {
+              "ssim": 0.4257950633764267,
+              "psnr": 10.387364364863302,
+              "lpips_vgg": 0.7149822264909744,
+              "lpips_alex": 0.8279698342084885,
+              "psnr_pooled": 10.38707380303013
+            }
+          },
+          "seconds": 2354.3223115974106,
+          "ate_m": 0.019446895180081154
+        },
+        "epf": {
+          "metrics": {
+            "direct": {
+              "psnr": 9.153533458709717,
+              "ssim": 0.4151247814297676,
+              "lpips_vgg": 0.6735544502735138,
+              "lpips_alex": 0.778258353471756
+            },
+            "log_affine": {
+              "ssim": 0.4801223874092102,
+              "psnr": 10.903490487662626,
+              "lpips_vgg": 0.7095236778259277,
+              "lpips_alex": 0.8163515776395798,
+              "psnr_pooled": 10.903338314281271
+            }
+          },
+          "seconds": 1.9473073580302298,
+          "ate_m": 0.06641671493856104
+        }
+      }
+    },
+    "eventscape_town05_seq0_0": {
+      "sequence": "Town05/sequence_0",
+      "dataset": "eventscape",
+      "split": "town05_test",
+      "fit_frame_count": 14,
+      "query_count": 4,
+      "event_count": 270246,
+      "event_span_seconds": 0.520000025,
+      "methods": {
+        "inceventgs": {
+          "metrics": {
+            "direct": {
+              "psnr": 5.557445287704468,
+              "ssim": 0.4010939225554466,
+              "lpips_vgg": 0.7631583511829376,
+              "lpips_alex": 0.8706391006708145
+            },
+            "log_affine": {
+              "ssim": 0.5661038160324097,
+              "psnr": 16.14271571839117,
+              "lpips_vgg": 0.648388147354126,
+              "lpips_alex": 0.7771170884370804,
+              "psnr_pooled": 16.142644598774073
+            }
+          },
+          "seconds": 2440.103379753884,
+          "ate_m": 0.17141811938683196
+        },
+        "epf": {
+          "metrics": {
+            "direct": {
+              "psnr": 12.634679317474365,
+              "ssim": 0.4726429954171181,
+              "lpips_vgg": 0.7011063247919083,
+              "lpips_alex": 0.7381515949964523
+            },
+            "log_affine": {
+              "ssim": 0.5659090280532837,
+              "psnr": 16.141000160984426,
+              "lpips_vgg": 0.6517661809921265,
+              "lpips_alex": 0.7830367386341095,
+              "psnr_pooled": 16.140949331554417
+            }
+          },
+          "seconds": 1.6346225538291037,
+          "ate_m": 0.03263512772415391
+        }
+      }
+    },
+    "eventscape_town05_seq1_0": {
+      "sequence": "Town05/sequence_1",
+      "dataset": "eventscape",
+      "split": "town05_test",
+      "fit_frame_count": 14,
+      "query_count": 4,
+      "event_count": 194922,
+      "event_span_seconds": 0.520000025,
+      "methods": {
+        "inceventgs": {
+          "metrics": {
+            "direct": {
+              "psnr": 8.311442136764526,
+              "ssim": 0.4260298013687134,
+              "lpips_vgg": 0.7379152327775955,
+              "lpips_alex": 0.8262230604887009
+            },
+            "log_affine": {
+              "ssim": 0.5031937584280968,
+              "psnr": 15.977724854044268,
+              "lpips_vgg": 0.7025798410177231,
+              "lpips_alex": 0.7541773170232773,
+              "psnr_pooled": 15.977393151486085
+            }
+          },
+          "seconds": 2176.760201381985,
+          "ate_m": 0.03165765469412832
+        },
+        "epf": {
+          "metrics": {
+            "direct": {
+              "psnr": 11.55717396736145,
+              "ssim": 0.3902096301317215,
+              "lpips_vgg": 0.724733829498291,
+              "lpips_alex": 0.8048016726970673
+            },
+            "log_affine": {
+              "ssim": 0.5124122053384781,
+              "psnr": 15.660128019675874,
+              "lpips_vgg": 0.6869261711835861,
+              "lpips_alex": 0.8062869906425476,
+              "psnr_pooled": 15.660058497429583
+            }
+          },
+          "seconds": 1.5072228582575917,
+          "ate_m": 0.02908311112044205
+        }
+      }
+    }
+  },
+  "datasets": {
+    "dsec": {
+      "registered": 2,
+      "completed": 1,
+      "targets": 4,
+      "scene_mean_metrics": {
+        "inceventgs": {
+          "direct": {
+            "psnr": 3.750219941139221,
+            "ssim": 0.24594782292842865,
+            "lpips_vgg": 0.7194460183382034,
+            "lpips_alex": 0.8777597397565842
+          },
+          "log_affine": {
+            "ssim": 0.4257950633764267,
+            "psnr": 10.387364364863302,
+            "lpips_vgg": 0.7149822264909744,
+            "lpips_alex": 0.8279698342084885,
+            "psnr_pooled": 10.38707380303013
+          }
+        },
+        "epf": {
+          "direct": {
+            "psnr": 9.153533458709717,
+            "ssim": 0.4151247814297676,
+            "lpips_vgg": 0.6735544502735138,
+            "lpips_alex": 0.778258353471756
+          },
+          "log_affine": {
+            "ssim": 0.4801223874092102,
+            "psnr": 10.903490487662626,
+            "lpips_vgg": 0.7095236778259277,
+            "lpips_alex": 0.8163515776395798,
+            "psnr_pooled": 10.903338314281271
+          }
+        }
+      }
+    },
+    "eventscape": {
+      "registered": 2,
+      "completed": 2,
+      "targets": 8,
+      "scene_mean_metrics": {
+        "inceventgs": {
+          "direct": {
+            "psnr": 6.934443712234497,
+            "ssim": 0.41356186196208,
+            "lpips_vgg": 0.7505367919802666,
+            "lpips_alex": 0.8484310805797577
+          },
+          "log_affine": {
+            "ssim": 0.5346487872302532,
+            "psnr": 16.06022028621772,
+            "lpips_vgg": 0.6754839941859245,
+            "lpips_alex": 0.7656472027301788,
+            "psnr_pooled": 16.06001887513008
+          }
+        },
+        "epf": {
+          "direct": {
+            "psnr": 12.095926642417908,
+            "ssim": 0.4314263127744198,
+            "lpips_vgg": 0.7129200771450996,
+            "lpips_alex": 0.7714766338467598
+          },
+          "log_affine": {
+            "ssim": 0.5391606166958809,
+            "psnr": 15.90056409033015,
+            "lpips_vgg": 0.6693461760878563,
+            "lpips_alex": 0.7946618646383286,
+            "psnr_pooled": 15.900503914491999
+          }
+        }
+      }
+    }
+  },
+  "aggregation": "unweighted scene-level mean; each scene has four scored targets"
+}

@@ -1,0 +1,139 @@
+{
+  "training": {
+    "depth_supervised": {
+      "steps": 2000,
+      "initial_adapter_sha256": "9eb69dbd43ba6257b0591d0ec8bc2cb5a348e932904238c4eca80489219f2b39",
+      "checkpoint_sha256": "bf2c7a803f763eef19c497572c569798ecc779d999f2cbed0ce569d51665ad9d"
+    },
+    "depth_with_rgb_teacher": {
+      "steps": 2000,
+      "initial_adapter_sha256": "9eb69dbd43ba6257b0591d0ec8bc2cb5a348e932904238c4eca80489219f2b39",
+      "checkpoint_sha256": "63ac118821cf5b6019a6afef93b5117626ad7cdcddf80d0adc53c3ad81b53e4d"
+    }
+  },
+  "geometry": {
+    "dsec": {
+      "windows": 207,
+      "methods": {
+        "depth_supervised": {
+          "absrel": 0.34225466401104765,
+          "delta1": 0.5596297280368022,
+          "unscaled_absrel": 0.5474600434879174,
+          "unscaled_delta1": 0.10179269216644829,
+          "point_absrel": 0.2650339108158425,
+          "point_inlier25": 0.6034628792085509,
+          "ate_m": 1.178847333671881,
+          "pose_auc3": 0.02124972372201699,
+          "pose_auc20": 0.662640149994512,
+          "pose_auc30": 0.7601621917272441
+        },
+        "depth_with_rgb_teacher": {
+          "absrel": 0.4236534028381541,
+          "delta1": 0.5451008245564889,
+          "unscaled_absrel": 0.7648585238606458,
+          "unscaled_delta1": 0.019003491898264224,
+          "point_absrel": 0.3185606244681538,
+          "point_inlier25": 0.4965839797747884,
+          "ate_m": 1.7362359410802006,
+          "pose_auc3": 0.002802248113416059,
+          "pose_auc20": 0.5216173425892096,
+          "pose_auc30": 0.6533625449556478
+        }
+      },
+      "teacher_minus_supervised": {
+        "absrel": 0.08139873882710646,
+        "delta1": -0.014528903480313327,
+        "unscaled_absrel": 0.21739848037272835,
+        "unscaled_delta1": -0.08278920026818407,
+        "point_absrel": 0.05352671365231132,
+        "point_inlier25": -0.1068788994337625,
+        "ate_m": 0.5573886074083196,
+        "pose_auc3": -0.01844747560860093,
+        "pose_auc20": -0.14102280740530249,
+        "pose_auc30": -0.10679964677159626
+      }
+    },
+    "eventscape": {
+      "windows": 948,
+      "methods": {
+        "depth_supervised": {
+          "absrel": 0.2784354060275268,
+          "delta1": 0.6636899842051515,
+          "unscaled_absrel": 0.3642000859831204,
+          "unscaled_delta1": 0.21859684414800085,
+          "point_absrel": 0.5251860088562663,
+          "point_inlier25": 0.14407764613738416,
+          "ate_m": 0.13153160048001883,
+          "pose_auc3": 0.07986714376327185,
+          "pose_auc20": 0.6706290110981101,
+          "pose_auc30": 0.7643415880031066
+        },
+        "depth_with_rgb_teacher": {
+          "absrel": 0.2770039358329547,
+          "delta1": 0.6650233898107513,
+          "unscaled_absrel": 0.3639333819506792,
+          "unscaled_delta1": 0.21846074831990314,
+          "point_absrel": 0.524435252800018,
+          "point_inlier25": 0.14425158137671712,
+          "ate_m": 0.13249122820551584,
+          "pose_auc3": 0.08143218609525385,
+          "pose_auc20": 0.6715466308417413,
+          "pose_auc30": 0.7650746247412353
+        }
+      },
+      "teacher_minus_supervised": {
+        "absrel": -0.0014314701945721264,
+        "delta1": 0.0013334056055998023,
+        "unscaled_absrel": -0.00026670403244122287,
+        "unscaled_delta1": -0.00013609582809770426,
+        "point_absrel": -0.0007507560562483029,
+        "point_inlier25": 0.0001739352393329563,
+        "ate_m": 0.0009596277254970143,
+        "pose_auc3": 0.001565042331982,
+        "pose_auc20": 0.0009176197436311373,
+        "pose_auc30": 0.000733036738128745
+      }
+    },
+    "mvsec": {
+      "windows": 72,
+      "methods": {
+        "depth_supervised": {
+          "absrel": 0.3478433969948027,
+          "delta1": 0.44415937467581695,
+          "unscaled_absrel": 10.964998089604908,
+          "unscaled_delta1": 3.5322150441490725e-05,
+          "point_absrel": 0.4495270935197671,
+          "point_inlier25": 0.26068051490518784,
+          "ate_m": 0.012173904397362397,
+          "pose_auc3": 0.0054466230936819175,
+          "pose_auc20": 0.1719447038074489,
+          "pose_auc30": 0.29519525850961653
+        },
+        "depth_with_rgb_teacher": {
+          "absrel": 0.6802448464764489,
+          "delta1": 0.36538188428514534,
+          "unscaled_absrel": 3.9114821238650217,
+          "unscaled_delta1": 0.18923730133315075,
+          "point_absrel": 0.5039587049848504,
+          "point_inlier25": 0.18405059399083257,
+          "ate_m": 0.011472922211699673,
+          "pose_auc3": 0.005855119825708061,
+          "pose_auc20": 0.18281633641110764,
+          "pose_auc30": 0.3053154356127158
+        }
+      },
+      "teacher_minus_supervised": {
+        "absrel": 0.3324014494816462,
+        "delta1": -0.07877749039067161,
+        "unscaled_absrel": -7.053515965739886,
+        "unscaled_delta1": 0.18920197918270926,
+        "point_absrel": 0.054431611465083296,
+        "point_inlier25": -0.07662992091435528,
+        "ate_m": -0.0007009821856627241,
+        "pose_auc3": 0.0004084967320261432,
+        "pose_auc20": 0.010871632603658754,
+        "pose_auc30": 0.01012017710309926
+      }
+    }
+  }
+}
