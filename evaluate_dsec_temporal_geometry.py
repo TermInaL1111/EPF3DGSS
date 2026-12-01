@@ -11,13 +11,13 @@ import numpy as np
 import torch
 from torch.nn.functional import interpolate
 
-from dsec_data import DSECSequence, camera_matrix
+from dsec_data import DSECSequence, camera_matrix, rectified_transform
 from dvlt.common.geometry import umeyama_alignment
 from dvlt.common.rays import rays_to_pose
 from dvlt.metric.pose import compute_pose_metrics
 from evaluate_dsec_geometry import align_pointmap, lift, native_intrinsics
 from evaluate_eventscape_depth import depth_scores
-from event_dvlt import EventDVLT, voxelize
+from event_dvlt import EventDVLT, load_rgb, voxelize
 from event_field import EventField
 
 
@@ -59,6 +59,34 @@ def project_points(depth, cameras, intrinsics, valid):
                       for z,c,k,mask in zip(depth,cameras,intrinsics,valid,strict=True)])
 
 
+def rgb_remap(calibration):
+    """Align rectified RGB viewing directions to the event grid without depth labels."""
+    intrinsics = calibration['intrinsics']
+    event_k, rgb_k = [camera_matrix(intrinsics[key]['camera_matrix']) for key in ('camRect0','camRect1')]
+    rotation = rectified_transform(calibration,1,0)[:3,:3]
+    y,x = np.indices((480,640))
+    directions = np.stack((x,y,np.ones_like(x)),axis=-1)
+    projected = directions @ (rgb_k @ rotation @ np.linalg.inv(event_k)).T
+    grid = (projected[...,:2]/projected[...,2:]).astype(np.float32)
+    width,height = intrinsics['camRect1']['resolution']
+    valid = ((projected[...,2]>0) & (grid[...,0]>=0) & (grid[...,0]<width-1) &
+             (grid[...,1]>=0) & (grid[...,1]<height-1))
+    return grid,valid
+
+
+def teacher_input(sequence, indices, grid):
+    images = []
+    for index in indices:
+        path = sequence.root/f'images/left/rectified/{index:06}.png'
+        image = cv2.imread(str(path))
+        if image is None:
+            raise FileNotFoundError(path)
+        image = cv2.remap(image,grid,None,cv2.INTER_LINEAR)
+        image = cv2.resize(image,(224,168),interpolation=cv2.INTER_AREA)
+        images.append(cv2.cvtColor(image,cv2.COLOR_BGR2RGB))
+    return torch.as_tensor(np.stack(images),device='cuda')[None].permute(0,1,4,2,3).float()/255
+
+
 def geometry_metrics(raw, estimate, valid, truth, truth_pose):
     rays = raw['rays'].float()
     c2w,intrinsics = rays_to_pose(rays,torch.ones_like(rays[...,0]),168,224,14)
@@ -80,12 +108,22 @@ def evaluate(args, manifest, poses):
     model = EventDVLT(args.assets).cuda().eval()
     states = load_states(args,model,set(manifest['sequences']))
     encoder = EventField(args.f3_repository,args.assets/'f3.pth',4)
+    teacher = load_rgb(args.assets) if args.rgb_teacher else None
+    if teacher is not None:
+        teacher.inference_steps = 16
     rows = []
     for name,sequence_manifest in manifest['sequences'].items():
         with closing(DSECSequence(args.root,name,window_us=manifest['event_window_us'],
                                   monocular=True)) as sequence:
             k = torch.as_tensor(camera_matrix(sequence.calib['intrinsics']['camRect0']['camera_matrix']),
                                 device='cuda',dtype=torch.float32).expand(18,-1,-1)
+            if teacher is not None:
+                grid, support = rgb_remap(sequence.calib)
+                # Exclude event pixels whose low-resolution prediction samples
+                # an input patch without full RGB support.
+                low = cv2.resize(support.astype(np.float32),(224,168),interpolation=cv2.INTER_AREA)
+                support = cv2.resize((low >= 1-1e-6).astype(np.float32),(640,480),interpolation=cv2.INTER_LINEAR)
+                rgb_valid = torch.as_tensor(support >= 1-1e-6,device='cuda')
             for indices in sequence_manifest['windows']:
                 start = indices[0]
                 packets = [sequence.packet(0,i) for i in indices]
@@ -106,6 +144,13 @@ def evaluate(args, manifest, poses):
                                            mode='bilinear',align_corners=False)[:,0]
                     valid &= torch.isfinite(estimate) & (estimate>0)
                     results[arm] = (estimate,raw)
+                if teacher is not None:
+                    with torch.autocast('cuda',dtype=torch.bfloat16):
+                        raw = teacher.forward_inference(teacher_input(sequence,indices,grid))
+                    estimate = interpolate(raw['depth'][0].float().permute(0,3,1,2),size=(480,640),
+                                           mode='bilinear',align_corners=False)[:,0]
+                    valid &= rgb_valid & torch.isfinite(estimate) & (estimate>0)
+                    results['teacher'] = (estimate,raw)
                 if int(valid.sum()) < 16:
                     raise ValueError(f'Insufficient shared depth support at {name}/{start}')
                 row = dict(sequence=name,start=start,frames=indices,labelled_pixels=int(labelled.sum()),
@@ -134,10 +179,11 @@ def summarize(rows):
     if not rows:
         raise ValueError('No DSEC windows scored')
     lidar = [row for row in rows if 'ate_m' in row[ARM_NAMES[0]]]
+    arms = ARM_NAMES + (('teacher',) if 'teacher' in rows[0] else ())
     scores = {arm:{metric:fmean(row[arm][metric] for row in rows) for metric in DEPTH_METRICS}
-              for arm in ARM_NAMES}
+              for arm in arms}
     if lidar:
-        for arm in ARM_NAMES:
+        for arm in arms:
             scores[arm].update({metric:fmean(row[arm][metric] for row in lidar) for metric in GEOMETRY_METRICS})
     comparisons = {}
     for after,before in (('eventscape_saag','eventscape_direct'),('eventscape_realm','eventscape_direct'),
@@ -158,6 +204,7 @@ if __name__ == '__main__':
     parser.add_argument('checkpoints',type=Path,nargs=len(ARM_NAMES),metavar='CHECKPOINT',
                         help=', '.join(ARM_NAMES)+' in this order')
     parser.add_argument('--lidar-reference',type=Path)
+    parser.add_argument('--rgb-teacher',action='store_true',help='Add frozen RGB DVLT with shared RGB-event scoring support')
     parser.add_argument('--limit',type=int)
     args = parser.parse_args()
     manifest = json.loads(args.clips.read_text())
@@ -171,6 +218,9 @@ if __name__ == '__main__':
     report = dict(**summarize(rows),clip_views=18,event_window_ms=50,max_depth_m=50,recurrent_steps=16,
                   depth_alignment='median ratio and unscaled, same valid pixels for all models',
                   pose_reference=lidar.get('reference'),rows=rows)
+    if args.rgb_teacher:
+        report['teacher_protocol'] = ('Left rectified RGB at the event endpoint. Rotation-only warp to the event grid, '
+                                      'without depth labels. Score all arms on shared positive depth and RGB support.')
     temporary = args.out.with_suffix('.json.tmp')
     temporary.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     temporary.replace(args.out)

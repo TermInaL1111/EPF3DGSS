@@ -13,6 +13,11 @@ case "${1:-}" in
         output="$run/dsec_temporal_geometry_lidar_scores.json"
         flags=(--lidar-reference "$run/dsec_temporal_geometry_lidar.json")
         ;;
+    teacher|teacher-smoke)
+        output="$run/dsec_temporal_geometry_$1.json"
+        flags=(--lidar-reference "$run/dsec_temporal_geometry_lidar.json" --rgb-teacher)
+        if [[ "$1" == teacher-smoke ]]; then flags+=(--limit 1); fi
+        ;;
     *) exit 2;;
 esac
 python -u evaluate_dsec_temporal_geometry.py "$EPF_DSEC" "$EPF_ASSETS" \
