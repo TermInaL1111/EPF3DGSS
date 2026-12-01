@@ -26,3 +26,7 @@ python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-
     --head octree_pixel_visibility_only --geometry predicted --known-source-intrinsics \
     --target-offset 4 --steps 0 --init-head "$run/visibility_fusion/visibility/step_012000.pt" \
     --metric-boundary-comparison "$head" --lpips --seed 11 "${limits[@]}"
+if [[ "${1:-full}" == full ]]; then
+    python scripts/summarize_metric_boundary_ablation.py "$out" \
+        results/visibility_fusion/test_visibility "$head" "$out/comparison.json"
+fi
