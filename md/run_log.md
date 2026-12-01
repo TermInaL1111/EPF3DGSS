@@ -65,6 +65,7 @@
 ## 2026-12-02 官方 Replica
 
 - 从作者数据评测全部五场景。图像、时间戳和轨迹文件计数一致，`room0` 各 1,978 条，其余各 998 条。49 个查询、49 个轨迹时刻每场景，与上游配置逐项核对。已有的 office0 和 room2 IncEventGS 轨迹复用并锁定原始文件哈希。EPF 使用 GPU 1 零样本前馈。 [每场景及汇总](../results/replica_epf/comparison.json) · [归档核验](../scripts/archive_replica_epf.py)
+- Thun 严格留出重放六帧直接与拼接位姿。三窗、六目标，所有方案通过。共享训练标尺时，拼接比分配相同输入的直接六帧高 0.031 dB。 [逐窗轨迹与渲染](../results/dsec_pose_chain/strict_holdout/)
 
 ## DSEC 两视图 50 帧跨度
 

@@ -85,8 +85,8 @@ def evaluate(args, manifest):
         return pose,scales
 
     rows = []
-    for group in ('validation','geometry_development'):
-        for name,windows in manifest[group].items():
+    for group in ('validation','geometry_development','strict_holdout'):
+        for name,windows in manifest.get(group,{}).items():
             if name in manifest['excluded_strict_holdout']:
                 raise ValueError('The chain experiment must exclude strict holdout')
             with closing(DSECSequence(args.root,name,window_us=manifest['event_window_us'],monocular=True)) as source:

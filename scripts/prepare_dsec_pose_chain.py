@@ -20,10 +20,15 @@ def prepare(args):
     split = json.loads(args.split.read_text())
     if wide['source_offsets'] != [0,50] or wide['event_window_us'] != 50000:
         raise ValueError('Expected the frozen DSEC 50-frame cohort')
-    validation = {name:[dict(frames=[window['frames'][o] for o in OFFSETS],
-                            event_c2w=[window['event_c2w'][o] for o in OFFSETS])
-                        for window in wide['sequences'][name]['windows']]
-                  for name in split['val']}
+    group = 'strict_holdout' if args.strict_holdout else 'validation'
+    sequence_keys = split['test' if args.strict_holdout else 'val']
+    selected = {name:[dict(frames=[window['frames'][o] for o in OFFSETS],
+                           event_c2w=[window['event_c2w'][o] for o in OFFSETS])
+                      for window in wide['sequences'][name]['windows']] for name in sequence_keys}
+    protocol = dict(source_offsets=OFFSETS,event_window_us=50000,reference='DSEC LiDAR KISS-ICP',
+                    wide_manifest_sha256=sha256(args.wide.read_bytes()).hexdigest())
+    if args.strict_holdout:
+        return dict(protocol,strict_holdout=selected,excluded_strict_holdout=[])
     sequence = 'zurich_city_03_a'
     if sequence not in split['train'] or sequence in (set(split['val']) | set(split['test'])):
         raise ValueError('Unexpected position of Zurich 03 in the DSEC split')
@@ -41,9 +46,7 @@ def prepare(args):
             kept.append(dict(frames=window['frames'],event_c2w=window['event_c2w']))
     if not kept:
         raise ValueError('Zurich 03 does not have a synchronized 50-frame span')
-    return dict(source_offsets=OFFSETS,event_window_us=50000,reference='DSEC LiDAR KISS-ICP',
-                wide_manifest_sha256=sha256(args.wide.read_bytes()).hexdigest(),
-                validation=validation,geometry_development={sequence:kept},
+    return dict(protocol,**{group:selected},geometry_development={sequence:kept},
                 excluded_strict_holdout=split['test'])
 
 
@@ -51,6 +54,7 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     for key in ('root','odometry','wide','split','out'):
         p.add_argument(key,type=Path)
+    p.add_argument('--strict-holdout',action='store_true')
     args = p.parse_args()
     report = prepare(args)
     temporary = args.out.with_suffix('.json.tmp')

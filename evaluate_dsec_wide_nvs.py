@@ -173,6 +173,12 @@ def epf_renderer(args):
             source_motion = {}
             for arm in ('direct_six','chain_four'):
                 candidates = pose_chain['arms'][arm]
+                if 'error' in candidates:
+                    for name in magnitudes:
+                        label = f'epf_{arm}_{name}'
+                        clouds[label] = initial
+                        source_motion[label] = dict(fallback=candidates['error'])
+                    continue
                 estimate = on_gpu(np.asarray(candidates['event_c2w'])[[0,-1]])
                 direction = torch.nn.functional.normalize(estimate[1,:3,3],dim=0)
                 for name, magnitude in magnitudes.items():
@@ -244,10 +250,13 @@ def evaluate(args):
         report = json.loads(args.pose_chain.read_text())
         if report['weights_sha256'] != file_sha256(args.weights):
             raise ValueError('Pose-chain artifact has different frozen geometry weights')
-        chain = {(row['sequence'],row['frames'][0]):row for row in report['rows'] if row['split']=='validation'}
+        chain = {(row['sequence'],row['frames'][0]):row for row in report['rows'] if row['split']==args.chain_split}
+        is_validation = args.chain_split=='validation'
+        expected = {(name,window['frames'][0]) for name,sequence in manifest['sequences'].items()
+                    if sequence['used_as_validation']==is_validation for window in sequence['windows']}
         target_offsets = CHAIN_TARGET_OFFSETS
-        if not chain or not set(target_offsets).issubset(manifest['target_offsets']):
-            raise ValueError('Expected the predefined Zurich validation and matching target times')
+        if not chain or set(chain)!=expected or not set(target_offsets).issubset(manifest['target_offsets']):
+            raise ValueError('Expected the complete selected cohort and matching target times')
     build = epf_renderer(args) if args.method == 'epf' else evggs_renderer(args)
     perceptual = PerceptualMetrics('cuda')
     rows = []
@@ -257,7 +266,7 @@ def evaluate(args):
     for name, sequence in manifest['sequences'].items():
         if args.sequences and name not in args.sequences:
             continue
-        if chain is not None and not sequence['used_as_validation']:
+        if chain is not None and sequence['used_as_validation']!=(args.chain_split=='validation'):
             continue
         with closing(DSECSequence(args.root, name, window_us=manifest['event_window_us'], monocular=True)) as source:
             intrinsics = source.calib['intrinsics']
@@ -323,7 +332,7 @@ def evaluate(args):
     if args.pose_chain:
         report.update(pose_chain_sha256=file_sha256(args.pose_chain),speed_readout_sha256=file_sha256(args.chain_speed),
                       pose_input_offsets=CHAIN_SOURCE_OFFSETS,gaussian_input_offsets=offsets,
-                      target_offsets=target_offsets,event_window_us=manifest['event_window_us'])
+                      target_offsets=target_offsets,event_window_us=manifest['event_window_us'],pose_chain_split=args.chain_split)
     return report
 
 
@@ -343,7 +352,8 @@ if __name__ == '__main__':
                           help='Evaluate learned metric corrections using frozen EPF')
     readouts.add_argument('--direction-readouts',nargs=3,type=Path,metavar=('ANCHOR','ADAPTIVE','CONSTANT_SPEED'),
                           help='Evaluate learned direction correction with optionally calibrated speed')
-    readouts.add_argument('--pose-chain',type=Path,help='Use the validation-only six-input direct and chained poses')
+    readouts.add_argument('--pose-chain',type=Path,help='Use six-input direct and chained poses')
+    parser.add_argument('--chain-split',choices=('validation','strict_holdout'),default='validation')
     parser.add_argument('--chain-speed',type=Path,help='Use the same training-only speed readout for both six-input arms')
     args = parser.parse_args()
     if args.method == 'epf' and args.assets is None:
