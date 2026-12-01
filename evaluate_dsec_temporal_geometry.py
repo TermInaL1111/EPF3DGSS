@@ -22,6 +22,7 @@ from event_field import EventField
 
 
 ARM_NAMES = ('eventscape_direct','eventscape_saag','eventscape_realm','dsec_no_f3','dsec_f3')
+DEPTH_STUDY_ARMS = ('depth_supervised','depth_with_rgb_teacher')
 DEPTH_METRICS = dict(absrel=-1,delta1=1,unscaled_absrel=-1,unscaled_delta1=1)
 GEOMETRY_METRICS = dict(point_absrel=-1,point_inlier25=1,ate_m=-1,
                         pose_auc3=1,pose_auc20=1,pose_auc30=1)
@@ -29,10 +30,12 @@ GEOMETRY_METRICS = dict(point_absrel=-1,point_inlier25=1,ate_m=-1,
 
 def load_states(args, model, sequences):
     states = {}
-    for name,path in zip(ARM_NAMES,args.checkpoints,strict=True):
+    arms = DEPTH_STUDY_ARMS if args.matched_depth_study else ARM_NAMES
+    for name,path in zip(arms,args.checkpoints,strict=True):
         state = torch.load(path,map_location='cpu',weights_only=True)
         use_field = name == 'dsec_f3'
-        expected_steps = 22522 if name.startswith('dsec_') else 20000
+        expected_steps = (state['config']['schedule_steps'] if args.matched_depth_study else
+                          22522 if name.startswith('dsec_') else 20000)
         expected = {key for key,p in model.named_parameters() if p.requires_grad
                     and not key.startswith(('gs_head.','geometry_features.','field_features.'))
                     and key != 'log_metric_scale' and (use_field or not key.startswith('event_adapter.'))}
@@ -107,7 +110,7 @@ def geometry_metrics(raw, estimate, valid, truth, truth_pose):
 def evaluate(args, manifest, poses):
     model = EventDVLT(args.assets).cuda().eval()
     states = load_states(args,model,set(manifest['sequences']))
-    encoder = EventField(args.f3_repository,args.assets/'f3.pth',4)
+    encoder = EventField(args.f3_repository,args.assets/'f3.pth',4) if 'dsec_f3' in states else None
     teacher = load_rgb(args.assets) if args.rgb_teacher else None
     if teacher is not None:
         teacher.inference_steps = 16
@@ -128,8 +131,8 @@ def evaluate(args, manifest, poses):
                 start = indices[0]
                 packets = [sequence.packet(0,i) for i in indices]
                 voxel = torch.stack([voxelize(packet) for packet in packets])[None].cuda()
-                field = torch.stack([encoder(packet) for packet in packets])[None].float()
-                zero_field = torch.zeros_like(field)
+                zero_field = voxel.new_zeros((1,len(packets),32,96,128))
+                field = torch.stack([encoder(packet) for packet in packets])[None].float() if encoder else zero_field
                 depth = torch.as_tensor(np.stack([reference_depth(sequence,i) for i in indices]),device='cuda')
                 labelled = (depth>=.1) & (depth<=manifest['depth_cap_m'])
                 valid = labelled.clone()
@@ -175,19 +178,22 @@ def evaluate(args, manifest, poses):
     return rows
 
 
-def summarize(rows):
+def summarize(rows, study=False):
     if not rows:
         raise ValueError('No DSEC windows scored')
-    lidar = [row for row in rows if 'ate_m' in row[ARM_NAMES[0]]]
-    arms = ARM_NAMES + (('teacher',) if 'teacher' in rows[0] else ())
+    arms = DEPTH_STUDY_ARMS if study else ARM_NAMES
+    lidar = [row for row in rows if 'ate_m' in row[arms[0]]]
+    arms += ('teacher',) if 'teacher' in rows[0] else ()
     scores = {arm:{metric:fmean(row[arm][metric] for row in rows) for metric in DEPTH_METRICS}
               for arm in arms}
     if lidar:
         for arm in arms:
             scores[arm].update({metric:fmean(row[arm][metric] for row in lidar) for metric in GEOMETRY_METRICS})
     comparisons = {}
-    for after,before in (('eventscape_saag','eventscape_direct'),('eventscape_realm','eventscape_direct'),
-                         ('dsec_no_f3','eventscape_realm'),('dsec_f3','dsec_no_f3')):
+    pairs = ((DEPTH_STUDY_ARMS[1],DEPTH_STUDY_ARMS[0]),) if study else (
+        ('eventscape_saag','eventscape_direct'),('eventscape_realm','eventscape_direct'),
+        ('dsec_no_f3','eventscape_realm'),('dsec_f3','dsec_no_f3'))
+    for after,before in pairs:
         changes = {}
         for metric,sign in (DEPTH_METRICS | GEOMETRY_METRICS).items():
             if metric in scores[before]:
@@ -201,12 +207,16 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('root','assets','clips','f3_repository','out'):
         parser.add_argument(name,type=Path)
-    parser.add_argument('checkpoints',type=Path,nargs=len(ARM_NAMES),metavar='CHECKPOINT',
+    parser.add_argument('checkpoints',type=Path,nargs='+',metavar='CHECKPOINT',
                         help=', '.join(ARM_NAMES)+' in this order')
+    parser.add_argument('--matched-depth-study',action='store_true')
     parser.add_argument('--lidar-reference',type=Path)
     parser.add_argument('--rgb-teacher',action='store_true',help='Add frozen RGB DVLT with shared RGB-event scoring support')
     parser.add_argument('--limit',type=int)
     args = parser.parse_args()
+    required = DEPTH_STUDY_ARMS if args.matched_depth_study else ARM_NAMES
+    if len(args.checkpoints)!=len(required):
+        parser.error('Expected checkpoints for '+', '.join(required))
     manifest = json.loads(args.clips.read_text())
     lidar = json.loads(args.lidar_reference.read_text()) if args.lidar_reference else {}
     if (manifest['clip_views'],manifest['event_window_us'],manifest['depth_cap_m']) != (18,50000,50):
@@ -215,7 +225,7 @@ if __name__ == '__main__':
     expected = {(name,tuple(window)) for name,source in manifest['sequences'].items() for window in source['windows']}
     if args.limit is None and (len(rows)!=len(expected) or {(r['sequence'],tuple(r['frames'])) for r in rows}!=expected):
         raise ValueError('DSEC report differs from the fixed evaluation windows')
-    report = dict(**summarize(rows),clip_views=18,event_window_ms=50,max_depth_m=50,recurrent_steps=16,
+    report = dict(**summarize(rows,args.matched_depth_study),clip_views=18,event_window_ms=50,max_depth_m=50,recurrent_steps=16,
                   depth_alignment='median ratio and unscaled, same valid pixels for all models',
                   pose_reference=lidar.get('reference'),rows=rows)
     if args.rgb_teacher:

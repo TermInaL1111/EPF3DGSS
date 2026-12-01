@@ -39,7 +39,10 @@ def scores(raw, depth, reference_pose, reference_k, valid):
     rotation, translation, scale = umeyama_alignment(xyz.T,target_xyz.T)
     offset = scale*(xyz @ rotation.T)+translation-target_xyz
     angles = compute_pose_metrics(poses.double(),reference_pose.double(),thresholds=(3,20,30))
-    return dict(**depth_scores(estimate[valid],depth[valid]),
+    values,labels = estimate[valid],depth[valid]
+    return dict(**depth_scores(values,labels),
+                unscaled_absrel=float(((values-labels).abs()/labels).mean()),
+                unscaled_delta1=float((torch.maximum(values/labels,labels/values)<1.25).float().mean()),
                 **pointcloud_scores(aligned.cpu().numpy(),target.cpu().numpy()),
                 ate_m=float(offset.square().sum(-1).mean().sqrt()),
                 point_absrel=float(point_error.mean()),
@@ -49,10 +52,12 @@ def scores(raw, depth, reference_pose, reference_k, valid):
 
 @torch.inference_mode()
 def evaluate(args, archive, manifest):
-    teacher = load_rgb(args.assets)
-    teacher.inference_steps = 16
+    teacher = load_rgb(args.assets) if not args.matched_depth_study else None
+    if teacher is not None:
+        teacher.inference_steps = 16
     student = EventDVLT(args.assets).cuda().eval()
-    checkpoints = {'direct':args.direct,'realm':args.realm}
+    checkpoints = ({'depth_supervised':args.direct,'depth_with_rgb_teacher':args.realm}
+                   if args.matched_depth_study else {'direct':args.direct,'realm':args.realm})
     if args.saag is not None:
         checkpoints['saag'] = args.saag
     states = {arm:torch.load(path,map_location='cpu',weights_only=True)
@@ -61,8 +66,9 @@ def evaluate(args, archive, manifest):
                 and not name.startswith(('gs_head.','geometry_features.','field_features.','event_adapter.'))
                 and name != 'log_metric_scale'}
     for state in states.values():
-        if state['config']['f3'] or set(state['model']) != expected or state['step'] != 20000:
-            raise ValueError('Expected matched 20,000-step EventScape geometry checkpoints without F³')
+        expected_steps = state['config']['schedule_steps'] if args.matched_depth_study else 20000
+        if state['config']['f3'] or set(state['model']) != expected or state['step'] != expected_steps:
+            raise ValueError('Unexpected adapters or incomplete EventScape geometry checkpoint')
         if set(archive.sequences).intersection(state['config']['train']):
             raise ValueError('EventScape training and test sequences overlap')
     k = torch.as_tensor(resize_intrinsics(NATIVE_K,(512,256),(224,168)),
@@ -84,7 +90,7 @@ def evaluate(args, archive, manifest):
             voxels = torch.stack([voxelize(packet) for packet in packets])[None].cuda()
             field = voxels.new_zeros((1,18,32,96,128))
             with torch.autocast('cuda',dtype=torch.bfloat16):
-                raw = {'teacher':teacher.forward_inference(rgb)}
+                raw = {'teacher':teacher.forward_inference(rgb)} if teacher else {}
                 for arm,state in states.items():
                     student.load_state_dict(state['model'],strict=False)
                     tokens,pos,_ = student.geometry(voxels,field,steps=16)
@@ -108,7 +114,12 @@ def summarize(rows):
     direction = dict(absrel=-1,delta1=1,ate_m=-1,point_absrel=-1,point_inlier25=1,
                      pose_auc3=1,pose_auc20=1,pose_auc30=1,cloud_accuracy_m=-1,
                      cloud_completeness_m=-1)
-    arms = tuple(arm for arm in ('teacher','direct','saag','realm') if arm in rows[0])
+    study = 'depth_supervised' in rows[0]
+    if study:
+        direction.update(unscaled_absrel=-1,unscaled_delta1=1)
+        arms = ('depth_supervised','depth_with_rgb_teacher')
+    else:
+        arms = tuple(arm for arm in ('teacher','direct','saag','realm') if arm in rows[0])
     nc = 'cloud_normal_consistency'
     normal_rows = [row for row in rows if all(row[arm][nc] is not None for arm in arms)]
     if normal_rows:
@@ -122,8 +133,11 @@ def summarize(rows):
             changes[metric] = 100*sign*(estimate-baseline)/abs(baseline) if baseline else None
         return changes
 
-    report = dict(summary=summary,realm_vs_direct_improvement_pct=relative('direct','realm'),
-                  cloud_normal_windows=len(normal_rows))
+    report = dict(summary=summary,cloud_normal_windows=len(normal_rows))
+    if study:
+        report['rgb_teacher_improvement_pct'] = relative(*arms)
+    else:
+        report['realm_vs_direct_improvement_pct'] = relative('direct','realm')
     if 'saag' in arms:
         report['saag_vs_direct_improvement_pct'] = relative('direct','saag')
         report['realm_vs_saag_improvement_pct'] = relative('saag','realm')
@@ -135,8 +149,11 @@ if __name__ == '__main__':
     for name in ('archive','assets','cameras','direct','realm','out'):
         parser.add_argument(name,type=Path)
     parser.add_argument('--saag',type=Path,help='Evaluate the SAAG-only checkpoint on the same support')
+    parser.add_argument('--matched-depth-study',action='store_true',help='Treat the two checkpoints as a paired depth-supervision ablation')
     parser.add_argument('--limit',type=int)
     args = parser.parse_args()
+    if args.matched_depth_study and args.saag:
+        parser.error('The matched depth study expects exactly two student checkpoints')
     manifest = json.loads(args.cameras.read_text())
     with closing(EventScapeArchive(args.archive)) as archive:
         rows = evaluate(args,archive,manifest)

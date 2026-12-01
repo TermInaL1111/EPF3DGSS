@@ -6,6 +6,7 @@ transfers the masking schedule, keeping the DVLT objective and special tokens.
 import argparse
 from contextlib import ExitStack
 from functools import lru_cache
+from hashlib import sha256
 import json
 import math
 from pathlib import Path
@@ -22,11 +23,25 @@ from event_dvlt import EventDVLT, load_rgb, voxelize
 from event_field import EventField
 
 
+def depth_objective(raw, target):
+    estimate = raw['depth'][0,...,0].float()
+    valid = torch.isfinite(target) & (target>=.1) & (target<=200)
+    if valid.sum()<16:
+        raise ValueError('Supervised depth needs at least 16 valid labelled pixels')
+    residual = estimate[valid].clamp_min(1e-6).log()-target[valid].log()
+    centered = residual-residual.mean()
+    return F.smooth_l1_loss(centered,torch.zeros_like(centered),beta=.2) + .1*residual.abs().mean()
+
+
 def main(args, stack):
     if args.cover_train and not args.max_steps:
         raise ValueError('--cover-train requires --max-steps')
     if args.realm_progress_epochs is not None and (not args.realm or args.realm_progress_epochs < 1):
         raise ValueError('--realm-progress-epochs requires --realm and a positive value')
+    if args.supervised_depth and (not args.eventscape or args.init_geometry):
+        raise ValueError('Matched supervision uses EventScape and the original student initialization')
+    if not math.isfinite(args.distill_weight) or args.distill_weight<0 or (not args.supervised_depth and args.distill_weight!=1):
+        raise ValueError('A nonnegative custom distillation weight requires depth supervision')
     last_epoch = args.stop_after or args.epochs
     if not 1 <= last_epoch <= args.epochs:
         raise ValueError('--stop-after must be between 1 and --epochs')
@@ -90,6 +105,9 @@ def main(args, stack):
     for key in ('mvsec_calibration', 'init_geometry'):
         if config[key] is None:
             config.pop(key)
+    if not args.supervised_depth:
+        config.pop('supervised_depth')
+        config.pop('distill_weight')
     config.update(train_pairs=len(train), val_pairs=len(val), schedule_steps=horizon, actual_epochs=last_epoch)
     if args.resume:
         recorded = json.loads((args.out/'config.json').read_text())
@@ -100,8 +118,11 @@ def main(args, stack):
         args.out.mkdir(parents=True, exist_ok=False)
         (args.out/'config.json').write_text(json.dumps(config, indent=2)+'\n')
     print(config, flush=True)
-    teacher = load_rgb(args.assets)
+    teacher = load_rgb(args.assets) if not args.supervised_depth else None
     student = EventDVLT(args.assets).cuda().eval()
+    if args.supervised_depth and args.distill_weight:
+        with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
+            teacher = load_rgb(args.assets)
     field_encoder = EventField(args.f3, args.assets/'f3.pth', 4) if args.f3 else None
     fast, slow = [], []
     adapter_names = []
@@ -123,6 +144,13 @@ def main(args, stack):
             raise ValueError('Initial geometry checkpoint has a different adapter set')
         student.load_state_dict(initial['model'], strict=False)
         print('Initialized adapters from geometry step', initial['step'], flush=True)
+    if args.supervised_depth and not args.resume:
+        digest = sha256()
+        for name, parameter in sorted(student.named_parameters()):
+            if name in adapter_names:
+                digest.update(name.encode())
+                digest.update(parameter.detach().cpu().contiguous().numpy().tobytes())
+        (args.out/'initial_adapter_sha256.txt').write_text(digest.hexdigest()+'\n')
     opt = torch.optim.AdamW([{'params': slow, 'lr': 3e-5},
                              {'params': fast, 'lr': 3e-4}], weight_decay=.05)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(opt, horizon)
@@ -142,7 +170,16 @@ def main(args, stack):
         voxel, field, rgb = (torch.stack(x)[None].cuda() for x in zip(*(frame(seq, i) for i in pair)))
         return voxel.float(), field.float(), rgb.permute(0,1,4,2,3).float()/255
 
-    def compare(voxel, field, target, steps, epoch=None):
+    @lru_cache(maxsize=128)
+    def labelled_depth(seq,index):
+        source = torch.from_numpy(data[seq].depth(index))
+        return F.interpolate(source[None,None],(168,224),mode='nearest-exact')[0,0]
+
+    def depth_inputs(item):
+        seq, views = item
+        return torch.stack([labelled_depth(seq,index) for index in views]).cuda() if args.supervised_depth else None
+
+    def compare(voxel, field, target, steps, epoch=None, depth=None):
         mask, input_mask = None, None
         if args.realm and epoch is not None:
             # Max-pool occupancy directly to DVLT's 12x16 grid, preserving isolated events.
@@ -153,18 +190,26 @@ def main(args, stack):
             if drop:
                 input_mask = torch.rand(spatial.shape, device=voxel.device, generator=mask_rng) < drop
         with torch.autocast('cuda', dtype=torch.bfloat16):
-            tokens, _, _ = student.geometry(voxel, field, steps=steps, input_mask=input_mask)
-        return deja_events_distance(tokens, target, mask)
+            tokens, pos, _ = student.geometry(voxel, field, steps=steps, input_mask=input_mask)
+            estimates = student.backbone._decode(tokens,168,224,1,voxel.shape[1],pos) if depth is not None else None
+        supervised = depth_objective(estimates,depth) if estimates is not None else tokens.new_zeros(())
+        distilled = deja_events_distance(tokens,target,mask) if target is not None else tokens.new_zeros(())
+        return supervised + args.distill_weight*distilled, supervised, distilled
 
     @torch.no_grad()
     def evaluate(epoch):
         rows = []
         for seq, pair in val:
             voxel, field, rgb = inputs((seq, pair))
-            with torch.autocast('cuda', dtype=torch.bfloat16):
-                target = teacher_final_tokens(teacher, rgb, 16)
-            matched = compare(voxel, field, target, 16)
-            empty = compare(torch.zeros_like(voxel), torch.zeros_like(field), target, 16)
+            depth = depth_inputs((seq,pair))
+            if args.supervised_depth:
+                # Same validation objective for both arms regardless of the training loss.
+                target = None
+            else:
+                with torch.autocast('cuda', dtype=torch.bfloat16):
+                    target = teacher_final_tokens(teacher, rgb, 16)
+            matched,_,_ = compare(voxel,field,target,16,depth=depth)
+            empty,_,_ = compare(torch.zeros_like(voxel),torch.zeros_like(field),target,16,depth=depth)
             rows.append({'seq': seq, 'frames': pair, 'matched': float(matched), 'empty': float(empty)})
         report = args.out/f'val_{epoch:03}.json'
         temporary = report.with_suffix('.json.tmp')
@@ -252,13 +297,15 @@ def main(args, stack):
             count = int(torch.randint(2,maximum+1,(1,),generator=view_rng))
             frames = clips[seq][pair[0]][:count]
             voxel, field, rgb = inputs((seq,frames))
-            steps = sample_shared_steps(teacher,k_rng)
-            with torch.autocast('cuda', dtype=torch.bfloat16):
-                target = teacher_final_tokens(teacher, rgb, steps)
+            steps = sample_shared_steps(teacher if teacher is not None else student.backbone,k_rng)
+            target = None
+            if teacher is not None:
+                with torch.autocast('cuda', dtype=torch.bfloat16):
+                    target = teacher_final_tokens(teacher, rgb, steps)
             curriculum_epoch = epoch
             if args.realm_progress_epochs:
                 curriculum_epoch = 1+(step*args.realm_progress_epochs)//horizon
-            loss = compare(voxel, field, target, steps, curriculum_epoch)
+            loss,supervised,distilled = compare(voxel,field,target,steps,curriculum_epoch,depth_inputs((seq,frames)))
             opt.zero_grad(set_to_none=True)
             loss.backward()
             norm = torch.nn.utils.clip_grad_norm_(slow+fast, 1., error_if_nonfinite=True)
@@ -266,8 +313,11 @@ def main(args, stack):
             schedule.step()
             step += 1
             with (args.out/'train.jsonl').open('a') as f:
-                f.write(json.dumps(dict(epoch=epoch, step=step, K=steps, loss=float(loss.detach()),
-                                        grad_norm=float(norm), sequence=seq, frames=frames, curriculum_epoch=curriculum_epoch), allow_nan=False)+'\n')
+                row = dict(epoch=epoch,step=step,K=steps,loss=float(loss.detach()),grad_norm=float(norm),
+                           sequence=seq,frames=frames,curriculum_epoch=curriculum_epoch)
+                if args.supervised_depth:
+                    row.update(supervised_depth=float(supervised.detach()),distill=float(distilled.detach()))
+                f.write(json.dumps(row,allow_nan=False)+'\n')
             if step == 1 or step % 20 == 0:
                 print('step', step, 'epoch', epoch, 'K', steps, 'loss', float(loss.detach()), flush=True)
             if args.snapshot_every and step % args.snapshot_every == 0:
@@ -293,6 +343,8 @@ if __name__ == '__main__':
                         help='Start from a geometry checkpoint with fresh optimizer and schedule')
     parser.add_argument('--f3', type=Path)
     parser.add_argument('--realm', action='store_true')
+    parser.add_argument('--supervised-depth',action='store_true',help='Use train-split EventScape depth for matched teacher ablations')
+    parser.add_argument('--distill-weight',type=float,default=1.,help='Weight of RGB token loss when supervising depth')
     parser.add_argument('--step-gating', choices=('frozen','unfrozen','saag'), default='saag',
                         help='Freeze DVLT gates, train DVLT gates alone, or also train patch corrections')
     parser.add_argument('--max-steps', type=int, help='Exact step budget with an equally long cosine schedule')

@@ -72,6 +72,7 @@
 - 五驱动 DSEC 以 768 个训练配对完成三臂各 2,000 步校准。84 个查询中，全局倍率相对原 EPF 提高 0.352 dB，Thun 严格留出提高 0.562 dB。已核对共同训练批次并独立复算。 [逐步日志与指标](../results/dsec_metric_readout/five_drives/)
 - 在冻结 Event-DVLT 与高斯头条件下，三组边界深度训练联调通过，正式组各 2,000 步。训练只使用 EventScape Town01–03，Town05 验证及三域评估使用既定窗口，同时输出对齐和原尺度深度。 [训练及评测](../scripts/run_metric_boundary_ablation.sh)
 - 备份冻结 Event-DVLT、12k 高斯头、五驱动读出和首轮深度头，重算 SHA-256。初次米制监督在 EventScape、DSEC 的原尺度深度改善，在 MVSEC 上误差增大。新增弱米制监督和弱米制加局部相对深度两组，各 2,000 步，共享样本、初始化与固定三域测试窗，并行占用 GPU 1 的两个训练槽。各组定时保存 1,000、2,000 步权重，自动评估后由同一脚本复算。 [并行入口](../scripts/run_metric_boundary_variant.sh) · [基准权重备份清单](../results/eventscape_metric_boundary/weights_backup.json)
+- 以冻结 RGB 教师 token 损失为唯一训练变量的两臂对照排在深度并行批次之后。两臂共享 EventScape 训练标签和随机采样序列，联调成功后各训练 2,000 步并按 500 步保存检查点。自动输出 DSEC 207 窗、EventScape 948 窗、MVSEC 72 窗的几何比较。 [入口与配对检查](../scripts/run_matched_teacher_study.sh)
 
 ## DSEC 两视图 50 帧跨度
 
