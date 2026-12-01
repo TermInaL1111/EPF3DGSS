@@ -7,7 +7,7 @@ export CUDA_VISIBLE_DEVICES=1
 deps=/data/userwj/projects/epf-deps
 run=/data/userwj/epf-runs
 export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
-out="$run/eventscape_metric_boundary"
+out="$run/${EPF_METRIC_BOUNDARY_DIR:-eventscape_metric_boundary}"
 case "${1:-full}" in
     smoke) out="${out}_smoke"; limits=(--test-limit 2) ;;
     full) limits=() ;;
@@ -16,7 +16,7 @@ esac
 
 head="$out/training/latest.pt"
 test -s "$head"
-exec 9>"$run/epf-gpu1.lock"
+exec 9>"$run/${EPF_METRIC_GPU_LOCK:-epf-gpu1.lock}"
 flock 9
 python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fields" \
     "$run/eventscape_realm_20k/geometry/latest.pt" "$out/render_dsec_eventscape" \

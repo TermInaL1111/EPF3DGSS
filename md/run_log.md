@@ -71,6 +71,7 @@
 - 经作者确认登记 Replica 五场景、EventScape 同窗和 DSEC 六帧渲染的 121 项指标。累计 731 条记录、8 条回执，未完成绑定和工件漂移均为 0。 [登记回执](../results/inceventgs_local/december_benchmark_draftpaper_receipt.json)
 - 五驱动 DSEC 以 768 个训练配对完成三臂各 2,000 步校准。84 个查询中，全局倍率相对原 EPF 提高 0.352 dB，Thun 严格留出提高 0.562 dB。已核对共同训练批次并独立复算。 [逐步日志与指标](../results/dsec_metric_readout/five_drives/)
 - 在冻结 Event-DVLT 与高斯头条件下，三组边界深度训练联调通过，正式组各 2,000 步。训练只使用 EventScape Town01–03，Town05 验证及三域评估使用既定窗口，同时输出对齐和原尺度深度。 [训练及评测](../scripts/run_metric_boundary_ablation.sh)
+- 备份冻结 Event-DVLT、12k 高斯头、五驱动读出和首轮深度头，重算 SHA-256。初次米制监督在 EventScape、DSEC 的原尺度深度改善，在 MVSEC 上误差增大。新增弱米制监督和弱米制加局部相对深度两组，各 2,000 步，共享样本、初始化与固定三域测试窗，并行占用 GPU 1 的两个训练槽。各组定时保存 1,000、2,000 步权重，自动评估后由同一脚本复算。 [并行入口](../scripts/run_metric_boundary_variant.sh) · [基准权重备份清单](../results/eventscape_metric_boundary/weights_backup.json)
 
 ## DSEC 两视图 50 帧跨度
 

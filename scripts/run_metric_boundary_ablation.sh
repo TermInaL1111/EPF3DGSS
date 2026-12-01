@@ -13,17 +13,18 @@ weights="$run/visibility_fusion/visibility/step_012000.pt"
 eventscape=/data/userwj/datasets/EventScape
 flight="$EPF_MVSEC/indoor_flying"
 calib="$flight/calibration/camchain-imucam-indoor_flying.yaml"
-out="$run/eventscape_metric_boundary"
+out="$run/${EPF_METRIC_BOUNDARY_DIR:-eventscape_metric_boundary}"
 case "${1:-full}" in
     smoke) out="${out}_smoke"; steps=8; val=3; limits=(--limit 3); count=1 ;;
     full) steps=2000; val=96; limits=(); count=24 ;;
     *) exit 2 ;;
 esac
 mkdir -p "$out"
-exec 9>"$run/epf-gpu1.lock"
+exec 9>"$run/${EPF_METRIC_GPU_LOCK:-epf-gpu1.lock}"
 flock 9
 python -u train_event_depth_boundary.py "$eventscape" "$EPF_ASSETS" "$geometry" "$out/training" \
-    --steps "$steps" --val-windows "$val" --metric-weight .20
+    --steps "$steps" --val-windows "$val" --metric-weight "${EPF_METRIC_WEIGHT:-.20}" \
+    --tile-weight "${EPF_METRIC_TILE_WEIGHT:-0}"
 head="$out/training/latest.pt"
 for dataset in eventscape dsec mvsec; do
     case "$dataset" in

@@ -140,7 +140,7 @@ def main(args):
             raise ValueError(f'{args.steps} training updates requested, but only {len(starts)} unique starts exist')
         rng = np.random.default_rng(10)
         order = rng.permutation(len(starts))[:args.steps]
-        protocol = dict(geometry_sha256=geometry_sha256,arms=arms,metric_weight=args.metric_weight,
+        protocol = dict(geometry_sha256=geometry_sha256,arms=arms,metric_weight=args.metric_weight,tile_weight=args.tile_weight,
                         updates_per_arm=args.steps,seed=10,
                         samples=[dict(sequence=starts[row][0].sequence,index=int(starts[row][1])) for row in order])
         (args.out/'config.json').write_text(json.dumps(protocol,indent=2)+'\n')
@@ -151,8 +151,9 @@ def main(args):
                 opt = optimizers[key]
                 opt.zero_grad(set_to_none=True)
                 metric_weight = args.metric_weight if key=='temporal_metric' else 0.
+                tile_weight = args.tile_weight if key=='temporal_metric' else 0.
                 loss = depth_loss(*head(tokens,depth,conf,boundary_evidence(inputs,key)),label,
-                                  metric_weight=metric_weight)
+                                  metric_weight=metric_weight,tile_weight=tile_weight)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(head.parameters(), 1., error_if_nonfinite=True)
                 opt.step()
@@ -162,8 +163,12 @@ def main(args):
             if step % 1000 == 0 or step == args.steps:
                 tmp = args.out/'latest.tmp'
                 torch.save(dict(step=step,model={key:head.state_dict() for key,head in heads.items()},
-                                geometry_sha256=geometry_sha256,metric_weight=args.metric_weight),tmp)
+                                geometry_sha256=geometry_sha256,metric_weight=args.metric_weight,
+                                tile_weight=args.tile_weight),tmp)
+                snapshot = args.out/f'step_{step:06}.pt'
                 tmp.replace(args.out/'latest.pt')
+                if not snapshot.exists():
+                    (args.out/'latest.pt').hardlink_to(snapshot)
         rows = []
         selected = np.linspace(0, len(val)-1, min(args.val_windows, len(val)), dtype=int)
         with torch.no_grad():
@@ -191,8 +196,10 @@ if __name__ == '__main__':
     parser.add_argument('--val-windows', type=int, default=96)
     parser.add_argument('--device', choices=('cpu','cuda'),default='cuda')
     parser.add_argument('--metric-weight',type=float,default=0.,help='Add a matched temporal arm with metric depth supervision')
+    parser.add_argument('--tile-weight',type=float,default=0.,help='Weight local relative log-depth supervision on supported tiles')
     args = parser.parse_args()
-    if args.steps < 1 or args.val_windows < 1 or not math.isfinite(args.metric_weight) or args.metric_weight<0:
+    if (args.steps<1 or args.val_windows<1 or not math.isfinite(args.metric_weight) or args.metric_weight<0
+            or not math.isfinite(args.tile_weight) or args.tile_weight<0 or (args.tile_weight and not args.metric_weight)):
         parser.error('Training and validation budgets must be positive')
     args.out.mkdir(parents=True)
     main(args)

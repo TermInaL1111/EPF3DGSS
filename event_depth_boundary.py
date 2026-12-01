@@ -144,7 +144,7 @@ def adjacent(values):
             values[..., 1:, :] - values[..., :-1, :])
 
 
-def depth_loss(prediction, edges, reference, *, metric_weight=0.):
+def depth_loss(prediction, edges, reference, *, metric_weight=0., tile_weight=0.):
     target = reference.clamp_min(1e-6).log()
     valid = torch.isfinite(reference) & (reference >= .1) & (reference <= 200)
     reference = torch.where(valid, target, 0)
@@ -165,5 +165,15 @@ def depth_loss(prediction, edges, reference, *, metric_weight=0.):
             classification.append(F.softplus(-logits[positive]).mean())
         if negative.any():
             classification.append(F.softplus(logits[negative]).mean())
-    metric = F.smooth_l1_loss(scale_error,torch.zeros_like(scale_error),beta=.25)
-    return depth + .5 * sum(discontinuity) / max(1, len(discontinuity)) + .1 * sum(classification) / max(1, len(classification)) + metric_weight*metric
+    result = depth + .5 * sum(discontinuity) / max(1, len(discontinuity)) + .1 * sum(classification) / max(1, len(classification))
+    if metric_weight:
+        result = result + metric_weight*F.smooth_l1_loss(scale_error,torch.zeros_like(scale_error),beta=.25)
+    if tile_weight:
+        tile_shape = (max(1,error.shape[-2]//32),max(1,error.shape[-1]//32))
+        coverage = F.adaptive_avg_pool2d(valid.float(),tile_shape)
+        means = F.adaptive_avg_pool2d(torch.where(valid,error-scale_error,0.),tile_shape)
+        supported = coverage>=.25
+        if supported.any():
+            offsets = means[supported]/coverage[supported]
+            result = result + tile_weight*F.smooth_l1_loss(offsets,torch.zeros_like(offsets),beta=.15)
+    return result
