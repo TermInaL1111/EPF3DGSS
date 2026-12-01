@@ -51,5 +51,7 @@ PY
 
 if [[ "$mode" == run ]]; then
     test -s "$marigold/model_index.json"
+    exec 9>/data/userwj/epf-runs/epf-gpu0.lock
+    flock 9
     /usr/bin/time -f 'elapsed_seconds=%e max_rss_kib=%M' python -u main.py --config "$workspace/clip_config.yaml"
 fi
