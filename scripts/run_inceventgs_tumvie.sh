@@ -2,7 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/server_env.sh
-export CUDA_VISIBLE_DEVICES=0
+gpu="${EPF_INCEVENTGS_GPU:-0}"
+case "$gpu" in 0|1) ;; *) exit 2;; esac
+export CUDA_VISIBLE_DEVICES="$gpu"
 deps=/data/userwj/projects/epf-deps
 export PYTHONPATH="$deps/inceventgs-python:$PYTHONPATH"
 prepared="$(realpath -e "$1")"
@@ -38,7 +40,8 @@ if mode == 'check':
 PY
 if [[ "$mode" == run ]]; then
     test -s "$EPF_ASSETS/inceventgs_marigold/unet/diffusion_pytorch_model.safetensors"
-    exec 9>/data/userwj/epf-runs/epf-gpu0.lock
+    test -s "$EPF_ASSETS/inceventgs_marigold/marigold_depth_estimation.py"
+    exec 9>"/data/userwj/epf-runs/epf-gpu${gpu}.lock"
     flock 9
     /usr/bin/time -f 'elapsed_seconds=%e max_rss_kib=%M' python -u main.py --config "$workspace/tumvie_config.yaml"
 fi

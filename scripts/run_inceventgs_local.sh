@@ -38,7 +38,16 @@ config.update(use_gt_pose_to_opt=False, opt_pose=True, evaluate_img=False,
               polarity_offset=0.0, save_model=True)
 config['mapping']['use_rgb_loss'] = False
 config['event']['threshold'] = 0.2 if meta['dataset'] == 'dsec' else 0.1
+if meta['dataset'] == 'eventscape':
+    fallback = load_config('configs/SimuEvent/simu_event.yaml')
+    for stage in ('initialization', 'BA'):
+        for key in ('min_n_winsize', 'max_n_winsize'):
+            config[stage][key] = fallback[stage][key]
 path = workspace / 'clip_config.yaml'
+if path.exists():
+    previous = yaml.safe_load(path.read_text())
+    if previous['data']['datadir'] != str(clip):
+        raise ValueError('Workspace already belongs to a different clip')
 with path.open('w') as stream:
     yaml.safe_dump(config, stream, sort_keys=False)
 if mode == 'check':
@@ -46,11 +55,14 @@ if mode == 'check':
     counts = [len(dataset[i]['events']) for i in range(len(dataset))]
     if len(counts) != len(meta['frame_ids']) - 1 or not min(counts):
         raise ValueError('The upstream loader must provide all event intervals')
+    init_frames = config['initialization']['num_frames_for_init']
+    if sum(counts[:init_frames]) <= config['initialization']['max_n_winsize'] + 10:
+        raise ValueError('The first event batch is smaller than the initialization sampling window')
     print(f'{meta["sequence"]}: upstream loader verified {len(counts)} intervals, min={min(counts)} events')
 PY
 
 if [[ "$mode" == run ]]; then
-    test -s "$marigold/model_index.json"
+    test -s "$marigold/marigold_depth_estimation.py"
     exec 9>/data/userwj/epf-runs/epf-gpu0.lock
     flock 9
     /usr/bin/time -f 'elapsed_seconds=%e max_rss_kib=%M' python -u main.py --config "$workspace/clip_config.yaml"

@@ -47,6 +47,14 @@
 - 复现某个头需要同时有：本仓库对应 commit 的代码 + `eventscape_realm_20k/geometry/latest.pt` + 该 run 的 `latest.pt`。
 - 评测命令统一为：`--head <head> --steps 0 --init-head <run>/latest.pt --known-source-intrinsics --target-offset 4`。
 
+## 2026-12-01 同窗教师、几何诊断与历史复现
+
+- DSEC 7 条序列、207 个 18 帧单目窗的冻结 RGB 教师与五组事件学生评测完成。共同深度支持与原归档一致。逐窗 JSON、教师权重哈希和 10 项指标汇总通过归档脚本核验。 [结果](../results/monocular_geometry/dsec_18frame_teacher_summary.json) · [归档校验](../scripts/archive_dsec_teacher.py)
+- 固定仅可见性高斯头完成 DSEC 84 目标与 MVSEC 72 窗的源几何干预。冻结头 SHA-256 为 `3d0f2bb98996d133b87d72ab10612ee0f6f6734dd2bd3fe7d1c42ab7e7f4058c`。仓库侧复算汇总与运行产物逐字节一致。 [逐窗及渲染](../results/nvs_geometry_controls/) · [复算](../scripts/summarize_nvs_geometry_controls.py)
+- TUM-VIE 五条 EPF 轨迹各 40 帧，报告 ATE 由相机中心独立复算。历史 IncEventGS 的两条 TUM-VIE 轨迹可配对到各自 39 帧。历史 Replica 的 office0、room2 保留原始 NVS 文件和可重算轨迹引用。已停止正在启动的重复 TUM-VIE 优化。 [EPF 轨迹](../results/tumvie/five_sequences/) · [历史复算](../results/inceventgs_local/archived_comparison.json)
+- 本地 IncEventGS DSEC 和 EventScape 试跑使用上游 `28d070f5`。Marigold 社区脚本放入本地模型目录以跳过 Diffusers 版本查询，脚本 SHA-256 为 `7a84e24e7c1e0e67ac8a768ffc00b4708e1505e21dc82c8f25f94f0597382090`。EventScape 的首批事件数低于 Replica room0 配置的采样上限，改用上游合成数据默认的 2,000–60,000 个事件采样范围。 [入口](../scripts/run_inceventgs_local.sh)
+- 作者确认后登记 Draftpaper 的 61 项 DSEC 教师/学生及 TUM-VIE desk2 指标，回执 `binding-receipt-5098a6a6e4614b35bf63ccc32f4141aa`。复核 433 条记录、5 条回执、未完成绑定 0、过期回执 0，工件漂移检查 clean。 [登记预览与回执](../results/monocular_geometry/draftpaper_december_receipt.json)
+
 ## DSEC 两视图 50 帧跨度
 
 - 在七条高斯头训练以外的 DSEC 序列生成 21 个不重叠片段。两段 LiDAR 驱车注册 6,241 帧 LiDAR 扫描。GPU 0 评测 EPF，GPU 1 评测 EvGGS。84 个已配对目标的逐视图分数、相机矩阵及哈希已归档。逐场景方法使用 EA3D 论文原表。 [结果](../results/dsec_wide_nvs/comparison.json) · [复现](../scripts/run_dsec_wide_nvs.sh)
