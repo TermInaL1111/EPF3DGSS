@@ -69,6 +69,8 @@
 - IncEventGS 新增两个评分前固定片段。Zurich 01a 和 Town05/sequence_1 的前缀经上游加载器核对各含 13 个非空区间，分别为 12,623,120 和 194,922 个事件。运行排在 Thun 主评测结束之后，继续使用 GPU 0。 [扩展清单](../results/inceventgs_local/benchmark_cohort.json)
 - 作者深度权重包已完整下载，Marigold 快照 `0f4e0021` 的 12 个模型和配置文件全部通过归档对象 ID 检验，与本地 IncEventGS 两域实验使用的缓存文件逐字节相同。 [文件大小和哈希](../results/inceventgs_local/author_depth/verified_sources.json) · [可复现提取入口](../scripts/prepare_inceventgs_marigold.py)
 - 经作者确认登记 Replica 五场景、EventScape 同窗和 DSEC 六帧渲染的 121 项指标。累计 731 条记录、8 条回执，未完成绑定和工件漂移均为 0。 [登记回执](../results/inceventgs_local/december_benchmark_draftpaper_receipt.json)
+- 五驱动 DSEC 以 768 个训练配对完成三臂各 2,000 步校准。84 个查询中，全局倍率相对原 EPF 提高 0.352 dB，Thun 严格留出提高 0.562 dB。已核对共同训练批次并独立复算。 [逐步日志与指标](../results/dsec_metric_readout/five_drives/)
+- 在冻结 Event-DVLT 与高斯头条件下，三组边界深度训练联调通过，正式组各 2,000 步。训练只使用 EventScape Town01–03，Town05 验证及三域评估使用既定窗口，同时输出对齐和原尺度深度。 [训练及评测](../scripts/run_metric_boundary_ablation.sh)
 
 ## DSEC 两视图 50 帧跨度
 

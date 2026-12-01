@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Reuse the held-out DSEC/EventScape NVS cohorts with a frozen 12k head.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/server_env.sh
+export CUDA_VISIBLE_DEVICES=1
+deps=/data/userwj/projects/epf-deps
+run=/data/userwj/epf-runs
+export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
+out="$run/eventscape_metric_boundary"
+case "${1:-full}" in
+    smoke) out="${out}_smoke"; limits=(--test-limit 2) ;;
+    full) limits=() ;;
+    *) exit 2 ;;
+esac
+
+head="$out/training/latest.pt"
+test -s "$head"
+exec 9>"$run/epf-gpu1.lock"
+flock 9
+python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fields" \
+    "$run/eventscape_realm_20k/geometry/latest.pt" "$out/render_dsec_eventscape" \
+    --eventscape-root /data/userwj/datasets/EventScape \
+    --eventscape-cameras "$run/eventscape_rgbd_cameras" \
+    --dsec-temporal-cameras "$run/dsec_temporal_cameras" \
+    --head octree_pixel_visibility_only --geometry predicted --known-source-intrinsics \
+    --target-offset 4 --steps 0 --init-head "$run/visibility_fusion/visibility/step_012000.pt" \
+    --metric-boundary-comparison "$head" --lpips --seed 11 "${limits[@]}"

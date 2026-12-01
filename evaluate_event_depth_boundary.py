@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import closing
+from hashlib import file_digest
 import json
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from torch.nn import functional as F
 
 from audit_voxel_boundaries import mvsec_packet, spread
 from dsec_data import DSECSequence
-from event_depth_boundary import ARMS, EventDepthBoundary
+from event_depth_boundary import ARMS, METRIC_ARMS, EventDepthBoundary, boundary_evidence
 from event_dvlt import EventDVLT
 from eventscape_data import EventScapeArchive, EventScapeSequence
 from train_event_depth_boundary import boundary_inputs, relative_improvement, score, summarize
@@ -80,7 +81,12 @@ def evaluate(args):
     model.load_state_dict(checkpoint['model'], strict=False)
     heads = {}
     state = torch.load(args.boundary, map_location='cpu', weights_only=True)
-    for key in ARMS:
+    with args.geometry.open('rb') as stream:
+        geometry_sha256 = file_digest(stream,'sha256').hexdigest()
+    if 'geometry_sha256' in state and state['geometry_sha256']!=geometry_sha256:
+        raise ValueError('The boundary head was trained with a different frozen geometry checkpoint')
+    trained_arms = METRIC_ARMS if 'temporal_metric' in state['model'] else ARMS
+    for key in trained_arms:
         heads[key] = EventDepthBoundary().to(device).eval()
         heads[key].load_state_dict(state['model'][key])
     trained = set(checkpoint['config']['train']) | set(checkpoint['config']['val'])
@@ -94,7 +100,7 @@ def evaluate(args):
             continue
         tokens, depth, conf, evidence = boundary_inputs(model, packets, target.shape[-2:], device)
         baseline = F.interpolate(depth, target.shape[-2:], mode='bilinear', align_corners=False).log()
-        scores = {key: score(head(tokens, depth, conf, evidence[key])[0], target, cap)
+        scores = {key: score(head(tokens,depth,conf,boundary_evidence(evidence,key))[0],target,cap)
                   for key, head in heads.items()}
         if args.temporal_controls:
             scores.update({key:score(heads['temporal'](tokens,depth,conf,features)[0],target,cap)
@@ -104,12 +110,15 @@ def evaluate(args):
             break
     if not rows:
         raise ValueError('No valid depth windows')
-    arms = ('dvlt', *ARMS, *TEMPORAL_CONTROLS) if args.temporal_controls else ('dvlt', *ARMS)
+    arms = ('dvlt',*trained_arms,*TEMPORAL_CONTROLS) if args.temporal_controls else ('dvlt',*trained_arms)
     summary = summarize(rows,arms)
-    report = dict(dataset=args.dataset, cap_m=cap, geometry_checkpoint=str(args.geometry),
+    with args.boundary.open('rb') as stream:
+        boundary_sha256 = file_digest(stream,'sha256').hexdigest()
+    report = dict(dataset=args.dataset,cap_m=cap,geometry_checkpoint=str(args.geometry),
                   geometry_step=checkpoint['step'], boundary_checkpoint=str(args.boundary),
-                  boundary_steps=state['step'], summary=summary,
-                  relative_improvement_vs_geometry_pct=relative_improvement(summary), rows=rows)
+                  geometry_sha256=geometry_sha256,boundary_sha256=boundary_sha256,
+                  boundary_steps=state['step'],summary=summary,
+                  relative_improvement_vs_geometry_pct=relative_improvement(summary,trained_arms),rows=rows)
     if args.temporal_controls:
         report['controls_vs_temporal_pct'] = relative_improvement(
             summary, TEMPORAL_CONTROLS, reference='temporal')

@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import closing
+from hashlib import file_digest
 import json
 import math
 from pathlib import Path
@@ -10,7 +11,8 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-from event_depth_boundary import ARMS, EventDepthBoundary, adjacent, depth_loss, evidence, event_bins
+from event_depth_boundary import (ARMS, METRIC_ARMS, EventDepthBoundary, adjacent, boundary_evidence,
+                                  depth_loss, evidence, event_bins)
 from event_dvlt import EventDVLT, voxelize
 from eventscape_data import EventScapeArchive, EventScapeSequence
 
@@ -42,6 +44,8 @@ def score(pred, label, max_depth=200.):
     valid = torch.isfinite(label) & (label >= .1) & (label <= max_depth)
     values = pred.exp()[valid]
     target = label[valid]
+    unscaled_absrel = float(((values-target).abs()/target).mean())
+    unscaled_delta1 = float((torch.maximum(values/target,target/values)<1.25).float().mean())
     values = values * (target / values).median()
     hit, predicted, truth = 0, 0, 0
     near_reference, near_prediction = 0, 0
@@ -65,6 +69,7 @@ def score(pred, label, max_depth=200.):
     band = F.max_pool2d(band.float(), 5, stride=1, padding=2).bool()[valid]
     err = (values-target).abs()/target
     return dict(valid_pixels=int(valid.sum()), absrel=float(err.mean()), delta1=float((torch.maximum(values/target,target/values)<1.25).float().mean()),
+                unscaled_absrel=unscaled_absrel,unscaled_delta1=unscaled_delta1,
                 edge_hits=hit, edge_predicted=predicted, edge_reference=truth,
                 edge_predicted_near_reference=near_reference, edge_reference_near_predicted=near_prediction,
                 boundary_absrel=float(err[band].mean()) if band.any() else None,
@@ -80,8 +85,10 @@ def summarize(rows, arms=('dvlt', *ARMS)):
     for arm in arms:
         stats = [row[arm] for row in rows]
         entry = {}
-        for key in ('absrel','delta1','boundary_absrel','interior_absrel'):
-            values = [r[key] for r in stats if r[key] is not None]
+        for key in ('absrel','delta1','unscaled_absrel','unscaled_delta1','boundary_absrel','interior_absrel'):
+            values = [r[key] for r in stats if r.get(key) is not None]
+            if not values and key.startswith('unscaled_'):
+                continue
             entry[key] = float(np.mean(values)) if values else None
         support = sum(s['edge_reference'] + s['edge_predicted'] for s in stats)
         entry['boundary_f1_exact'] = 2 * sum(s['edge_hits'] for s in stats) / support if support else None
@@ -114,11 +121,14 @@ def main(args):
         raise ValueError('Use a no-F³ EventScape geometry checkpoint')
     model = EventDVLT(args.assets, device=device).to(device).eval().requires_grad_(False)
     model.load_state_dict(checkpoint['model'], strict=False)
-    heads = {key: EventDepthBoundary().to(device) for key in ARMS}
+    arms = METRIC_ARMS if args.metric_weight else ARMS
+    heads = {key: EventDepthBoundary().to(device) for key in arms}
     starting = heads['geometry'].state_dict()
     for head in heads.values():
         head.load_state_dict(starting)
     optimizers = {key: torch.optim.AdamW(head.parameters(), lr=3e-4) for key, head in heads.items()}
+    with args.checkpoint.open('rb') as stream:
+        geometry_sha256 = file_digest(stream,'sha256').hexdigest()
 
     with (closing(EventScapeArchive(args.root/'Town01-03_train.zip')) as training,
           closing(EventScapeArchive(args.root/'Town05_val.zip')) as validation):
@@ -129,13 +139,20 @@ def main(args):
         if args.steps > len(starts):
             raise ValueError(f'{args.steps} training updates requested, but only {len(starts)} unique starts exist')
         rng = np.random.default_rng(10)
-        for step, row in enumerate(rng.permutation(len(starts))[:args.steps], 1):
+        order = rng.permutation(len(starts))[:args.steps]
+        protocol = dict(geometry_sha256=geometry_sha256,arms=arms,metric_weight=args.metric_weight,
+                        updates_per_arm=args.steps,seed=10,
+                        samples=[dict(sequence=starts[row][0].sequence,index=int(starts[row][1])) for row in order])
+        (args.out/'config.json').write_text(json.dumps(protocol,indent=2)+'\n')
+        for step, row in enumerate(order, 1):
             tokens, depth, conf, inputs, label = sample(model, *starts[row], device)
             losses = {}
             for key, head in heads.items():
                 opt = optimizers[key]
                 opt.zero_grad(set_to_none=True)
-                loss = depth_loss(*head(tokens, depth, conf, inputs[key]), label)
+                metric_weight = args.metric_weight if key=='temporal_metric' else 0.
+                loss = depth_loss(*head(tokens,depth,conf,boundary_evidence(inputs,key)),label,
+                                  metric_weight=metric_weight)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(head.parameters(), 1., error_if_nonfinite=True)
                 opt.step()
@@ -144,7 +161,8 @@ def main(args):
                 print(step, losses, flush=True)
             if step % 1000 == 0 or step == args.steps:
                 tmp = args.out/'latest.tmp'
-                torch.save(dict(step=step, model={key: head.state_dict() for key, head in heads.items()}),tmp)
+                torch.save(dict(step=step,model={key:head.state_dict() for key,head in heads.items()},
+                                geometry_sha256=geometry_sha256,metric_weight=args.metric_weight),tmp)
                 tmp.replace(args.out/'latest.pt')
         rows = []
         selected = np.linspace(0, len(val)-1, min(args.val_windows, len(val)), dtype=int)
@@ -154,12 +172,13 @@ def main(args):
                 index = sequence.ends[len(sequence.ends)//2]
                 tokens, depth, conf, inputs, label = sample(model, sequence, index, device)
                 base = F.interpolate(depth, label.shape[-2:], mode='bilinear', align_corners=False).log()
-                scores = {key: score(head(tokens, depth, conf, inputs[key])[0],label) for key,head in heads.items()}
+                scores = {key:score(head(tokens,depth,conf,boundary_evidence(inputs,key))[0],label)
+                          for key,head in heads.items()}
                 rows.append(dict(sequence=sequence.sequence, index=index, dvlt=score(base,label), **scores))
-        summary = summarize(rows)
+        summary = summarize(rows,('dvlt',*arms))
         result = dict(checkpoint=str(args.checkpoint), geometry_step=checkpoint['step'],
                       boundary_steps=step, summary=summary,
-                      relative_improvement_vs_geometry_pct=relative_improvement(summary), rows=rows)
+                      relative_improvement_vs_geometry_pct=relative_improvement(summary,arms), rows=rows)
         (args.out/'val.json').write_text(json.dumps(result, indent=2, allow_nan=False)+'\n')
         print(result['summary'], flush=True)
 
@@ -171,8 +190,9 @@ if __name__ == '__main__':
     parser.add_argument('--steps', type=int, default=5000)
     parser.add_argument('--val-windows', type=int, default=96)
     parser.add_argument('--device', choices=('cpu','cuda'),default='cuda')
+    parser.add_argument('--metric-weight',type=float,default=0.,help='Add a matched temporal arm with metric depth supervision')
     args = parser.parse_args()
-    if args.steps < 1 or args.val_windows < 1:
+    if args.steps < 1 or args.val_windows < 1 or not math.isfinite(args.metric_weight) or args.metric_weight<0:
         parser.error('Training and validation budgets must be positive')
     args.out.mkdir(parents=True)
     main(args)

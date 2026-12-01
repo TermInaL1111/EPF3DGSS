@@ -9,6 +9,11 @@ from torch.nn import functional as F
 
 
 ARMS = ('geometry', 'accumulated', 'fixed_edge', 'temporal')
+METRIC_ARMS = ('geometry', 'temporal', 'temporal_metric')
+
+
+def boundary_evidence(inputs, arm):
+    return inputs['temporal'] if arm=='temporal_metric' else inputs[arm]
 
 
 def fixed_edge(counts):
@@ -104,6 +109,27 @@ def temporal_corrector(head, counts, empty=False, preserve_scale=False):
     return refine
 
 
+def metric_boundary_refinements(heads, counts, metric_scale):
+    """Hold the original renderer gauge for shape controls and evaluate metres separately."""
+    inputs = evidence(counts)
+
+    def make_refiner(arm, use_metres):
+        head = heads[arm]
+        features = boundary_evidence(inputs,arm)
+
+        def refine(tokens, depth, confidence):
+            log_depth, _ = head(tokens.float(),depth,confidence,features)
+            if use_metres:
+                return log_depth.exp()/metric_scale
+            return restore_depth_scale(log_depth,depth)[0]
+
+        return refine
+
+    branches = {f'boundary_{arm}':make_refiner(arm,False) for arm in METRIC_ARMS}
+    branches['boundary_temporal_metric_meters'] = make_refiner('temporal_metric', True)
+    return branches
+
+
 def pixel_boundary_probability(edges):
     """Convert right/down adjacency predictions to incident scores per pixel."""
     horizontal = edges[:, :1, :, :-1].sigmoid()
@@ -118,12 +144,13 @@ def adjacent(values):
             values[..., 1:, :] - values[..., :-1, :])
 
 
-def depth_loss(prediction, edges, reference):
+def depth_loss(prediction, edges, reference, *, metric_weight=0.):
     target = reference.clamp_min(1e-6).log()
     valid = torch.isfinite(reference) & (reference >= .1) & (reference <= 200)
     reference = torch.where(valid, target, 0)
     error = prediction - reference
-    centered = error - error[valid].mean().detach()
+    scale_error = error[valid].mean()
+    centered = error - scale_error.detach()
     depth = centered[valid].abs().mean()
     pair_masks = (valid[..., :, 1:] & valid[..., :, :-1],
                   valid[..., 1:, :] & valid[..., :-1, :])
@@ -138,4 +165,5 @@ def depth_loss(prediction, edges, reference):
             classification.append(F.softplus(-logits[positive]).mean())
         if negative.any():
             classification.append(F.softplus(logits[negative]).mean())
-    return depth + .5 * sum(discontinuity) / max(1, len(discontinuity)) + .1 * sum(classification) / max(1, len(classification))
+    metric = F.smooth_l1_loss(scale_error,torch.zeros_like(scale_error),beta=.25)
+    return depth + .5 * sum(discontinuity) / max(1, len(discontinuity)) + .1 * sum(classification) / max(1, len(classification)) + metric_weight*metric

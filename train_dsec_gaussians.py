@@ -3,6 +3,7 @@ import argparse
 from contextlib import ExitStack, closing
 from functools import lru_cache
 import fcntl
+from hashlib import file_digest
 import json
 from pathlib import Path
 
@@ -13,7 +14,8 @@ import torch.nn.functional as F
 
 from dsec_data import DSECSequence, resize_intrinsics, stereo_supervision
 from evaluate_eventscape_depth import depth_scores
-from event_depth_boundary import event_bins, load_temporal_boundary, temporal_corrector
+from event_depth_boundary import (METRIC_ARMS, event_bins, load_temporal_boundary,
+                                  metric_boundary_refinements, temporal_corrector)
 from event_dvlt import EventDVLT, load_rgb, load_scene_weights, render, voxelize
 from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics
@@ -106,6 +108,14 @@ def run(args, data, checkpoint, test):
     if args.boundary:
         boundary_source = torch.load(args.boundary, weights_only=True, map_location='cpu')
         boundary = load_temporal_boundary(boundary_source['model']['temporal'], 'cuda')
+    metric_heads = {}
+    if args.metric_boundary_comparison:
+        state = torch.load(args.metric_boundary_comparison,weights_only=True,map_location='cpu')
+        with args.geometry_checkpoint.open('rb') as stream:
+            expected_geometry = file_digest(stream,'sha256').hexdigest()
+        if state.get('geometry_sha256')!=expected_geometry or set(state['model'])!=set(METRIC_ARMS):
+            raise ValueError('Metric boundary checkpoint does not match the frozen DVLT and expected arms')
+        metric_heads = {name:load_temporal_boundary(state['model'][name],'cuda') for name in METRIC_ARMS}
     for name, parameter in model.named_parameters():
         trainable = name.startswith(('gs_head.', 'field_features.', 'geometry_features.'))
         parameter.requires_grad_(trainable or (name == 'log_metric_scale' and args.geometry == 'predicted'
@@ -189,7 +199,7 @@ def run(args, data, checkpoint, test):
         return torch.stack([event_bins(source.packet(view, index), (480,640)) for view in (0,1)])
 
     def predict(item, empty=False, training=False, source_control=None, zero_appearance=False,
-                geometry_check=None):
+                geometry_check=None, refinement=None):
         voxel,field,detail,depth,ki,poses,query,k,gray = (x[None].cuda() for x in sample(*item))
         if empty:
             voxel,field,detail = torch.zeros_like(voxel),torch.zeros_like(field),torch.zeros_like(detail)
@@ -204,7 +214,7 @@ def run(args, data, checkpoint, test):
         elif training and args.head != 'legacy':
             cameras = (ki,poses)
         refine = (temporal_corrector(boundary,boundary_counts(*item).cuda(),empty,args.preserve_boundary_scale)
-                  if boundary else None)
+                  if boundary else refinement)
         appearance = (torch.zeros_like(voxel), torch.zeros_like(detail)) if zero_appearance else None
         with torch.autocast('cuda',dtype=torch.bfloat16):
             cloud = model(voxel.float(),field.float(),detail_field=detail.float(),
@@ -314,10 +324,16 @@ def run(args, data, checkpoint, test):
                 variants += [('matched_intrinsics',False,'intrinsics'),('matched_poses',False,'poses')]
             if args.source_depth_control:
                 variants.append(('matched_reference_depth',False,'reference_depth'))
+            refinements = {}
+            if metric_heads:
+                refinements = metric_boundary_refinements(metric_heads,boundary_counts(*item).cuda(),
+                                                          model.log_metric_scale.exp())
+                variants += [(key,False,None) for key in refinements]
             for key,empty,source_control in variants:
                 image,gray,count,_,coverage,_,_ = predict(
                     item,empty,source_control=source_control,zero_appearance=key == 'zero_appearance',
-                    geometry_check=geometry_check if key in ('matched','zero_appearance') else None)
+                    geometry_check=geometry_check if key in ('matched','zero_appearance') else None,
+                    refinement=refinements.get(key))
                 if coverage is not None:
                     row.update({f'{key}_{metric}':value for metric,value in coverage.items()})
                 if count is not None:
@@ -415,7 +431,8 @@ def run(args, data, checkpoint, test):
         evaluate(val,f'{args.steps:06}')
     if not args.validation_only:
         for label, (names, native) in test.items():
-            evaluate([(name,index) for name in names for index in data[name].indices],label,native)
+            windows = [(name,index) for name in names for index in data[name].indices]
+            evaluate(windows[:args.test_limit],label,native)
 
 
 def main(args):
@@ -439,6 +456,10 @@ def main(args):
         raise ValueError('Learning rate must be positive and LPIPS weight nonnegative')
     if args.init_head and (args.geometry != 'predicted' or args.boundary):
         raise ValueError('Head initialization requires predicted geometry without a boundary head')
+    if args.metric_boundary_comparison and (args.steps or not args.init_head or not args.known_source_intrinsics):
+        raise ValueError('Metric-boundary comparison requires a frozen render head with known intrinsics')
+    if args.test_limit is not None and args.test_limit<1:
+        raise ValueError('Test limit must be positive')
     if args.source_camera_control and (args.steps or not args.init_head):
         raise ValueError('Source-camera comparison requires evaluation of a frozen trained head')
     if args.target_pixel_centers and (args.steps or not args.source_camera_control
@@ -535,6 +556,9 @@ def main(args):
         config.pop('source_depth_control')
     if not args.known_source_intrinsics:
         config.pop('known_source_intrinsics')
+    for key in ('metric_boundary_comparison','test_limit'):
+        if config[key] is None:
+            config.pop(key)
     for key in ('appearance_control', 'validation_only'):
         if not config[key]:
             config.pop(key)
@@ -614,6 +638,8 @@ if __name__=='__main__':
     parser.add_argument('--head',choices=('legacy','fixed','voxel','octree','octree_pixel',*VISIBILITY_HEADS,'octree_pixel_center','octree_pixel_fine','octree_pixel_deep','vg2gt','vg2gt_pixel','vg2gt_octree'),
                         help='Defaults to fixed for predicted geometry from full-coverage distillation')
     parser.add_argument('--boundary', type=Path, help='Frozen EventScape temporal boundary checkpoint')
+    parser.add_argument('--metric-boundary-comparison',type=Path,help='Evaluate metric and shape-only refinements on fixed test windows')
+    parser.add_argument('--test-limit',type=int,help='Limit scored test windows per domain for integration checks')
     parser.add_argument('--preserve-boundary-scale', action='store_true')
     parser.add_argument('--event-leaves', action='store_true', help='Use event priority for octree selection')
     parser.add_argument('--lpips',action='store_true',help='Report VGG and AlexNet LPIPS during validation')

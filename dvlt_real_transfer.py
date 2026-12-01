@@ -5,7 +5,7 @@ from pathlib import Path
 import torch
 from event_dvlt import EventDVLT,load_scene_weights,render,voxelize
 from event_field import EventField
-from event_depth_boundary import (ARMS, EventDepthBoundary, evidence, event_bins,
+from event_depth_boundary import (ARMS, METRIC_ARMS, EventDepthBoundary, boundary_evidence, evidence, event_bins,
                                   load_temporal_boundary, restore_depth_scale, temporal_corrector)
 from image_metrics import PerceptualMetrics, gray_metrics
 from dvlt.common.rays import rays_to_pose
@@ -57,8 +57,8 @@ def main(args):
     if args.depth_feature_control and not args.input_path_control:
         raise ValueError('Depth/feature controls require input path controls')
     if args.preview_dir:
-        if not args.calibrated_source_control:
-            raise ValueError('Render previews require calibrated source cameras for pairing with EvGGS')
+        if not args.calibrated_source_control and not (args.boundary and args.known_source_intrinsics):
+            raise ValueError('Render previews require known source intrinsics')
         args.preview_dir.mkdir(parents=True,exist_ok=True)
     model=EventDVLT(args.assets).cuda().eval()
     delta=torch.load(args.weights,weights_only=True)
@@ -77,11 +77,15 @@ def main(args):
     if training_boundary and args.boundary:
         raise ValueError('Evaluate the embedded matched-budget model without an external boundary head')
     boundary_heads = {}
+    metric_boundary = False
     if args.boundary:
         if args.geometry_only:
             raise ValueError('Boundary refinement is evaluated with Gaussian rendering')
         boundary_state = torch.load(args.boundary, weights_only=True, map_location='cpu')
-        for arm in ARMS:
+        metric_boundary = 'temporal_metric' in boundary_state['model']
+        if metric_boundary and not args.preserve_boundary_scale:
+            raise ValueError('Metric-boundary comparisons require the original depth gauge for shape-only arms')
+        for arm in (METRIC_ARMS if metric_boundary else ARMS):
             head = EventDepthBoundary().cuda().eval()
             head.load_state_dict(boundary_state['model'][arm])
             boundary_heads[arm] = head
@@ -126,7 +130,8 @@ def main(args):
                 counts = torch.stack([event_bins(packet, (480,640)) for packet in raw]).cuda()
                 boundary_inputs = evidence(counts)
                 for arm, head in boundary_heads.items():
-                    def refine(tokens, depth, confidence, head=head, features=boundary_inputs[arm], arm=arm):
+                    def refine(tokens, depth, confidence, head=head, features=boundary_evidence(boundary_inputs,arm),
+                               arm=arm):
                         log_depth, _ = head(tokens.float(), depth, confidence, features)
                         if args.preserve_boundary_scale:
                             corrected, offset = restore_depth_scale(log_depth,depth)
@@ -134,6 +139,12 @@ def main(args):
                             return corrected
                         return log_depth.exp()
                     variants.append((f'boundary_{arm}',vox,field,refine,False))
+                if metric_boundary:
+                    def metric_depth(tokens,depth,confidence):
+                        log_depth,_ = boundary_heads['temporal_metric'](tokens.float(),depth,confidence,
+                                                                         boundary_inputs['temporal'])
+                        return log_depth.exp()/model.log_metric_scale.exp()
+                    variants.append(('boundary_temporal_metric_meters',vox,field,metric_depth,False))
                 if model.head_type == 'octree':
                     def refine_and_rank(tokens, depth, confidence):
                         log_depth, edges = boundary_heads['temporal'](
@@ -230,7 +241,8 @@ def main(args):
                     continue
                 rot = scene["rotation"][0].T @ right[:3,:3]
                 preview = (args.preview_dir/f'{flight}_{start}_{key}.png'
-                           if args.preview_dir and key in ('matched','zero','matched_calibrated','zero_calibrated','zero_appearance')
+                           if args.preview_dir and (key in ('matched','zero','matched_calibrated','zero_calibrated',
+                                                           'zero_appearance') or key.startswith('boundary_'))
                            else None)
                 row[key] = image_scores(scene, query, target, perceptual,preview)
                 row[key]['rotation_deg'] = float(((rot.trace()-1)/2).clamp(-1,1).acos().rad2deg())
