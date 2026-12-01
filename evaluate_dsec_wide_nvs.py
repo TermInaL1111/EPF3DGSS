@@ -17,6 +17,10 @@ from dsec_data import DSECSequence, camera_matrix, rectified_transform, resize_i
 from image_metrics import PerceptualMetrics, gray_metrics
 
 
+CHAIN_SOURCE_OFFSETS = (0,10,20,30,40,50)
+CHAIN_TARGET_OFFSETS = (25,60)
+
+
 def on_gpu(array):
     return torch.as_tensor(array, device='cuda', dtype=torch.float32)
 
@@ -85,6 +89,7 @@ def epf_renderer(args):
     fields = [EventField(args.repository, args.assets / 'f3.pth', stride) for stride in (4, 8)] if use_f3 else []
     readouts = {}
     directions = {}
+    chain_speed = None
     if args.metric_readouts or args.direction_readouts:
         from dsec_metric_readout import load_metric_readout
 
@@ -95,8 +100,13 @@ def epf_renderer(args):
         for label, checkpoint in zip(('anchor','adaptive','constant') if args.direction_readouts else (),
                                      args.direction_readouts or (),strict=True):
             directions[label] = load_metric_readout(checkpoint,'cuda',label,geometry_sha256)
+    if args.chain_speed is not None:
+        from dsec_metric_readout import load_metric_readout
 
-    def scene(packets, source_k, poses, reference_depth=None, elapsed=None):
+        control = load_metric_readout(args.chain_speed,'cuda','constant',file_sha256(args.weights))
+        chain_speed = control.intercept[0].detach().clamp(-3,5).exp()
+
+    def scene(packets, source_k, poses, reference_depth=None, elapsed=None, pose_chain=None):
         voxel = torch.stack([voxelize(p) for p in packets])[None].cuda()
         feature, detail = (tuple(torch.stack([encoder(p) for p in packets])[None].cuda()
                                  for encoder in fields) if fields else
@@ -156,6 +166,30 @@ def epf_renderer(args):
                         if label=='epf_predicted' or (label.startswith(('epf_metric_','epf_direction_'))
                                                        and not label.endswith('_zero'))}
             metadata.update(metric_readout_scores(selected,reference_depth,poses,source_k))
+        if pose_chain is not None:
+            initial = clouds['epf_predicted']
+            base_magnitude = initial['translation'][0].norm()
+            magnitudes = {'predicted_scale':base_magnitude,'shared_speed':chain_speed*elapsed}
+            source_motion = {}
+            for arm in ('direct_six','chain_four'):
+                candidates = pose_chain['arms'][arm]
+                estimate = on_gpu(np.asarray(candidates['event_c2w'])[[0,-1]])
+                direction = torch.nn.functional.normalize(estimate[1,:3,3],dim=0)
+                for name, magnitude in magnitudes.items():
+                    relative = estimate.clone()
+                    relative[1,:3,3] = direction*magnitude
+                    label = f'epf_{arm}_{name}'
+                    with torch.autocast('cuda',dtype=torch.bfloat16):
+                        cloud = model(voxel.float(),feature.float(),detail_field=detail.float(),steps=steps,
+                                      source_cameras=(intrinsics,relative[None]))
+                    if not torch.equal(cloud['source_depth'],initial['source_depth']):
+                        raise ValueError('Fixed source packets must yield the same source depth for every pose')
+                    clouds[label] = cloud
+                    source_motion[label] = dict(magnitude_m=float(magnitude),translation_m=relative[1,:3,3].tolist(),
+                                                rotation=relative[1,:3,:3].tolist())
+            metadata['pose_chain'] = dict(input_frames=pose_chain['frames'],timestamps_us=pose_chain['timestamps_us'],
+                                          base_magnitude_m=float(base_magnitude),shared_speed_m_per_s=float(chain_speed),
+                                          source_motion=source_motion)
 
         def views(query, k):
             return {label: render(cloud, query[None], k[None]).clamp(0, 1) for label, cloud in clouds.items()}
@@ -182,7 +216,7 @@ def evggs_renderer(args):
     model = EventGaussian().cuda().eval()
     model.load_state_dict(torch.load(args.weights, map_location='cpu', weights_only=True)['network'])
 
-    def scene(packets, source_k, poses, reference_depth=None, elapsed=None):
+    def scene(packets, source_k, poses, reference_depth=None, elapsed=None, pose_chain=None):
         inputs = {}
         k = on_gpu(source_k)
         k[:2, 2] += .5
@@ -204,6 +238,16 @@ def evggs_renderer(args):
 @torch.inference_mode()
 def evaluate(args):
     manifest = json.loads(args.cameras.read_text())
+    chain = None
+    target_offsets = manifest['target_offsets']
+    if args.pose_chain:
+        report = json.loads(args.pose_chain.read_text())
+        if report['weights_sha256'] != file_sha256(args.weights):
+            raise ValueError('Pose-chain artifact has different frozen geometry weights')
+        chain = {(row['sequence'],row['frames'][0]):row for row in report['rows'] if row['split']=='validation'}
+        target_offsets = CHAIN_TARGET_OFFSETS
+        if not chain or not set(target_offsets).issubset(manifest['target_offsets']):
+            raise ValueError('Expected the predefined Zurich validation and matching target times')
     build = epf_renderer(args) if args.method == 'epf' else evggs_renderer(args)
     perceptual = PerceptualMetrics('cuda')
     rows = []
@@ -212,6 +256,8 @@ def evaluate(args):
         raise ValueError('Expected sources separated by 50 frames')
     for name, sequence in manifest['sequences'].items():
         if args.sequences and name not in args.sequences:
+            continue
+        if chain is not None and not sequence['used_as_validation']:
             continue
         with closing(DSECSequence(args.root, name, window_us=manifest['event_window_us'], monocular=True)) as source:
             intrinsics = source.calib['intrinsics']
@@ -233,8 +279,17 @@ def evaluate(args):
                     reference_depth.masked_fill_((reference_depth < .1) | (reference_depth > 50), 0)
                 times = source.times[[frames[o] for o in offsets]]
                 elapsed = (int(times[1])-int(times[0]))*1e-6
-                views, metadata = build(packets, event_k, event_poses, reference_depth, elapsed)
-                for offset in manifest['target_offsets']:
+                pose_chain = None
+                if chain is not None:
+                    pose_chain = chain[name,frames[0]]
+                    pose_frames = [frames[i] for i in CHAIN_SOURCE_OFFSETS]
+                    pose_times = source.times[pose_frames]
+                    if pose_chain['frames']!=pose_frames or pose_chain['timestamps_us']!=pose_times.tolist():
+                        raise ValueError(f'Pose-chain source times changed at {name}/{frames[0]}')
+                    if np.abs(pose_times[:,None]-source.times[[frames[i] for i in target_offsets]]).min() < manifest['event_window_us']:
+                        raise ValueError(f'Pose-source events overlap a query time at {name}/{frames[0]}')
+                views, metadata = build(packets, event_k, event_poses, reference_depth, elapsed, pose_chain)
+                for offset in target_offsets:
                     index = frames[offset]
                     target_path = source.root / f'images/left/rectified/{index:06}.png'
                     gray = cv2.imread(str(target_path), cv2.IMREAD_GRAYSCALE)
@@ -265,6 +320,10 @@ def evaluate(args):
     if args.direction_readouts:
         report['direction_readouts_sha256'] = {arm:file_sha256(path) for arm,path in
                                                zip(('anchor','adaptive','constant'),args.direction_readouts,strict=True)}
+    if args.pose_chain:
+        report.update(pose_chain_sha256=file_sha256(args.pose_chain),speed_readout_sha256=file_sha256(args.chain_speed),
+                      pose_input_offsets=CHAIN_SOURCE_OFFSETS,gaussian_input_offsets=offsets,
+                      target_offsets=target_offsets,event_window_us=manifest['event_window_us'])
     return report
 
 
@@ -284,9 +343,13 @@ if __name__ == '__main__':
                           help='Evaluate learned metric corrections using frozen EPF')
     readouts.add_argument('--direction-readouts',nargs=3,type=Path,metavar=('ANCHOR','ADAPTIVE','CONSTANT_SPEED'),
                           help='Evaluate learned direction correction with optionally calibrated speed')
+    readouts.add_argument('--pose-chain',type=Path,help='Use the validation-only six-input direct and chained poses')
+    parser.add_argument('--chain-speed',type=Path,help='Use the same training-only speed readout for both six-input arms')
     args = parser.parse_args()
     if args.method == 'epf' and args.assets is None:
         parser.error('EPF requires --assets')
-    if (args.geometry_controls or args.metric_readouts or args.direction_readouts) and args.method != 'epf':
+    if (args.geometry_controls or args.metric_readouts or args.direction_readouts or args.pose_chain) and args.method != 'epf':
         parser.error('Geometry controls apply to EPF only')
+    if (args.chain_speed is None) != (args.pose_chain is None):
+        parser.error('--pose-chain and --chain-speed must be used together')
     args.out.write_text(json.dumps(evaluate(args), indent=2, allow_nan=False) + '\n')

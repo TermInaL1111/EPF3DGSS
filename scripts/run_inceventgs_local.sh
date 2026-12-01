@@ -6,7 +6,9 @@ repo="$PWD"
 source scripts/server_env.sh
 export CUDA_VISIBLE_DEVICES=0
 deps=/data/userwj/projects/epf-deps
-export PYTHONPATH="$deps/inceventgs-python:$PYTHONPATH"
+# Keep the upstream fitter on its own dependency overlay. The paired EPF
+# scorer adds OctreeSplat dependencies whose NumPy version breaks Numba.
+export PYTHONPATH="$deps/inceventgs-python"
 clip="$(realpath -e "$1")"
 workspace="$(realpath -m "$2")"
 marigold="$EPF_ASSETS/inceventgs_marigold"

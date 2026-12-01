@@ -15,5 +15,17 @@ if [[ ! -s "$out/cohort.json" ]]; then
 fi
 exec 9>"$run/epf-gpu1.lock"
 flock 9
-python -u evaluate_dsec_pose_chain.py "$EPF_DSEC" "$EPF_ASSETS" \
-    "$run/visibility_fusion/visibility/step_012000.pt" "$out/cohort.json" "$out/pose_chain.json" "$@"
+weights="$run/visibility_fusion/visibility/step_012000.pt"
+case "${1:-pose}" in
+    pose)
+        python -u evaluate_dsec_pose_chain.py "$EPF_DSEC" "$EPF_ASSETS" \
+            "$weights" "$out/cohort.json" "$out/pose_chain.json"
+        ;;
+    nvs)
+        speed="$run/dsec_metric_readout_pilot/constant.pt"
+        python -u evaluate_dsec_wide_nvs.py epf "$EPF_DSEC" "$run/dsec_wide_nvs/cameras.json" \
+            "$deps/fast-feature-fields" "$weights" "$out/nvs_validation.json" --assets "$EPF_ASSETS" \
+            --pose-chain "$out/pose_chain.json" --chain-speed "$speed" --preview "$out/nvs_validation.png"
+        ;;
+    *) exit 2 ;;
+esac

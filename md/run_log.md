@@ -59,6 +59,12 @@
 - GPU 1 完成 TUM-VIE 五序列共 25 个目标的定性零样本渲染。跟踪时间戳、相机标定和权重哈希已核对。Replica 评测脚本已通过现有同格式事件片段联调，作者 Replica 原始 tar 下载后自动解包并排入 GPU 1。 [五序列图](../results/tumvie/cross_sequence_previews/montage.png) · [Replica 入口](../scripts/run_replica_epf.sh)
 - 作者确认后登记表 26–27 的 70 项 DSEC 校准指标，含消融负结果。回执 `binding-receipt-a5bea4b910be4d999697f2a820d7d99e`。累计 610 条记录、7 条回执，未完成绑定、过期回执和工件漂移均为 0。 [核验与回执](../results/dsec_metric_readout/draftpaper_receipt.json)
 - GPU 1 完成双端点、直接六帧、六帧重叠滑窗的位姿对照。Zurich 01 验证 18/18 窗，Zurich 03 开发 15/16 窗可配对。轨迹、耗时、失败记录、事件和权重清单可复算。 [位姿对照](../results/dsec_pose_chain/pose_chain.json) · [评测入口](../scripts/run_dsec_pose_chain.sh)
+- DSEC 六帧位姿的固定高斯头比较完成，36 个查询均避开输入事件时刻。共享常速标尺时，拼接相对六帧直接提高 0.063 dB。 [逐目标](../results/dsec_pose_chain/nvs_validation.json)
+- EventScape `Town05/sequence_0` 的四帧留出结果从原始浮点渲染独立复算通过。DSEC 全片试跑的 17 帧 ATE 为 0.1373 m。DSEC 14+4 运行因 EPF 的 NumPy 覆盖 IncEventGS 依赖而未通过初检，隔离环境后复核 13 个事件区间并恢复。 [EventScape 结果与复算数据](../results/inceventgs_local/eventscape_holdout14/) · [DSEC 全片轨迹](../results/inceventgs_local/dsec_thun_00_a_2_pilot_ate.json)
+
+## 2026-12-02 官方 Replica
+
+- 从作者数据评测全部五场景。图像、时间戳和轨迹文件计数一致，`room0` 各 1,978 条，其余各 998 条。49 个查询、49 个轨迹时刻每场景，与上游配置逐项核对。已有的 office0 和 room2 IncEventGS 轨迹复用并锁定原始文件哈希。EPF 使用 GPU 1 零样本前馈。 [每场景及汇总](../results/replica_epf/comparison.json) · [归档核验](../scripts/archive_replica_epf.py)
 
 ## DSEC 两视图 50 帧跨度
 
