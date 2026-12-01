@@ -22,7 +22,8 @@ def evaluate(args):
     sequence = track['sequence']
     timestamps = dict(zip(track['frames'],track['timestamps_us'],strict=True))
     camera_poses = dict(zip(track['frames'],np.asarray(track['pose_reference']),strict=True))
-    calibration = json.loads((args.prepared/'camera-calibrationA.json').read_text())['value0']
+    calibration_path = args.prepared/f'camera-calibration{args.calibration}.json'
+    calibration = json.loads(calibration_path.read_text())['value0']
     event_from_visual = np.linalg.solve(extrinsic(calibration['T_imu_cam'][2]),
                                        extrinsic(calibration['T_imu_cam'][0]))
     native = [camera_matrix([calibration['intrinsics'][i]['intrinsics'][k] for k in ('fx','fy','cx','cy')])
@@ -43,7 +44,14 @@ def evaluate(args):
     target_k[:2,2] += .5
     target_k = gpu(target_k)[None]
     scene = args.prepared/sequence
-    images = sorted((scene/'left_images_undistorted').glob('*.jpg'))
+    frames = scene/'left_images_undistorted'
+    images = sorted(frames.glob('*.jpg'))
+    image_times = np.loadtxt(frames/'image_timestamps_left.txt')
+    if len(images)!=len(image_times) or any(
+            not np.isclose(image_times[i],t,rtol=0,atol=1e-6) for i,t in timestamps.items()):
+        raise ValueError('Prepared visual frames and tracked timestamps disagree')
+    if any(i not in timestamps for center in args.targets for i in (center-2,center,center+2)):
+        raise ValueError('Targets require both source indices within the tracked trajectory')
     args.out.mkdir(parents=True,exist_ok=True)
     rows = []
     with h5py.File(scene/f'{sequence}-events_left.h5') as stream:
@@ -77,7 +85,10 @@ def evaluate(args):
                 raise OSError(f'Could not write {file}')
             rows.append(dict(target=center,sources=sources,timestamp_us=timestamps[center],file=file,
                              forward_and_render_seconds=timings))
-    report = dict(sequence=sequence,panel_columns=['visual_target','predicted_pose','reference_pose','zero_events'],
+    report = dict(sequence=sequence,calibration=args.calibration,source_event_window_ms=50,
+                  calibration_sha256=sha256(calibration_path.read_bytes()).hexdigest(),
+                  trajectory_sha256=sha256(args.trajectory.read_bytes()).hexdigest(),
+                  panel_columns=['visual_target','predicted_pose','reference_pose','zero_events'],
                   weights_sha256=sha256(args.weights.read_bytes()).hexdigest(),rows=rows)
     (args.out/'previews.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
 
@@ -87,4 +98,5 @@ if __name__ == '__main__':
     for name in ('prepared','assets','weights','trajectory','out'):
         parser.add_argument(name,type=Path)
     parser.add_argument('--targets',nargs='+',type=int,default=(53,60,70,80,87))
+    parser.add_argument('--calibration',choices=('A','B'),default='A')
     evaluate(parser.parse_args())

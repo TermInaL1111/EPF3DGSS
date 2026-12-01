@@ -186,8 +186,12 @@ class EventDVLT(nn.Module):
     def forward(self,voxel,field,steps=12,mask_fraction=0.,return_geometry=False, calibrated_geometry=None,
                 source_cameras=None, depth_refinement=None, event_leaf_ranking=False, matched_leaf_budget=False,
                 appearance_inputs=None, depth_readout=None, reference_metric_depth=None,
-                detail_field=None):
+                detail_field=None, metric_readout=None):
         b,s = voxel.shape[:2]
+        if metric_readout is not None and (s != 2 or calibrated_geometry is not None
+                                           or (source_cameras is not None and source_cameras[1] is not None)
+                                           or depth_refinement is not None or depth_readout is not None):
+            raise ValueError('Metric readout requires two-view predicted depth and source poses')
         if depth_refinement is not None and calibrated_geometry is not None:
             raise ValueError('Depth refinement requires predicted geometry')
         if depth_readout is not None and (source_cameras is None or any(x is None for x in source_cameras)
@@ -261,6 +265,14 @@ class EventDVLT(nn.Module):
         else:
             scale = metric_depth.new_tensor(1.)
             depth = metric_depth.reshape(b*s,1,480,640).clamp_min(1e-4)
+        translation_scale = 1. if source_cameras is not None and source_cameras[1] is not None else scale
+        if metric_readout is not None:
+            relative = relative.clone()
+            relative[..., :3, 3] *= translation_scale
+            confidence = depth_confidence.reshape(b,s,168,224).float()
+            depth, relative = metric_readout(voxel, depth.reshape(b,s,480,640), confidence, relative)
+            depth = depth.reshape(b*s,1,480,640)
+            translation_scale = 1.
         if feature_states is None:
             detail = torch.cat([resize(self.geometry_features(patch_grid(tokens))), appearance],1)
             if fixed:
@@ -276,7 +288,6 @@ class EventDVLT(nn.Module):
         yy = ((y+.5)*168/480-.5-k[:,1,2,None,None])/k[:,1,1,None,None].clamp_min(1)
         local = torch.stack([xx,yy,torch.ones_like(xx)],-1)*depth[:,0,:,:,None]
         local = local.reshape(b,s,-1,3)
-        translation_scale = 1. if source_cameras is not None and source_cameras[1] is not None else scale
         if feature_states is not None:
             # Keep metric coordinates in FP32 before assigning voxel membership.
             with torch.autocast(voxel.device.type, enabled=False):

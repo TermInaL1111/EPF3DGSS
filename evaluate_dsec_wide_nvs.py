@@ -21,6 +21,61 @@ def on_gpu(array):
     return torch.as_tensor(array, device='cuda', dtype=torch.float32)
 
 
+def file_sha256(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def metric_readout_scores(clouds, reference_depth, poses, source_k):
+    from evaluate_dsec_geometry import align_pointmap
+    from evaluate_dsec_temporal_geometry import project_points
+    from evaluate_eventscape_depth import depth_scores
+    from dvlt.metric.pose import compute_pose_metrics
+
+    labels = reference_depth[0]
+    labelled = torch.isfinite(labels) & (labels > 0)
+    common = labelled.clone()
+    for cloud in clouds.values():
+        depth = cloud['source_depth'][0]
+        common &= torch.isfinite(depth) & (depth > 0)
+    if int(common.sum()) < 16:
+        raise ValueError('Insufficient shared source depth support')
+    intrinsics = on_gpu(source_k).expand(2,-1,-1)
+    truth = project_points(labels,poses,intrinsics,common)
+    true_translation = poses[1,:3,3]
+    measurements = {}
+    for label, cloud in clouds.items():
+        depth = cloud['source_depth'][0]
+        estimate = depth[common]
+        target = labels[common]
+        translation = cloud['translation'][0]
+        estimated_c2w = poses.new_zeros((2,4,4))
+        estimated_c2w[0] = torch.eye(4,device=poses.device,dtype=poses.dtype)
+        estimated_c2w[1] = estimated_c2w[0].clone()
+        estimated_c2w[1,:3,:3] = cloud['rotation'][0]
+        estimated_c2w[1,:3,3] = translation
+        xyz = project_points(depth,estimated_c2w,intrinsics,common)
+        magnitude_error = (translation.norm()-true_translation.norm()).abs()
+        cosine = torch.nn.functional.cosine_similarity(translation,true_translation,dim=0)
+        direction_error = cosine.clamp(-1,1).acos().rad2deg()
+        aligned_error = (align_pointmap(xyz,truth)-truth).norm(dim=-1)/truth.norm(dim=-1).clamp_min(1e-8)
+        metric_error = (xyz-truth).norm(dim=-1)/truth.norm(dim=-1).clamp_min(1e-8)
+        rotation = compute_pose_metrics(estimated_c2w.double(),poses.double(),thresholds=(3,20,30))
+        measurements[label] = dict(
+            **depth_scores(estimate,target),
+            unscaled_absrel=float(((estimate-target).abs()/target).mean()),
+            unscaled_delta1=float((torch.maximum(estimate/target,target/estimate)<1.25).float().mean()),
+            point_absrel=float(aligned_error.mean()),
+            point_inlier25=float((aligned_error<.25).float().mean()),
+            metric_point_absrel=float(metric_error.mean()), source_displacement_m=float(translation.norm()),
+            displacement_absolute_error_m=float(magnitude_error), translation_error_m=float((translation-true_translation).norm()),
+            translation_direction_error_deg=float(direction_error),
+            **{f'pose_auc{a}':float(rotation[f'Auc_{a}']) for a in (3,20,30)},
+        )
+    return dict(metric_geometry=measurements, depth_label_pixels=labelled.sum(dim=(-2,-1)).tolist(),
+                depth_scored_pixels=common.sum(dim=(-2,-1)).tolist())
+
+
 def epf_renderer(args):
     from event_dvlt import EventDVLT, load_scene_weights, render, voxelize
     from event_field import EventField
@@ -28,8 +83,20 @@ def epf_renderer(args):
     model = EventDVLT(args.assets).cuda().eval()
     steps, use_f3 = load_scene_weights(model, torch.load(args.weights, map_location='cpu', weights_only=True))
     fields = [EventField(args.repository, args.assets / 'f3.pth', stride) for stride in (4, 8)] if use_f3 else []
+    readouts = {}
+    directions = {}
+    if args.metric_readouts or args.direction_readouts:
+        from dsec_metric_readout import load_metric_readout
 
-    def scene(packets, source_k, poses, reference_depth=None):
+        geometry_sha256 = file_sha256(args.weights)
+        for label, checkpoint in zip(('scale','constant','conditioned') if args.metric_readouts else (),
+                                     args.metric_readouts or (),strict=True):
+            readouts[label] = load_metric_readout(checkpoint,'cuda',label,geometry_sha256)
+        for label, checkpoint in zip(('anchor','adaptive','constant') if args.direction_readouts else (),
+                                     args.direction_readouts or (),strict=True):
+            directions[label] = load_metric_readout(checkpoint,'cuda',label,geometry_sha256)
+
+    def scene(packets, source_k, poses, reference_depth=None, elapsed=None):
         voxel = torch.stack([voxelize(p) for p in packets])[None].cuda()
         feature, detail = (tuple(torch.stack([encoder(p) for p in packets])[None].cuda()
                                  for encoder in fields) if fields else
@@ -45,9 +112,9 @@ def epf_renderer(args):
             with torch.autocast('cuda', dtype=torch.bfloat16):
                 clouds[label] = model(x.float(), f.float(), detail_field=detail_f.float(),
                                       steps=steps, source_cameras=(intrinsics, reference),
-                                      return_geometry=reference_depth is not None and label=='epf_predicted')
+                                      return_geometry=args.geometry_controls and label=='epf_predicted')
         metadata = {}
-        if reference_depth is not None:
+        if args.geometry_controls:
             from nvs_geometry_controls import reference_controls
 
             variants, metadata = reference_controls(clouds['epf_predicted'], poses[None], reference_depth)
@@ -55,6 +122,40 @@ def epf_renderer(args):
                 with torch.autocast('cuda', dtype=torch.bfloat16):
                     clouds[f'epf_{label}'] = model(voxel.float(), feature.float(), detail_field=detail.float(),
                                                    steps=steps, source_cameras=(intrinsics, pose), **options)
+        duration = voxel.new_tensor([elapsed]) if readouts or directions else None
+        if readouts:
+            for label, readout in readouts.items():
+                components = ('both','translation','depth','zero') if label=='conditioned' else ('both',)
+                for component in components:
+                    def adjust(events, depth, confidence, relative):
+                        with torch.autocast('cuda',enabled=False):
+                            correction = 'both' if component=='zero' else component
+                            return readout.apply_geometry(events,depth,confidence,relative,duration,correction)
+
+                    x,f,detail_f = (tuple(torch.zeros_like(t) for t in (voxel,feature,detail))
+                                    if component=='zero' else (voxel,feature,detail))
+                    with torch.autocast('cuda',dtype=torch.bfloat16):
+                        clouds[f'epf_metric_{label}_{component}'] = model(
+                            x.float(),f.float(),detail_field=detail_f.float(),steps=steps,
+                            source_cameras=(intrinsics,None),metric_readout=adjust)
+        if directions:
+            for label in ('anchor','adaptive'):
+                for calibrated_speed in (False,True):
+                    def adjust(events, depth, confidence, relative):
+                        speed = directions['constant'] if calibrated_speed else None
+                        with torch.autocast('cuda',enabled=False):
+                            return directions[label].apply_geometry(events,depth,confidence,relative,duration,speed)
+
+                    suffix = 'speed' if calibrated_speed else 'only'
+                    with torch.autocast('cuda',dtype=torch.bfloat16):
+                        clouds[f'epf_direction_{label}_{suffix}'] = model(
+                            voxel.float(),feature.float(),detail_field=detail.float(),steps=steps,
+                            source_cameras=(intrinsics,None),metric_readout=adjust)
+        if reference_depth is not None and (readouts or directions):
+            selected = {label:cloud for label,cloud in clouds.items()
+                        if label=='epf_predicted' or (label.startswith(('epf_metric_','epf_direction_'))
+                                                       and not label.endswith('_zero'))}
+            metadata.update(metric_readout_scores(selected,reference_depth,poses,source_k))
 
         def views(query, k):
             return {label: render(cloud, query[None], k[None]).clamp(0, 1) for label, cloud in clouds.items()}
@@ -81,7 +182,7 @@ def evggs_renderer(args):
     model = EventGaussian().cuda().eval()
     model.load_state_dict(torch.load(args.weights, map_location='cpu', weights_only=True)['network'])
 
-    def scene(packets, source_k, poses, reference_depth=None):
+    def scene(packets, source_k, poses, reference_depth=None, elapsed=None):
         inputs = {}
         k = on_gpu(source_k)
         k[:2, 2] += .5
@@ -125,12 +226,14 @@ def evaluate(args):
                 packets = [source.packet(0, frames[o]) for o in offsets]
                 event_poses = on_gpu(np.asarray(span['event_c2w'])[offsets])
                 reference_depth = None
-                if args.geometry_controls:
+                if args.geometry_controls or args.metric_readouts or args.direction_readouts:
                     from evaluate_dsec_temporal_geometry import reference_depth as read_depth
 
                     reference_depth = on_gpu(np.stack([read_depth(source,frames[o]) for o in offsets]))[None]
                     reference_depth.masked_fill_((reference_depth < .1) | (reference_depth > 50), 0)
-                views, metadata = build(packets, event_k, event_poses, reference_depth)
+                times = source.times[[frames[o] for o in offsets]]
+                elapsed = (int(times[1])-int(times[0]))*1e-6
+                views, metadata = build(packets, event_k, event_poses, reference_depth, elapsed)
                 for offset in manifest['target_offsets']:
                     index = frames[offset]
                     target_path = source.root / f'images/left/rectified/{index:06}.png'
@@ -154,11 +257,15 @@ def evaluate(args):
         raise ValueError('No target views evaluated')
     metrics = {label: {metric: mean(row['scores'][label][metric] for row in rows) for metric in values}
                for label, values in rows[0]['scores'].items()}
-    with args.weights.open('rb') as stream:
-        weight_sha = hashlib.file_digest(stream, 'sha256').hexdigest()
-    return dict(method=args.method, weights_sha256=weight_sha,
-                camera_manifest_sha256=hashlib.sha256(args.cameras.read_bytes()).hexdigest(),
-                metrics=metrics, results=rows)
+    report = dict(method=args.method, weights_sha256=file_sha256(args.weights),
+                  camera_manifest_sha256=file_sha256(args.cameras),metrics=metrics,results=rows)
+    if args.metric_readouts:
+        report['metric_readouts_sha256'] = {arm:file_sha256(path) for arm,path in
+                                            zip(('scale','constant','conditioned'),args.metric_readouts,strict=True)}
+    if args.direction_readouts:
+        report['direction_readouts_sha256'] = {arm:file_sha256(path) for arm,path in
+                                               zip(('anchor','adaptive','constant'),args.direction_readouts,strict=True)}
+    return report
 
 
 if __name__ == '__main__':
@@ -172,9 +279,14 @@ if __name__ == '__main__':
     parser.add_argument('--preview', type=lambda s: Path(s).resolve())
     parser.add_argument('--geometry-controls', action='store_true',
                         help='Also isolate pose components, source depth and source depth scale')
+    readouts = parser.add_mutually_exclusive_group()
+    readouts.add_argument('--metric-readouts',nargs=3,type=Path,metavar=('SCALE','CONSTANT','CONDITIONED'),
+                          help='Evaluate learned metric corrections using frozen EPF')
+    readouts.add_argument('--direction-readouts',nargs=3,type=Path,metavar=('ANCHOR','ADAPTIVE','CONSTANT_SPEED'),
+                          help='Evaluate learned direction correction with optionally calibrated speed')
     args = parser.parse_args()
     if args.method == 'epf' and args.assets is None:
         parser.error('EPF requires --assets')
-    if args.geometry_controls and args.method != 'epf':
+    if (args.geometry_controls or args.metric_readouts or args.direction_readouts) and args.method != 'epf':
         parser.error('Geometry controls apply to EPF only')
     args.out.write_text(json.dumps(evaluate(args), indent=2, allow_nan=False) + '\n')

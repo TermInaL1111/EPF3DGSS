@@ -15,10 +15,9 @@ import numpy as np
 from dsec_data import camera_matrix
 
 
-def prepare(root, sequence, output):
-    # The upstream TUM-VIE loader reads calibration A directly.
-    calibration = root/'camera-calibrationA.json'
-    marker = root/'mocap-imu-calibrationA.json'
+def prepare(root, sequence, output, calibration_set='A'):
+    calibration = root/f'camera-calibration{calibration_set}.json'
+    marker = root/f'mocap-imu-calibration{calibration_set}.json'
     raw = root/sequence
     event_file = (raw/f'{sequence}-events_left.h5').resolve(strict=True)
     data = json.loads(calibration.read_text())
@@ -36,7 +35,7 @@ def prepare(root, sequence, output):
         scene = stage/sequence
         frames = scene/'left_images_undistorted'
         frames.mkdir(parents=True)
-        copyfile(calibration,stage/'camera-calibrationA.json')
+        copyfile(calibration,stage/calibration.name)
         copyfile(marker,stage/'mocap-imu-calib.json')
         (scene/event_file.name).symlink_to(event_file)
         rectified = deepcopy(data)
@@ -70,7 +69,8 @@ def prepare(root, sequence, output):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root',type=Path)
-    parser.add_argument('sequence',choices=('mocap-desk','mocap-desk2'))
+    parser.add_argument('sequence',choices=('mocap-desk','mocap-desk2','mocap-1d-trans','mocap-3d-trans','mocap-6dof'))
     parser.add_argument('output',type=Path)
+    parser.add_argument('--calibration',choices=('A','B'),default='A')
     args = parser.parse_args()
-    prepare(args.root,args.sequence,args.output)
+    prepare(args.root,args.sequence,args.output,args.calibration)
