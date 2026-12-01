@@ -21,3 +21,7 @@ flight="$EPF_MVSEC/indoor_flying"
 python -u dvlt_real_transfer.py "$flight" "$flight/calibration/camchain-imucam-indoor_flying.yaml" \
     "$EPF_ASSETS" "$weights" "$deps/fast-feature-fields" "$EPF_ASSETS/f3.pth" \
     "$out/mvsec$suffix.json" --known-source-intrinsics --calibrated-source-control --geometry-controls --lpips "${mvsec[@]}"
+if [[ -z "$suffix" ]]; then
+    python scripts/summarize_nvs_geometry_controls.py "$out" results/dsec_wide_nvs \
+        results/visibility_fusion/test_visibility/mvsec.json "$out/comparison.json"
+fi
