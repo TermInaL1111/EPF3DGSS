@@ -74,6 +74,8 @@
 - 备份冻结 Event-DVLT、12k 高斯头、五驱动读出和首轮深度头，重算 SHA-256。初次米制监督在 EventScape、DSEC 的原尺度深度改善，在 MVSEC 上误差增大。新增弱米制监督和弱米制加局部相对深度两组，各 2,000 步，共享样本、初始化与固定三域测试窗，并行占用 GPU 1 的两个训练槽。各组定时保存 1,000、2,000 步权重，自动评估后由同一脚本复算。 [并行入口](../scripts/run_metric_boundary_variant.sh) · [基准权重备份清单](../results/eventscape_metric_boundary/weights_backup.json)
 - 以冻结 RGB 教师 token 损失为唯一训练变量的两臂对照排在深度并行批次之后。两臂共享 EventScape 训练标签和随机采样序列，联调成功后各训练 2,000 步并按 500 步保存检查点。自动输出 DSEC 207 窗、EventScape 948 窗、MVSEC 72 窗的几何比较。 [入口与配对检查](../scripts/run_matched_teacher_study.sh)
 - 两臂几何通过检查后自动做冻结高斯头迁移，保留基础模型的尺度参数、几何及事件特征投影和渲染权重，复用三域真实及全零事件的固定画质队列。 [固定头迁移入口](../scripts/run_matched_teacher_renders.sh)
+- 首轮米制权重 0.20 的三域结果已归档，深度窗 168/116/72，固定头渲染窗 21/463/72。与原基线的逐窗身份和分数一致性通过复核，汇总在归档目录独立复算一致。 [结果与预览](../results/eventscape_metric_boundary/global020/)
+- Thun IncEventGS 优化已导出 13 个源位姿和 166,252 个高斯，耗时 2,360.19 s。旧的进程在训练后切换到评分时读到了修改中的 shell 内容而退出，保留已导出场景并排队只评分。 [共同评测入口](../scripts/run_inceventgs_pair.sh)
 
 ## DSEC 两视图 50 帧跨度
 
