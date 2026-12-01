@@ -58,6 +58,7 @@
 - GPU 1 完成 Zurich 03a 单驱动的三臂米制平移和深度校准，使用 128 个训练配对及相同的 2,000 步批次。84 目标逐项复核后，幅度误差改善、整体 PSNR 下降。后续两组方向校准在 Zurich 01 的 72 个验证目标测试，最佳 PSNR 提高 0.173 dB。两个归档汇总独立复算一致。 [米制校准](../results/dsec_metric_readout/pilot/) · [方向校准](../results/dsec_metric_readout/direction_validation/)
 - GPU 1 完成 TUM-VIE 五序列共 25 个目标的定性零样本渲染。跟踪时间戳、相机标定和权重哈希已核对。Replica 评测脚本已通过现有同格式事件片段联调，作者 Replica 原始 tar 下载后自动解包并排入 GPU 1。 [五序列图](../results/tumvie/cross_sequence_previews/montage.png) · [Replica 入口](../scripts/run_replica_epf.sh)
 - 作者确认后登记表 26–27 的 70 项 DSEC 校准指标，含消融负结果。回执 `binding-receipt-a5bea4b910be4d999697f2a820d7d99e`。累计 610 条记录、7 条回执，未完成绑定、过期回执和工件漂移均为 0。 [核验与回执](../results/dsec_metric_readout/draftpaper_receipt.json)
+- GPU 1 完成双端点、直接六帧、六帧重叠滑窗的位姿对照。Zurich 01 验证 18/18 窗，Zurich 03 开发 15/16 窗可配对。轨迹、耗时、失败记录、事件和权重清单可复算。 [位姿对照](../results/dsec_pose_chain/pose_chain.json) · [评测入口](../scripts/run_dsec_pose_chain.sh)
 
 ## DSEC 两视图 50 帧跨度
 
