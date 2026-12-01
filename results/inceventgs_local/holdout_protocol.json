@@ -1,0 +1,124 @@
+{
+  "upstream": "https://github.com/WU-CVGL/IncEventGS/tree/28d070f5c5eff1c62869006741a1c794ef587c14",
+  "color_alignment_source": "https://github.com/r00tman/EventNeRF/tree/main/metric",
+  "scoring_query_pose": "Both use reference query camera. Source-only Sim(3) fit maps each model gauge.",
+  "scoring_rgb": {
+    "dsec": "native rectified left RGB camera, fixed calibration with event camera, resized to 640 by 480 and converted to grayscale",
+    "eventscape": "native grayscale 512 by 256, aligned to synthetic events"
+  },
+  "training_rgb": "Black placeholders only. RGB loss disabled. Marigold input is the rendered event-only initialization.",
+  "training_pose": "use_gt_pose_to_opt=False. Fitted source reference cameras are only read by diagnostic plots and the independent scorer.",
+  "fit_device": "A40 0 under epf-gpu0.lock",
+  "cohorts": {
+    "dsec": {
+      "sequence": "thun_00_a",
+      "split": "chronological prefix selected independently of scores",
+      "fitted_frames": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28
+      ],
+      "target_frames": [
+        30,
+        32,
+        34,
+        36
+      ],
+      "input_intervals": 13,
+      "interval_event_counts": [
+        685984,
+        700833,
+        863573,
+        869202,
+        867840,
+        917934,
+        909504,
+        885455,
+        897691,
+        948901,
+        986657,
+        1015685,
+        1021127
+      ],
+      "fitted_event_count": 11570386,
+      "fitted_event_count_on_disk": 11570386,
+      "fit_event_sha256": "cbd222544a4729370430233bd40a5103d7631fb23bbf26d1ea0f5410b0460a8f",
+      "config_sha256": "a6f1e2f2600e4097870389eb987ab9ec2e1e410125b1af370f77d571ef8fd237",
+      "reference": "KISS-ICP pseudo ground truth from official Velodyne scans",
+      "fit_seconds": 1.299985,
+      "contrast_threshold": 0.2,
+      "event_window_size": [
+        80000,
+        400100
+      ],
+      "rgb_placeholders": true,
+      "reference_used_in_optimization": false
+    },
+    "eventscape": {
+      "sequence": "Town05/sequence_0",
+      "split": "chronological prefix selected independently of scores",
+      "fitted_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "target_frames": [
+        14,
+        15,
+        16,
+        17
+      ],
+      "input_intervals": 13,
+      "interval_event_counts": [
+        20923,
+        19729,
+        18505,
+        18088,
+        18942,
+        19729,
+        21594,
+        22991,
+        22032,
+        23117,
+        23848,
+        21726,
+        19022
+      ],
+      "fitted_event_count": 270246,
+      "fitted_event_count_on_disk": 270246,
+      "fit_event_sha256": "443404e69a5b890e80ea32f9f99f5c67476815720469ad07f40223c809049e0a",
+      "config_sha256": "a71f7235e7c738613880549c3b5949f9083bdab1d55571aa576b0a3fe2546f50",
+      "reference": "first-frame RGB-D PnP, independently checked spatial tiles",
+      "fit_seconds": 0.520000025,
+      "contrast_threshold": 0.1,
+      "event_window_size": [
+        2000,
+        60000
+      ],
+      "rgb_placeholders": true,
+      "reference_used_in_optimization": false
+    }
+  }
+}
