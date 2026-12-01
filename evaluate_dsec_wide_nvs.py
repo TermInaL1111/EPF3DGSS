@@ -29,7 +29,7 @@ def epf_renderer(args):
     steps, use_f3 = load_scene_weights(model, torch.load(args.weights, map_location='cpu', weights_only=True))
     fields = [EventField(args.repository, args.assets / 'f3.pth', stride) for stride in (4, 8)] if use_f3 else []
 
-    def scene(packets, source_k, poses):
+    def scene(packets, source_k, poses, reference_depth=None):
         voxel = torch.stack([voxelize(p) for p in packets])[None].cuda()
         feature, detail = (tuple(torch.stack([encoder(p) for p in packets])[None].cuda()
                                  for encoder in fields) if fields else
@@ -44,12 +44,22 @@ def epf_renderer(args):
             x, f, detail_f = inputs
             with torch.autocast('cuda', dtype=torch.bfloat16):
                 clouds[label] = model(x.float(), f.float(), detail_field=detail_f.float(),
-                                      steps=steps, source_cameras=(intrinsics, reference))
+                                      steps=steps, source_cameras=(intrinsics, reference),
+                                      return_geometry=reference_depth is not None and label=='epf_predicted')
+        metadata = {}
+        if reference_depth is not None:
+            from nvs_geometry_controls import reference_controls
+
+            variants, metadata = reference_controls(clouds['epf_predicted'], poses[None], reference_depth)
+            for label, (pose, options) in variants.items():
+                with torch.autocast('cuda', dtype=torch.bfloat16):
+                    clouds[f'epf_{label}'] = model(voxel.float(), feature.float(), detail_field=detail.float(),
+                                                   steps=steps, source_cameras=(intrinsics, pose), **options)
 
         def views(query, k):
             return {label: render(cloud, query[None], k[None]).clamp(0, 1) for label, cloud in clouds.items()}
 
-        return views
+        return views, metadata
 
     return scene
 
@@ -71,7 +81,7 @@ def evggs_renderer(args):
     model = EventGaussian().cuda().eval()
     model.load_state_dict(torch.load(args.weights, map_location='cpu', weights_only=True)['network'])
 
-    def scene(packets, source_k, poses):
+    def scene(packets, source_k, poses, reference_depth=None):
         inputs = {}
         k = on_gpu(source_k)
         k[:2, 2] += .5
@@ -85,7 +95,7 @@ def evggs_renderer(args):
             cloud['target'] = camera_batch(k, query, 480, 640, 200.)
             return {'evggs': pts2render(cloud, [0., 0., 0.])[:, 0].clamp(0, 1)}
 
-        return views
+        return views, {}
 
     return scene
 
@@ -114,7 +124,13 @@ def evaluate(args):
                 frames = span['frames']
                 packets = [source.packet(0, frames[o]) for o in offsets]
                 event_poses = on_gpu(np.asarray(span['event_c2w'])[offsets])
-                views = build(packets, event_k, event_poses)
+                reference_depth = None
+                if args.geometry_controls:
+                    from evaluate_dsec_temporal_geometry import reference_depth as read_depth
+
+                    reference_depth = on_gpu(np.stack([read_depth(source,frames[o]) for o in offsets]))[None]
+                    reference_depth.masked_fill_((reference_depth < .1) | (reference_depth > 50), 0)
+                views, metadata = build(packets, event_k, event_poses, reference_depth)
                 for offset in manifest['target_offsets']:
                     index = frames[offset]
                     target_path = source.root / f'images/left/rectified/{index:06}.png'
@@ -128,7 +144,7 @@ def evaluate(args):
                         scores[label] = dict(psnr=float(psnr[0]), ssim=float(ssim[0]), **perceptual(prediction, target))
                     rows.append(dict(sequence=name, sources=[frames[o] for o in offsets], target=index,
                                      target_offset=offset, source_displacement_m=span['source_displacement_m'],
-                                     scores=scores))
+                                     scores=scores, **metadata))
                     if args.preview and len(rows) == 1:
                         panel = torch.cat([target[0], *(img[0] for img in images.values())], dim=-1)
                         if not cv2.imwrite(str(args.preview), panel.mul(255).round().byte().cpu().numpy()):
@@ -154,7 +170,11 @@ if __name__ == '__main__':
     parser.add_argument('--sequences', nargs='+')
     parser.add_argument('--per-sequence', type=int)
     parser.add_argument('--preview', type=lambda s: Path(s).resolve())
+    parser.add_argument('--geometry-controls', action='store_true',
+                        help='Also isolate pose components, source depth and source depth scale')
     args = parser.parse_args()
     if args.method == 'epf' and args.assets is None:
         parser.error('EPF requires --assets')
+    if args.geometry_controls and args.method != 'epf':
+        parser.error('Geometry controls apply to EPF only')
     args.out.write_text(json.dumps(evaluate(args), indent=2, allow_nan=False) + '\n')

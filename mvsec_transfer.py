@@ -53,7 +53,8 @@ def write_gray_preview(path, image):
         raise OSError(f'Could not save {path}')
 
 
-def flight_windows(root,sequence,count,scale,field,mapping,inverse,raw_packets=False,preview=False):
+def flight_windows(root,sequence,count,scale,field,mapping,inverse,raw_packets=False,preview=False,
+                   source_depth_lookup=None):
     with h5py.File(root/f"{sequence}_data.hdf5") as data, h5py.File(root/f"{sequence}_gt.hdf5") as truth:
         cam = data["davis/left"]
         gt = truth["davis/left"]
@@ -63,6 +64,7 @@ def flight_windows(root,sequence,count,scale,field,mapping,inverse,raw_packets=F
         interp = Slerp(pose_times,Rotation.from_matrix(poses[:,:3,:3]))
         valid = np.nonzero((times[1:-4]>=pose_times[0]) & (times[5:]<=pose_times[-1]))[0]+1
         sampled = valid[np.linspace(0,len(valid)-1,count,dtype=int)]
+        depth_times = gt['depth_image_rect_ts'][:] if source_depth_lookup is not None else None
         if preview:
             sampled = sampled[np.unique([0,(len(sampled)-1)//2,len(sampled)-1])]
         for start in sampled:
@@ -90,7 +92,14 @@ def flight_windows(root,sequence,count,scale,field,mapping,inverse,raw_packets=F
                 full = cv2.remap(cam["image_raw"][frame],*inverse,cv2.INTER_LINEAR)
                 label.append(torch.tensor(cv2.resize(full,(32*scale,24*scale),interpolation=cv2.INTER_AREA),device="cuda")/255)
             result = int(start),torch.stack(packets),label,query,right
-            yield (*result,raw_pair) if raw_packets else result
+            if raw_packets:
+                result = (*result,raw_pair)
+            if source_depth_lookup is not None:
+                from real_geometry import depth_pair
+
+                depths, offsets = depth_pair(gt,times,depth_times,start,*source_depth_lookup)
+                result = (*result,(depths,offsets))
+            yield result
 
 
 @torch.inference_mode()

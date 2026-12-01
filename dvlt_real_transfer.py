@@ -43,6 +43,9 @@ def cap_scene(scene, budget):
 
 @torch.inference_mode()
 def main(args):
+    if args.geometry_controls and (not args.known_source_intrinsics or not args.calibrated_source_control
+                                   or args.geometry_only or args.boundary):
+        raise ValueError('Geometry controls require predicted geometry and known/calibrated source camera arms')
     if args.preserve_boundary_scale and not args.boundary:
         raise ValueError('Scale preservation requires an external boundary checkpoint')
     if args.calibrated_source_control and (args.geometry_only or args.boundary):
@@ -86,9 +89,18 @@ def main(args):
     extract=EventField(args.f3_repository,args.f3_checkpoint,4) if use_field else None
     perceptual = PerceptualMetrics("cuda") if args.lpips and not args.geometry_only else None
     rows=[]
+    geometry_lookup = None
+    if args.geometry_controls:
+        from real_geometry import depth_lookup
+        from nvs_geometry_controls import reference_controls
+
+        if training_boundary or use_field:
+            raise ValueError('This geometry comparison uses the frozen EventScape-distilled model without F³ or a boundary head')
+        geometry_lookup = depth_lookup(args.calibration,480,640)
     for flight in ("indoor_flying1","indoor_flying2","indoor_flying3"):
-        for start,events,(source,target),query,right,raw in flight_windows(
-                args.root,flight,args.count,4,extract,*maps,raw_packets=True,preview=bool(args.preview_dir)):
+        for start,events,(source,target),query,right,raw,*depth_reference in flight_windows(
+                args.root,flight,args.count,4,extract,*maps,raw_packets=True,preview=bool(args.preview_dir),
+                source_depth_lookup=geometry_lookup):
             if args.preview_dir:
                 write_gray_preview(args.preview_dir/f'{flight}_{start}_target.png',target)
             vox=torch.stack([voxelize(packet) for packet in raw])[None].cuda()
@@ -179,8 +191,18 @@ def main(args):
                                     event_leaf_ranking=rank_leaves, matched_leaf_budget=bool(training_boundary),
                                     source_cameras=(cameras if key.endswith('_calibrated') else
                                                     (cameras[0],None) if args.known_source_intrinsics else None),
-                                    appearance_inputs=appearance,return_geometry=capture_depth,
+                                    appearance_inputs=appearance,
+                                    return_geometry=capture_depth or (args.geometry_controls and key=='matched'),
                                     depth_readout=readouts.get(depth_sources.get(key)))
+                if args.geometry_controls and key=='matched':
+                    (source_depth, offsets), = depth_reference
+                    source_depth = source_depth.masked_fill((source_depth < .1) | (source_depth > 50),0)
+                    interventions, metadata = reference_controls(scene,cameras[1],source_depth[None])
+                    row['geometry_reference'] = dict(depth_time_offsets_s=offsets, **metadata)
+                    for control, (pose, options) in interventions.items():
+                        with torch.autocast('cuda',dtype=torch.bfloat16):
+                            controlled = model(vox,field,steps=render_steps,source_cameras=(cameras[0],pose),**options)
+                        row[f'geometry_{control}'] = image_scores(controlled,query,target,perceptual)
                 if capture_depth:
                     raw = scene['raw_geometry']
                     readouts[key] = (raw['depth'],raw['depth_conf'])
@@ -256,4 +278,6 @@ if __name__=="__main__":
                    help="Zero only direct appearance events under the primary predicted-pose protocol")
     p.add_argument("--depth-feature-control",action="store_true",
                    help="Cross predicted depth/confidence and recurrent features with direct appearance held at zero")
+    p.add_argument("--geometry-controls",action="store_true",
+                   help="Isolate source depth, depth scale, rotation and translation with the same frozen head")
     main(p.parse_args())
