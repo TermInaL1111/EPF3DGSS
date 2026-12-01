@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-02",
+  "recorded_before_scoring": [
+    "dsec_zurich_01_a_2",
+    "eventscape_town05_seq1_0"
+  ],
+  "selection": "Use the earliest complete 18-frame synchronized reference clip from the next named sequence in each domain",
+  "fit": "Same chronological 14-frame prefix and four future targets for both methods",
+  "cohorts": [
+    {
+      "clip": "dsec_thun_00_a_2",
+      "sequence": "thun_00_a",
+      "dataset": "dsec",
+      "split": "strict_holdout",
+      "fitted_frames": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28
+      ],
+      "target_frames": [
+        30,
+        32,
+        34,
+        36
+      ],
+      "event_count": 11570386,
+      "event_span_seconds": 1.299985,
+      "event_sha256": "cbd222544a4729370430233bd40a5103d7631fb23bbf26d1ea0f5410b0460a8f",
+      "config_sha256": "a6f1e2f2600e4097870389eb987ab9ec2e1e410125b1af370f77d571ef8fd237",
+      "reference": "KISS-ICP pseudo ground truth from official Velodyne scans"
+    },
+    {
+      "clip": "dsec_zurich_01_a_2",
+      "sequence": "zurich_city_01_a",
+      "dataset": "dsec",
+      "split": "sequence_validation",
+      "fitted_frames": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28
+      ],
+      "target_frames": [
+        30,
+        32,
+        34,
+        36
+      ],
+      "event_count": 12623120,
+      "event_span_seconds": 1.300028,
+      "event_sha256": "45c0d96396dafd1a45283014932f9310dee0bcff6e2a86d698e996ec67b78f7a",
+      "config_sha256": "bd65ad19a8c07d502f5f4bfcd5d648e25626ab15cbff0dcedd61aa1f674d03db",
+      "reference": "KISS-ICP pseudo ground truth from official Velodyne scans"
+    },
+    {
+      "clip": "eventscape_town05_seq0_0",
+      "sequence": "Town05/sequence_0",
+      "dataset": "eventscape",
+      "split": "town05_test",
+      "fitted_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "target_frames": [
+        14,
+        15,
+        16,
+        17
+      ],
+      "event_count": 270246,
+      "event_span_seconds": 0.520000025,
+      "event_sha256": "443404e69a5b890e80ea32f9f99f5c67476815720469ad07f40223c809049e0a",
+      "config_sha256": "a71f7235e7c738613880549c3b5949f9083bdab1d55571aa576b0a3fe2546f50",
+      "reference": "first-frame RGB-D PnP, independently checked spatial tiles"
+    },
+    {
+      "clip": "eventscape_town05_seq1_0",
+      "sequence": "Town05/sequence_1",
+      "dataset": "eventscape",
+      "split": "town05_test",
+      "fitted_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "target_frames": [
+        14,
+        15,
+        16,
+        17
+      ],
+      "event_count": 194922,
+      "event_span_seconds": 0.520000025,
+      "event_sha256": "0f3ec65d57b3f4393c6fce4d92f812e63f8f05e56bcf08e7e0733793ee367c25",
+      "config_sha256": "481d3be8a9536c2e6782139f443899bfcfe71a6fafb68f38f7f7e46cd395336b",
+      "reference": "first-frame RGB-D PnP, independently checked spatial tiles"
+    }
+  ]
+}

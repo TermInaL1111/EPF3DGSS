@@ -12,6 +12,10 @@ case "${1:?Dataset is required}" in
     dsec) scene=dsec_thun_00_a_2; root="$EPF_DSEC" ;;
     *) exit 2 ;;
 esac
+scene="${3:-$scene}"
+if [[ ! "$scene" =~ ^[a-z0-9_]+$ || "$scene" != "$1"_* ]]; then
+    exit 2
+fi
 clip="$run/inceventgs/$scene"
 workspace="$run/inceventgs/${scene}_holdout14"
 case "${2:-all}" in
