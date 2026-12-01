@@ -1,0 +1,36 @@
+Setting up [LPIPS] perceptual loss: trunk [vgg], v[0.1], spatial [off]
+Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/vgg.pth
+Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]
+Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth
+{
+  "inceventgs": {
+    "direct": {
+      "psnr": 6.143699288368225,
+      "ssim": 0.31554701179265976,
+      "lpips_vgg": 0.7123049795627594,
+      "lpips_alex": 0.7830400466918945
+    },
+    "log_affine": {
+      "ssim": 0.4489568620920181,
+      "psnr": 9.5032669076626,
+      "lpips_vgg": 0.7103245258331299,
+      "lpips_alex": 0.8448904752731323,
+      "psnr_pooled": 9.50319269865172
+    }
+  },
+  "epf": {
+    "direct": {
+      "psnr": 12.913147211074829,
+      "ssim": 0.6079185307025909,
+      "lpips_vgg": 0.6878473162651062,
+      "lpips_alex": 0.7710602283477783
+    },
+    "log_affine": {
+      "ssim": 0.569298192858696,
+      "psnr": 14.31043652949325,
+      "lpips_vgg": 0.6693680435419083,
+      "lpips_alex": 0.7448806464672089,
+      "psnr_pooled": 14.308834142442112
+    }
+  }
+}

@@ -1,8 +1,6 @@
 {
   "locked_cohort_sha256": "2d6c03d7492215360537609115d7edecfa735f9820281a63cc3adcc2ac0d2654",
-  "missing": [
-    "dsec_zurich_01_a_2"
-  ],
+  "missing": [],
   "scenes": {
     "dsec_thun_00_a_2": {
       "sequence": "thun_00_a",
@@ -50,6 +48,55 @@
           },
           "seconds": 1.9473073580302298,
           "ate_m": 0.06641671493856104
+        }
+      }
+    },
+    "dsec_zurich_01_a_2": {
+      "sequence": "zurich_city_01_a",
+      "dataset": "dsec",
+      "split": "sequence_validation",
+      "fit_frame_count": 14,
+      "query_count": 4,
+      "event_count": 12623120,
+      "event_span_seconds": 1.300028,
+      "methods": {
+        "inceventgs": {
+          "metrics": {
+            "direct": {
+              "psnr": 6.143699049949646,
+              "ssim": 0.3155340924859047,
+              "lpips_vgg": 0.7122890800237656,
+              "lpips_alex": 0.7830283790826797
+            },
+            "log_affine": {
+              "ssim": 0.44895685464143753,
+              "psnr": 9.503266907662598,
+              "lpips_vgg": 0.7103022187948227,
+              "lpips_alex": 0.8448891192674637,
+              "psnr_pooled": 9.50319269865172
+            }
+          },
+          "seconds": 2289.3341820258647,
+          "ate_m": 0.3691037356765974
+        },
+        "epf": {
+          "metrics": {
+            "direct": {
+              "psnr": 12.913147687911987,
+              "ssim": 0.6078944057226181,
+              "lpips_vgg": 0.6878311932086945,
+              "lpips_alex": 0.7710487246513367
+            },
+            "log_affine": {
+              "ssim": 0.5692988038063049,
+              "psnr": 14.310436529493249,
+              "lpips_vgg": 0.6693722009658813,
+              "lpips_alex": 0.7448693215847015,
+              "psnr_pooled": 14.308834142442112
+            }
+          },
+          "seconds": 1.5842024381272495,
+          "ate_m": 0.04392906219515056
         }
       }
     },
@@ -155,37 +202,37 @@
   "datasets": {
     "dsec": {
       "registered": 2,
-      "completed": 1,
-      "targets": 4,
+      "completed": 2,
+      "targets": 8,
       "scene_mean_metrics": {
         "inceventgs": {
           "direct": {
-            "psnr": 3.750219941139221,
-            "ssim": 0.24594782292842865,
-            "lpips_vgg": 0.7194460183382034,
-            "lpips_alex": 0.8777597397565842
+            "psnr": 4.946959495544434,
+            "ssim": 0.28074095770716667,
+            "lpips_vgg": 0.7158675491809845,
+            "lpips_alex": 0.830394059419632
           },
           "log_affine": {
-            "ssim": 0.4257950633764267,
-            "psnr": 10.387364364863302,
-            "lpips_vgg": 0.7149822264909744,
-            "lpips_alex": 0.8279698342084885,
-            "psnr_pooled": 10.38707380303013
+            "ssim": 0.4373759590089321,
+            "psnr": 9.94531563626295,
+            "lpips_vgg": 0.7126422226428986,
+            "lpips_alex": 0.8364294767379761,
+            "psnr_pooled": 9.945133250840925
           }
         },
         "epf": {
           "direct": {
-            "psnr": 9.153533458709717,
-            "ssim": 0.4151247814297676,
-            "lpips_vgg": 0.6735544502735138,
-            "lpips_alex": 0.778258353471756
+            "psnr": 11.033340573310852,
+            "ssim": 0.5115095935761929,
+            "lpips_vgg": 0.6806928217411041,
+            "lpips_alex": 0.7746535390615463
           },
           "log_affine": {
-            "ssim": 0.4801223874092102,
-            "psnr": 10.903490487662626,
-            "lpips_vgg": 0.7095236778259277,
-            "lpips_alex": 0.8163515776395798,
-            "psnr_pooled": 10.903338314281271
+            "ssim": 0.5247105956077576,
+            "psnr": 12.606963508577937,
+            "lpips_vgg": 0.6894479393959045,
+            "lpips_alex": 0.7806104496121407,
+            "psnr_pooled": 12.606086228361692
           }
         }
       }
