@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Run the upstream Replica loader on an exported local clip, with measured cameras reserved for scoring.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/server_env.sh
+export CUDA_VISIBLE_DEVICES=0
+deps=/data/userwj/projects/epf-deps
+export PYTHONPATH="$deps/inceventgs-python:$PYTHONPATH"
+clip="$(realpath -e "$1")"
+workspace="$(realpath -m "$2")"
+marigold="$EPF_ASSETS/inceventgs_marigold"
+mode="${3:-run}"
+case "$mode" in check|run) ;; *) exit 2;; esac
+cd "$deps/IncEventGS"
+mkdir -p "$workspace"
+
+python - "$clip" "$workspace" "$marigold" "$mode" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+from config import load_config
+from datasets.dataset import get_dataset
+import yaml
+
+clip, workspace, marigold = map(Path, sys.argv[1:4])
+mode = sys.argv[4]
+meta = json.loads((clip / 'export.json').read_text())
+config = load_config('configs/SimuEvent/replica_room0.yaml')
+w, h = meta['image_size']
+k = meta['intrinsics']
+config['cam'].update(W=w, H=h, fx=k[0][0], fy=k[1][1], cx=k[0][2], cy=k[1][2])
+config['data'].update(datadir=str(clip), output=str(workspace), exp_name='event_only',
+                      training_start_index=0, training_end_index=len(meta['frame_ids']),
+                      interval_selection=1, num_workers=0)
+config['depthEst_pretrained_model_path'] = str(marigold)
+config.update(use_gt_pose_to_opt=False, opt_pose=True, evaluate_img=False,
+              polarity_offset=0.0, save_model=True)
+config['mapping']['use_rgb_loss'] = False
+config['event']['threshold'] = 0.2 if meta['dataset'] == 'dsec' else 0.1
+path = workspace / 'clip_config.yaml'
+with path.open('w') as stream:
+    yaml.safe_dump(config, stream, sort_keys=False)
+if mode == 'check':
+    dataset = get_dataset(config)
+    counts = [len(dataset[i]['events']) for i in range(len(dataset))]
+    if len(counts) != len(meta['frame_ids']) - 1 or not min(counts):
+        raise ValueError('The upstream loader must provide all event intervals')
+    print(f'{meta["sequence"]}: upstream loader verified {len(counts)} intervals, min={min(counts)} events')
+PY
+
+if [[ "$mode" == run ]]; then
+    test -s "$marigold/model_index.json"
+    /usr/bin/time -f 'elapsed_seconds=%e max_rss_kib=%M' python -u main.py --config "$workspace/clip_config.yaml"
+fi
