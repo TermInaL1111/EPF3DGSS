@@ -149,3 +149,9 @@
 - 训练结束时总会保存 `step_<final>.pt`。
 
 旧运行没有这些中间权重；只有 `latest.pt`（最终）和 `val_*.json` 指标。
+
+## 2026-12-02 渲染损失等预算消融
+
+- `epf-photometric-after-depth` 已排队。待两个深度组及其归档退出后，先执行组合损失的一步显卡冒烟，再在 GPU 1 并行续训三组。GPU 0 维持 IncEventGS 队列。
+- 初始权重已复制到 `/data/userwj/epf-runs/weight_backups/2026-12-02_photometric_sweep/` 并通过 SHA-256 校验。自动备份各组 1,000 和 2,000 步权重。验证选型落盘后，执行留出评测和汇总。
+- 运行目录为 `/data/userwj/epf-runs/photometric_sweep/`。协议和验收条件见 [1203 研究记录](nextplan/1203.md)。

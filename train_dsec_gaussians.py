@@ -22,6 +22,15 @@ from image_metrics import PerceptualMetrics, gray_metrics
 from voxel_gaussians import VISIBILITY_HEADS
 
 
+def gradient_pyramid_loss(prediction, target):
+    losses = []
+    residual = (prediction-target).float()[:,None]
+    for stride in (1, 2, 4):
+        values = F.avg_pool2d(residual,stride) if stride>1 else residual
+        losses.append(.5*(values.diff(dim=-1).abs().mean()+values.diff(dim=-2).abs().mean()))
+    return torch.stack(losses).mean()
+
+
 def geometry_audit(cloud, depth, intrinsics, poses, query, query_k):
     estimate = cloud['source_depth']
     valid = (depth > 0) & torch.isfinite(estimate) & (estimate > 0)
@@ -375,6 +384,13 @@ def run(args, data, checkpoint, test):
         l1 = (image-gray).abs().mean()
         _,ssim = gray_metrics(image,gray)
         loss = (1-args.ssim_weight)*l1 + args.ssim_weight*(1-ssim.mean())
+        squared_error = gradient_error = None
+        if args.mse_weight:
+            squared_error = (image-gray).float().square().mean()
+            loss = loss + args.mse_weight*squared_error
+        if args.gradient_weight:
+            gradient_error = gradient_pyramid_loss(image,gray)
+            loss = loss + args.gradient_weight*gradient_error
         if event_loss is not None:
             loss = loss + args.event_weight*event_loss
         if source_loss is not None:
@@ -400,6 +416,10 @@ def run(args, data, checkpoint, test):
                     row['source_view_loss'] = float(source_loss.detach())
                 if teacher_loss is not None:
                     row['rgb_teacher_loss'] = float(teacher_loss.detach())
+                if squared_error is not None:
+                    row['mse_loss'] = float(squared_error.detach())
+                if gradient_error is not None:
+                    row['gradient_loss'] = float(gradient_error.detach())
                 stream.write(json.dumps(row,allow_nan=False)+'\n')
         if step==1 or step%20==0:
             print('step',step,'loss',float(loss.detach()),'l1',float(l1.detach()),
@@ -450,6 +470,9 @@ def main(args):
         raise ValueError('RGB appearance distillation requires training with source-view supervision')
     if not 0 <= args.ssim_weight <= 1:
         raise ValueError('SSIM weight must be between 0 and 1')
+    for weight in (args.mse_weight,args.gradient_weight):
+        if not np.isfinite(weight) or weight<0:
+            raise ValueError('Photometric weights must be finite and nonnegative')
     if args.steps < 0 or args.val_limit < 1:
         raise ValueError("Steps must be nonnegative and validation limit must be positive")
     if not np.isfinite(args.lr) or args.lr <= 0 or not np.isfinite(args.lpips_weight) or args.lpips_weight < 0:
@@ -542,6 +565,9 @@ def main(args):
         config.pop('init_head')
     if not args.lpips_weight:
         config.pop('lpips_weight')
+    for key in ('mse_weight','gradient_weight'):
+        if not config[key]:
+            config.pop(key)
     if not args.source_view_weight:
         config.pop('source_view_weight')
     if not args.rgb_teacher_weight:
@@ -676,6 +702,8 @@ if __name__=='__main__':
                         help='Effective symmetric threshold in log APS intensity units')
     parser.add_argument('--steps',type=int,default=500)
     parser.add_argument('--ssim-weight',type=float,default=.2)
+    parser.add_argument('--mse-weight',type=float,default=0.)
+    parser.add_argument('--gradient-weight',type=float,default=0.)
     parser.add_argument('--save-every',type=int,default=0,
                         help='Also keep step_XXXXXX.pt every N optimizer steps')
     parser.add_argument('--seed',type=int,default=10)
