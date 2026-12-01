@@ -54,6 +54,7 @@
 - TUM-VIE 五条 EPF 轨迹各 40 帧，报告 ATE 由相机中心独立复算。历史 IncEventGS 的两条 TUM-VIE 轨迹可配对到各自 39 帧。历史 Replica 的 office0、room2 保留原始 NVS 文件和可重算轨迹引用。已停止正在启动的重复 TUM-VIE 优化。 [EPF 轨迹](../results/tumvie/five_sequences/) · [历史复算](../results/inceventgs_local/archived_comparison.json)
 - 本地 IncEventGS DSEC 和 EventScape 试跑使用上游 `28d070f5`。Marigold 社区脚本放入本地模型目录以跳过 Diffusers 版本查询，脚本 SHA-256 为 `7a84e24e7c1e0e67ac8a768ffc00b4708e1505e21dc82c8f25f94f0597382090`。EventScape 的首批事件数低于 Replica room0 配置的采样上限，改用上游合成数据默认的 2,000–60,000 个事件采样范围。 [入口](../scripts/run_inceventgs_local.sh)
 - 作者确认后登记 Draftpaper 的 61 项 DSEC 教师/学生及 TUM-VIE desk2 指标，回执 `binding-receipt-5098a6a6e4614b35bf63ccc32f4141aa`。复核 433 条记录、5 条回执、未完成绑定 0、过期回执 0，工件漂移检查 clean。 [登记预览与回执](../results/monocular_geometry/draftpaper_december_receipt.json)
+- 作者再次确认后登记 107 项固定高斯头和 TUM-VIE 39 帧同轨迹结果，回执 `binding-receipt-62beb06b02554d4ca7bda79b3cd93dfe`。累计 540 条记录、6 条回执，未完成绑定、过期回执和工件漂移均为 0。 [核验与回执](../results/nvs_geometry_controls/draftpaper_receipt.json) · [Draftpaper 使用](nextplan/Draftpaper使用.md)
 
 ## DSEC 两视图 50 帧跨度
 

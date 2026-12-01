@@ -1,0 +1,30 @@
+# 在 EPF3DGSS 中使用 Draftpaper-loop
+
+本项目已接入 Draftpaper-loop 的本地 CLI。日常在 Codex 中用自然语言提出任务，由 Codex 调用 CLI 查看论文状态、追溯实验结果、核查参考文献和检查论断。论文工程位于 `draftpaper/event-only-pose-free-feed-forward-3d-ga_c40f620d`。
+
+## 在 Codex 里直接用
+
+把下面一段发给当前仓库的 Codex 任务，即可检查一项具体论文论断。
+
+> 使用现有 EPF3DGSS 的 Draftpaper-loop 项目。核查「长基线源平移误差限制 DSEC 外推画质」这条 Results 论断。先找已登记的证据，再沿 JSON 定位复核基线、平移干预和外推目标数。输出可发表的一句话、支持它的表格和适用范围。只检查和起草，保持论文文件原状。
+
+| 场景 | 给 Codex 的指令示例 | 应看到什么 |
+|---|---|---|
+| 审查实验结论 | 用 Draftpaper 检查 H1 是否有同划分、同预算的无教师对照 | 指标来源、支持范围、缺的对照 |
+| 查指标 | 在 Draftpaper 中列出 DSEC 207 窗冻结 RGB 教师的深度和位姿分数，链接原值 | 指标、单位、评测协议、源工件 |
+| 核查参考文献 | 用 Draftpaper 检查 Déjà-Events、REALM 和 IncEventGS 的书目信息，并核对正文引用 | 引用版本、重复项、需要修订的位置 |
+| 准备论文段落 | 基于已验证的同帧 TUM-VIE 轨迹写一段 Results，并列出每个数的来源 | 一段可编辑草稿及证据映射 |
+| 登记新实验 | 复算新结果，生成 Draftpaper 证据预览，让我确认这批范围后登记 | 人工审核预览、登记回执及漂移检查 |
+
+## 在终端查看项目
+
+```bash
+cd /home/userwj/EPF3DGSS/refs/Draftpaper_loop_repo
+project=/home/userwj/EPF3DGSS/draftpaper/event-only-pose-free-feed-forward-3d-ga_c40f620d
+.venv/bin/python -m draftpaper_cli.cli status --project "$project"
+.venv/bin/python -m draftpaper_cli.cli inspect-evidence-bindings --project "$project"
+```
+
+`status` 返回当前论文阶段、计划状态和发布条件。`inspect-evidence-bindings` 返回登记数、回执、缺失项及证据注册表路径。注册表中的每条记录含有数值、单位、方法、数据划分、聚合方式、源文件哈希和原值位置。报告里的表格以及逐窗数据可以沿链接直接核对。 [12.03 研究报告](1203.md)
+
+截至 2026-12-01，已核验 **540 条结果记录、6 份登记回执**，未完成绑定和工件漂移均为 0。现阶段可用于编写和核对结果，论文仍处于研究计划阶段。 [Draftpaper-loop 中文手册](https://github.com/xiejhhhhhh/Draftpaper_loop/blob/main/README.zh-CN.md)
