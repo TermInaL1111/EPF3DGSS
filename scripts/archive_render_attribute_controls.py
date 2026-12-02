@@ -27,6 +27,8 @@ def archive(run, baseline, destination):
             event_inputs = json.loads(str(contents['metadata']))
         event_inputs['intensity_sha256'] = sha256(intensity.read_bytes()).hexdigest()
         arms_to_measure += ('event_color','event_color_blend')
+        if config.get('event_detail_control'):
+            arms_to_measure += ('event_color_matched','event_high_frequency')
     for dataset in ('dsec', 'eventscape'):
         name = f'val_test_{dataset}.json'
         rows = indexed(read_json(run / name), 'sequence', 'frame')

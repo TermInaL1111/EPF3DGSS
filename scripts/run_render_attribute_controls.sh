@@ -31,6 +31,11 @@ case "${1:-attributes}" in
         )
         source_color=(--event-source-intensity "$intensity")
         ;;
+    e2vid-detail)
+        out="$run/render_e2vid_detail"
+        intensity="$run/e2vid_color_source/intensity.npz"
+        source_color=(--event-source-intensity "$intensity" --event-detail-control)
+        ;;
     *) exit 2 ;;
 esac
 python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fields" \

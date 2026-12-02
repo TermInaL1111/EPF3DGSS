@@ -53,10 +53,10 @@ def render_attribute_controls(cloud, query, intrinsics, target):
     }
 
 
-def source_color_control(cloud, source_poses, intrinsics, source_gray):
+def sample_source_color(centers, source_poses, intrinsics, source_gray):
     """Sample source gray only where the predicted centers pass a source-view depth test."""
     height, width = source_gray.shape[-2:]
-    centers = cloud['centers'][0].float()
+    centers = centers.float()
     poses = source_poses.float()
     camera = (centers[None] - poses[:, None, :3, 3]) @ poses[:, :3, :3]
     pix = camera @ intrinsics.float().T
@@ -75,8 +75,23 @@ def source_color_control(cloud, source_poses, intrinsics, source_gray):
                             padding_mode='border')[:, 0, 0]
     count = visible.sum(0)
     color = (samples * visible).sum(0) / count.clamp_min(1)
+    return color, count > 0
+
+
+def source_color_control(cloud, source_poses, intrinsics, source_gray):
+    color, visible = sample_source_color(cloud['centers'][0],source_poses,intrinsics,source_gray)
     fallback = cloud['gray'][0,:,0]
-    return {**cloud, 'gray': torch.where(count > 0,color,fallback)[None,:,None]}
+    return {**cloud, 'gray': torch.where(visible,color,fallback)[None,:,None]}
+
+
+def restore_source_contrast(color, appearance, visible):
+    """Match EPF tone statistics over the sampled centers without observing targets."""
+    reference, proposed = appearance[visible], color[visible]
+    if len(proposed) < 2:
+        return appearance
+    normalized = (proposed-proposed.mean()) / proposed.std(unbiased=False).clamp_min(1e-4)
+    matched = reference.mean() + normalized * reference.std(unbiased=False)
+    return appearance.masked_scatter(visible,matched.clamp(0,1))
 
 
 def geometry_audit(cloud, depth, intrinsics, poses, query, query_k):
@@ -330,6 +345,16 @@ def run(args, data, checkpoint, test):
                 render_controls['event_color'] = render(painted,query,render_k)
                 blended = {**cloud, 'gray': cloud['gray'].lerp(painted['gray'],.5)}
                 render_controls['event_color_blend'] = render(blended,query,render_k)
+                if args.event_detail_control:
+                    centers = cloud['centers'][0]
+                    appearance = cloud['gray'][0,:,0].float()
+                    colors, visible = sample_source_color(centers,source_pose,source_k,source_gray)
+                    matched = restore_source_contrast(colors,appearance,visible)
+                    smooth = F.avg_pool2d(source_gray[:,None],31,stride=1,padding=15,count_include_pad=False)[:,0]
+                    detail, visible = sample_source_color(centers,source_pose,source_k,source_gray-smooth)
+                    sharpened = (appearance+.5*detail*visible).clamp(0,1)
+                    for label, color in (('event_color_matched',matched),('event_high_frequency',sharpened)):
+                        render_controls[label] = render({**cloud,'gray':color[None,:,None]},query,render_k)
         count = cloud.get('gaussian_count')
         if (args.eventscape_cameras or args.dsec_temporal_cameras) and count is None:
             count = (cloud['centers'].shape[1],)
@@ -583,6 +608,8 @@ def main(args):
         raise ValueError('Source-color control requires the rendering diagnostic with temporal cameras')
     if args.event_source_intensity and not args.render_attribute_controls:
         raise ValueError('Event intensity evaluation requires the rendering diagnostic')
+    if args.event_detail_control and not args.event_source_intensity:
+        raise ValueError('Event detail controls require precomputed source intensity')
     if args.test_limit is not None and args.test_limit<1:
         raise ValueError('Test limit must be positive')
     if args.source_camera_control and (args.steps or not args.init_head):
@@ -687,7 +714,8 @@ def main(args):
     for key in ('metric_boundary_comparison','test_limit','event_source_intensity'):
         if config[key] is None:
             config.pop(key)
-    for key in ('appearance_control','validation_only','render_attribute_controls','render_source_color'):
+    for key in ('appearance_control','validation_only','render_attribute_controls','render_source_color',
+                'event_detail_control'):
         if not config[key]:
             config.pop(key)
     if args.lr == 3e-4:
@@ -774,6 +802,8 @@ if __name__=='__main__':
                         help='Also diagnose copying gray from calibrated source images')
     parser.add_argument('--event-source-intensity',type=Path,
                         help='Evaluate intensity inferred from source events using the frozen camera predictions')
+    parser.add_argument('--event-detail-control',action='store_true',
+                        help='Test source contrast matching and residual event appearance without target colors')
     parser.add_argument('--preserve-boundary-scale', action='store_true')
     parser.add_argument('--event-leaves', action='store_true', help='Use event priority for octree selection')
     parser.add_argument('--lpips',action='store_true',help='Report VGG and AlexNet LPIPS during validation')
