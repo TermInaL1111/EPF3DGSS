@@ -57,10 +57,10 @@ def load_voxels(events, times, fit, size):
     return voxels
 
 
-def fit_trace(model, voxels, frames, steps):
+@torch.inference_mode()
+def predict_trace_clips(model, voxels, frames, steps):
     from dvlt.common.rays import rays_to_pose
 
-    trajectory = None
     width = min(18, len(frames))
     starts = sorted({*range(0,len(frames)-width+1,9), len(frames)-width})
     for start in starts:
@@ -71,7 +71,13 @@ def fit_trace(model, voxels, frames, steps):
             raw = model.backbone._decode(tokens,168,224,1,width,pos)
         rays = raw['rays'].float()
         pose,_ = rays_to_pose(rays,torch.ones_like(rays[...,0]),168,224,14)
-        trajectory,_ = append_clip(trajectory,pose[0].cpu().double().numpy(),start)
+        yield start, pose[0].cpu().double().numpy()
+
+
+def fit_trace(model, voxels, frames, steps):
+    trajectory = None
+    for start, pose in predict_trace_clips(model,voxels,frames,steps):
+        trajectory,_ = append_clip(trajectory,pose,start)
     return trajectory
 
 

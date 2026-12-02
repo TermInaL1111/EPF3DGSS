@@ -224,3 +224,6 @@
 
 - GPU 1 启动五场景源位姿与源灰度交叉干预，GPU 0 继续完成 IncEventGS office3。使用原 EPF 权重、每场景相同 49 个查询以及相同目标参考位姿。基线、参考源位姿、源灰度、两者同时对照，各列直接灰度与亮度校正。
 - 自动归档逐帧重放原渲染，核对源事件、时间戳、参考轨迹、配置和权重哈希。 [归档与验证入口](../scripts/archive_replica_source_controls.py)
+
+- Replica 五场景干预已复算，245 个查询原分数与存档的最大差小于 0.0001。真实源灰度让各场景校正 PSNR 提高 3.29–4.60 dB，仅换参考源位姿的绝对变化低于 0.026 dB。 [表 31b](nextplan/1203.md) · [五场景同窗归档](../results/replica_source_controls/)
+- 同批 18 帧预测的联合对齐和顺序拼接已完成。五场景逐轨迹复算一致。联合对齐的均值 ATE 高于现有顺序拼接，保留原方法。 [表 31c](nextplan/1203.md) · [轨迹原始数据](../results/replica_pose_stitching/comparison.json)
