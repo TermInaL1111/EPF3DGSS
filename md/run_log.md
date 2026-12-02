@@ -267,3 +267,6 @@
 
 - office3 已完成 9,145.94 秒逐场景优化及 49 个查询。三场景归档再次核对轨迹、目标像素、渲染哈希及逐帧汇总。office3 直接与亮度校正 PSNR 为 14.122 和 20.203 dB，同帧 ATE 为 0.246 cm。 [表 31a](nextplan/1203.md) · [逐帧与同目标](../results/inceventgs_local/replica_official/)
 - GPU 0 和 GPU 1 分别从同一冻结解码器/20k 学生版本启动深度形状与深度形状加教师射线两组。两组同时间 RGB 教师均冻结，学生仅输入事件。两组通过四步冒烟并进入各 2,000 步正式训练，每 500 步保存检查点。 [启动脚本](../scripts/run_warm_geometry_refinement.sh)
+- office3 从归档图像和轨迹独立重算，评分 JSON 与原版逐字节一致。已复核三场景各 49 个查询及 49 个轨迹时刻。
+- 追加固定 50 帧跨度的 DSEC 评测，两组适配器均使用原冻结高斯头。在同一相机清单上报告 84 个目标及其插值、外推、严格留出分组和全零对照。该队列等待几何训练权重就绪。 [长基线评测](../scripts/evaluate_warm_geometry_wide.sh)
+- MVSEC 颜色适配及 Replica 三场景重算后已生成 78 条 Draftpaper 证据预览，供后续人工审核。现有 731 条登记与 8 份回执均核验完整。 [预览生成入口](../scripts/prepare_mvsec_replica_evidence.py)
