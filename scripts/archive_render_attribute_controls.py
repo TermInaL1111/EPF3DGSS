@@ -18,6 +18,15 @@ def archive(run, baseline, destination):
     report = {}
     config = read_json(run / 'config.json')
     arms_to_measure = (*ARMS,'source_color') if config.get('render_source_color') else ARMS
+    event_inputs = {}
+    if config.get('event_source_intensity'):
+        import numpy as np
+
+        intensity = Path(config['event_source_intensity'])
+        with np.load(intensity, allow_pickle=False) as contents:
+            event_inputs = json.loads(str(contents['metadata']))
+        event_inputs['intensity_sha256'] = sha256(intensity.read_bytes()).hexdigest()
+        arms_to_measure += ('event_color','event_color_blend')
     for dataset in ('dsec', 'eventscape'):
         name = f'val_test_{dataset}.json'
         rows = indexed(read_json(run / name), 'sequence', 'frame')
@@ -51,6 +60,8 @@ def archive(run, baseline, destination):
             copy2(run / source, stage / source)
         data = dict(sha256=hashes, results=report,
                     protocol='target-color oracle uses test labels; scale-only changes no color or opacity')
+        if event_inputs:
+            data['event_source_intensity'] = event_inputs
         (stage / 'comparison.json').write_text(json.dumps(data, indent=2, allow_nan=False) + '\n')
         if destination.exists():
             raise FileExistsError(destination)

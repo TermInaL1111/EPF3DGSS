@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 source scripts/server_env.sh
 
 deps=/data/userwj/projects/epf-deps
+repo="$PWD"
 run=/data/userwj/epf-runs
 backup="$run/weight_backups/2026-12-02_photometric_sweep"
 export CUDA_VISIBLE_DEVICES=1
@@ -18,6 +19,17 @@ case "${1:-attributes}" in
     source-color)
         out="$run/render_source_color"
         source_color=(--render-source-color)
+        ;;
+    e2vid)
+        out="$run/render_e2vid_color"
+        intensity="$run/e2vid_color_source/intensity.npz"
+        (
+            cd "$deps/rpg_e2vid"
+            python -u -m scripts.precompute_e2vid "$EPF_ASSETS/e2vid/E2VID_lightweight.pth.tar" \
+                "$repo/results/render_source_color/comparison.json" "$EPF_DSEC" "$run/dsec_temporal_cameras" \
+                /data/userwj/datasets/EventScape "$run/eventscape_rgbd_cameras" "$intensity"
+        )
+        source_color=(--event-source-intensity "$intensity")
         ;;
     *) exit 2 ;;
 esac

@@ -180,6 +180,14 @@ def run(args, data, checkpoint, test):
     params = {n:p for n,p in model.named_parameters() if p.requires_grad}
     perceptual = PerceptualMetrics("cuda") if args.lpips or args.lpips_weight else None
     appearance_teacher = load_rgb(args.assets) if args.rgb_teacher_weight else None
+    event_intensity = {}
+    if args.event_source_intensity:
+        with np.load(args.event_source_intensity, allow_pickle=False) as prepared:
+            identities = json.loads(str(prepared['metadata']))['windows']
+            images = prepared['intensity']
+        event_intensity = {tuple(key): image for key,image in zip(identities,images,strict=True)}
+        if len(event_intensity) != len(identities) or images.shape[1:] != (2,480,640):
+            raise ValueError('Expected one pair of E2VID source images per registered window')
     optimizer = torch.optim.AdamW(params.values(), lr=args.lr)
     encoder = EventField(args.f3_repository,args.assets/'f3.pth',4) if use_field else None
     detail_encoder = EventField(args.f3_repository,args.assets/'f3.pth',8) if use_field else None
@@ -310,6 +318,18 @@ def run(args, data, checkpoint, test):
                                                    for x in data[item[0]].source_supervision(item[1]))
                 painted = source_color_control(cloud,source_pose,source_k,source_gray/255)
                 render_controls['source_color'] = render(painted,query,render_k)
+            if event_intensity:
+                source_gray = torch.as_tensor(event_intensity[item],device=image.device,dtype=torch.float32)
+                source_pose = torch.eye(4,device=image.device).repeat(2,1,1)
+                source_pose[1,:3,:3] = cloud['rotation'][0]
+                source_pose[1,:3,3] = cloud['translation'][0]
+                source_k = resize_intrinsics(ki[0,0].cpu().numpy(),(224,168),(640,480))
+                source_k[:2,2] += .5
+                source_k = torch.as_tensor(source_k,device=image.device,dtype=torch.float32)
+                painted = source_color_control(cloud,source_pose,source_k,source_gray)
+                render_controls['event_color'] = render(painted,query,render_k)
+                blended = {**cloud, 'gray': cloud['gray'].lerp(painted['gray'],.5)}
+                render_controls['event_color_blend'] = render(blended,query,render_k)
         count = cloud.get('gaussian_count')
         if (args.eventscape_cameras or args.dsec_temporal_cameras) and count is None:
             count = (cloud['centers'].shape[1],)
@@ -561,6 +581,8 @@ def main(args):
     if args.render_source_color and (not args.render_attribute_controls
                                      or not (args.dsec_temporal_cameras or args.eventscape_cameras)):
         raise ValueError('Source-color control requires the rendering diagnostic with temporal cameras')
+    if args.event_source_intensity and not args.render_attribute_controls:
+        raise ValueError('Event intensity evaluation requires the rendering diagnostic')
     if args.test_limit is not None and args.test_limit<1:
         raise ValueError('Test limit must be positive')
     if args.source_camera_control and (args.steps or not args.init_head):
@@ -662,7 +684,7 @@ def main(args):
         config.pop('source_depth_control')
     if not args.known_source_intrinsics:
         config.pop('known_source_intrinsics')
-    for key in ('metric_boundary_comparison','test_limit'):
+    for key in ('metric_boundary_comparison','test_limit','event_source_intensity'):
         if config[key] is None:
             config.pop(key)
     for key in ('appearance_control','validation_only','render_attribute_controls','render_source_color'):
@@ -750,6 +772,8 @@ if __name__=='__main__':
                         help='Diagnose target-color oracle and half-scale footprint on evenly sampled test windows')
     parser.add_argument('--render-source-color',action='store_true',
                         help='Also diagnose copying gray from calibrated source images')
+    parser.add_argument('--event-source-intensity',type=Path,
+                        help='Evaluate intensity inferred from source events using the frozen camera predictions')
     parser.add_argument('--preserve-boundary-scale', action='store_true')
     parser.add_argument('--event-leaves', action='store_true', help='Use event priority for octree selection')
     parser.add_argument('--lpips',action='store_true',help='Report VGG and AlexNet LPIPS during validation')
