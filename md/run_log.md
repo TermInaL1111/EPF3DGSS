@@ -184,3 +184,4 @@
 - 保留 office0 和 room2 的历史复现。补跑 office2、office3、room0，各使用官方配置和作者 Marigold；CPU 先核对拟合及查询时刻与 EPF 一致。预测轨迹与 EPF 各自完成评分，NVS 的两种相机条件分列。
 - GPU 0 队列跑 office2、office3，GPU 1 队列跑 room0，接在同卡尺度梯度实验退出之后。工作目录为 `/data/userwj/epf-runs/inceventgs/replica_official/`。
 - 计时覆盖加载、逐场景优化及上游渲染。CPU 自动复算同目标灰度的 PSNR、SSIM、LPIPS-VGG、LPIPS-Alex 与 Sim(3) ATE，保存逐帧渲染哈希。 [运行入口](../scripts/run_inceventgs_replica.sh) · [指标复算](../scripts/score_inceventgs_replica.py)
+- 三个官方加载器检查完成。各场景有 50 个拟合时刻和 49 个查询，清单固定上游版本、权重、配置及 EPF 评测哈希，已归档到 `results/inceventgs_local/replica_official/`。
