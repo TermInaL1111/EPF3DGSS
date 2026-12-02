@@ -1,0 +1,24 @@
+{
+  "academic_report_date": "2026-12-03",
+  "table_layout_reference": {
+    "paper": "IncEventGS, CVPR 2025, Table 1",
+    "source": "https://arxiv.org/src/2410.08107",
+    "source_sha256": "2c8d76d0a11b37925e3394f13eeb3a984283ba332d9b2b4fa37c3892f9206c79",
+    "tex_path": "sec/4_Experiments.tex"
+  },
+  "depth_figure_reference": {
+    "paper": "Déjà-Events, arXiv:2611.21302v1, Figure 4",
+    "source": "https://arxiv.org/src/2611.21302v1",
+    "source_sha256": "5a086a31aea18847fb591d73136ed5814e4fb61e8c7f6ee81642660b6c34412c",
+    "figure_path": "figures/dsec.pdf",
+    "figure_sha256": "b58f38bb2344d5612418421062576ee9932665f25c0944b75c243dc05c8b9230",
+    "dsec_events": "https://download.ifi.uzh.ch/rpg/DSEC/test/interlaken_00_b/interlaken_00_b_events_left.zip",
+    "dsec_events_sha256": "e2a49b127bf297977c23d44b3a4ebc13f1dfbd9643f55ac075c2854b17af137b",
+    "local_inference": "interlaken_depth/depth.json",
+    "note": "The original six panels and the EPF column show frame 685. The EPF context is independently assembled, using the 18 source indices recorded in the local inference metadata. Color limits are per-depth-map percentiles."
+  },
+  "render_selection": {
+    "standard_holdout": "Maximum EPF direct PSNR within each unchanged 21/463-window cohort, replayed using the 12k visibility head and predicted source poses.",
+    "inceventgs_paired_queries": "Maximum EPF log-affine PSNR among each domain's eight paired queries, plus the maximum among the four Thun strict hold-out queries. Brightness correction uses the archived per-scene parameters."
+  }
+}

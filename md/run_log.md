@@ -284,3 +284,4 @@
 ## 2026-12-03 权重插值验证与学术报告修订
 
 - 使用 GPU 0、1 在原 Event-DVLT 与联合续训之间插值适配器，固定 12k 高斯头和尺度。对 144 个短验证窗与 72 个长查询复算。DSEC 长窗随插值提升，对齐深度同时退步。无候选满足预设规则，保留原 12k 主模型。 [表 57](nextplan/1203.md) · [分数、权重哈希与同窗图](../results/warm_geometry_interpolation/)
+- 修改作者精简的 12.03 学术版 PPT。补充路线比较、假设、实验设计、合并的 NVS 三线表及建图计时。用原配置复跑两域最高 PSNR 留出查询，和归档的逐项分数差小于 0.00002。使用官方 DSEC 左事件单独推理 `interlaken_00_b` 第 685 帧，将 EPF 深度加入 Déjà-Events 图 4，并额外生成有真值的 Thun 深度对照。 [学术版 PPT](nextplan/1203_EPF3DGSS_academic.pptx) · [图与记录](../results/academic_1203/) · [彩色深度入口](../scripts/render_academic_depth.py)

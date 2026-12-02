@@ -50,13 +50,14 @@ def indexed_lower_bound(timestamps, milliseconds, value):
 
 
 class DSECSequence:
-    def __init__(self, root, sequence, window_us=20000, *, monocular=False):
+    def __init__(self, root, sequence, window_us=20000, *, monocular=False, require_disparity=True):
         self.root = Path(root) / sequence
         self.sequence = sequence
         self.window_us = window_us
         self.calib = yaml.safe_load((self.root/'calibration/cam_to_cam.yaml').read_text())
         self.times = np.loadtxt(self.root/'images/timestamps.txt', dtype=np.int64)
-        disparity_times = set(np.loadtxt(self.root/'disparity/timestamps.txt',dtype=np.int64,ndmin=1))
+        disparity_times = (set(np.loadtxt(self.root/'disparity/timestamps.txt',dtype=np.int64,ndmin=1))
+                           if require_disparity else None)
         sides = ('left',) if monocular else ('left','right')
         self.files = [h5py.File(self.root/f'events/{side}/events.h5', 'r') for side in sides]
         self.offsets = [int(f['t_offset'][()]) for f in self.files]
@@ -68,6 +69,8 @@ class DSECSequence:
             with h5py.File(self.root/f'events/{side}/rectify_map.h5', 'r') as f:
                 self.maps.append(f['rectify_map'][:])
         self.indices = []
+        if disparity_times is None:
+            return
         for p in sorted((self.root/'disparity/image').glob('*.png')):
             index = int(p.stem)
             if index >= len(self.times):
