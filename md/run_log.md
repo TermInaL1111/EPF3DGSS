@@ -246,3 +246,8 @@
 - 从归档的五场景 49 时刻轨迹复算原 ATE，固定预测旋转，分别干预反向、方向、步长及后二者。场景均值由 8.499 cm 分别降为 8.027、4.775、6.970、0.905 cm。参考平移只用于定位误差。 [表 31e](nextplan/1203.md) · [逐时刻复算](../results/replica_pose_stitching/translation_controls.json)
 - GPU 1 完成固定 24 窗的 0、3、7 个先前事件包对照，确认原头和权重备份一致。首次评分因重建缓存生成在评分输出目录，评分入口提前退出。缓存已移到独立目录并复用，三组评分完成。新旧短包的归一化灰度数组最大差 0.00049，逐窗评分在复算容差内。 [表 45](nextplan/1203.md) · [逐窗复算](../results/render_e2vid_history/)
 - GPU 1 复跑 Replica 五场景的正序与倒序推理。正序 49 时刻 ATE 对上存档，两臂从已保存的 C2W 独立复算。方向融合降低反向计数，平均 ATE 从 8.499 升至 9.609 cm，保持正序基线。 [表 31f](nextplan/1203.md) · [复算轨迹](../results/replica_pose_stitching/view_order.json)
+
+## 2026-12-02 运动覆盖检查与双向配对监督
+
+- 核对 DSEC LiDAR、EventScape RGB-D 和 Replica 参考位姿。EventScape 四帧训练间隔里原生侧移和后退合计 4/2,096，Replica 为 219/240。GPU 1 提取 579 对正序与倒序的冻结特征，训练只用其中 272 个 DSEC/EventScape 帧对。
+- CPU 以相同随机序列分别训练仅正序、双向配对、双向加循环三组，各 2,000 步，回放逐帧并校验三套权重备份。循环监督在 64 个 EventScape 验证对的倒序方向误差为 2.53°。三种训练方案在 Replica 的 ATE 都高于原 18 帧拼接，保留原方法。 [表 46](nextplan/1203.md) · [冻结特征与汇总](../results/bidirectional_motion/)
