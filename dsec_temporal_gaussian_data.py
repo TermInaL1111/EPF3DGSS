@@ -49,8 +49,8 @@ class DSECTemporalGaussianSequence(DSECSequence):
                 if not self.indices:
                     raise ValueError(f'No window supports target offset {self.target_offset} in {name}')
 
-    def packet(self, view, index):
-        return super().packet(0,index+self.source_offsets[view])
+    def packet(self, view, index, *, end_offset_us=0):
+        return super().packet(0,index+self.source_offsets[view],end_offset_us=end_offset_us)
 
     def gray(self, index):
         path = self.root/f'images/left/rectified/{index:06}.png'

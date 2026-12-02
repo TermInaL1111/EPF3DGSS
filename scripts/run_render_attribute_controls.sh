@@ -36,6 +36,21 @@ case "${1:-attributes}" in
         intensity="$run/e2vid_color_source/intensity.npz"
         source_color=(--event-source-intensity "$intensity" --event-detail-control)
         ;;
+    e2vid-history)
+        history="${2:?specify the number of preceding packets}"
+        out="$run/render_e2vid_history_$history"
+        intensity="$run/e2vid_history_source/$history/intensity.npz"
+        if [[ ! -f "$intensity" ]]; then
+            (
+                cd "$deps/rpg_e2vid"
+                python -u -m scripts.precompute_e2vid "$EPF_ASSETS/e2vid/E2VID_lightweight.pth.tar" \
+                    "$repo/results/render_source_color/comparison.json" "$EPF_DSEC" "$run/dsec_temporal_cameras" \
+                    /data/userwj/datasets/EventScape "$run/eventscape_rgbd_cameras" "$intensity" \
+                    --history-packets "$history"
+            )
+        fi
+        source_color=(--event-source-intensity "$intensity" --event-detail-control)
+        ;;
     *) exit 2 ;;
 esac
 python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fields" \

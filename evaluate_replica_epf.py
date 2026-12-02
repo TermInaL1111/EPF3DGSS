@@ -58,20 +58,24 @@ def load_voxels(events, times, fit, size):
 
 
 @torch.inference_mode()
-def predict_trace_clips(model, voxels, frames, steps):
+def predict_trace_clips(model, voxels, frames, steps, *, reverse_order=False):
     from dvlt.common.rays import rays_to_pose
 
     width = min(18, len(frames))
     starts = sorted({*range(0,len(frames)-width+1,9), len(frames)-width})
     for start in starts:
-        voxel = torch.stack([voxels[i] for i in frames[start:start+width]])[None].cuda()
+        order = frames[start:start+width]
+        if reverse_order:
+            order = order[::-1]
+        voxel = torch.stack([voxels[i] for i in order])[None].cuda()
         field = voxel.new_zeros((1,width,32,96,128))
         with torch.autocast('cuda',dtype=torch.bfloat16):
             tokens,pos,_ = model.geometry(voxel,field,steps=steps)
             raw = model.backbone._decode(tokens,168,224,1,width,pos)
         rays = raw['rays'].float()
         pose,_ = rays_to_pose(rays,torch.ones_like(rays[...,0]),168,224,14)
-        yield start, pose[0].cpu().double().numpy()
+        ordered = pose[0].cpu().double().numpy()
+        yield start, ordered[::-1].copy() if reverse_order else ordered
 
 
 def fit_trace(model, voxels, frames, steps):

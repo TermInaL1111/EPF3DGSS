@@ -82,9 +82,9 @@ class DSECSequence:
         for f in self.files:
             f.close()
 
-    def packet(self, view, index):
+    def packet(self, view, index, *, end_offset_us=0):
         f = self.files[view]
-        end = int(self.times[index])-self.offsets[view]
+        end = int(self.times[index])-self.offsets[view]-end_offset_us
         timestamps, milliseconds = f['events/t'], self.millisecond_indices[view]
         lo = indexed_lower_bound(timestamps,milliseconds,end-self.window_us)
         hi = indexed_lower_bound(timestamps,milliseconds,end)
