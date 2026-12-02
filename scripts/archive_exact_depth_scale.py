@@ -1,0 +1,99 @@
+"""Replay and archive the two paired scale-gradient depth ablations."""
+
+import argparse
+import json
+from pathlib import Path
+from shutil import copy2, copytree
+from tempfile import TemporaryDirectory
+
+from summarize_metric_boundary_ablation import DEPTH_METRICS, NVS_METRICS, digest, load, summarize
+
+PAIRS = {
+    'weak': ('eventscape_metric_boundary_weak', 0.05),
+    'strong': ('eventscape_metric_boundary', 0.20),
+}
+DOMAINS = ('dsec', 'eventscape', 'mvsec')
+
+
+def depth_keys(run, domain):
+    data = load(run / f'{domain}_depth.json')
+    rows = [(row['sequence'], row['index'], row['dvlt']['valid_pixels']) for row in data['rows']]
+    return data['cap_m'], rows
+
+
+def differences(reference, candidate, metrics):
+    return {name: candidate[name] - reference[name]
+            for name in metrics if reference[name] is not None and candidate[name] is not None}
+
+
+def compare(runs, original, backups):
+    pairs = {}
+    for name, (previous, weight) in PAIRS.items():
+        control = runs / previous
+        experiment = runs / f'eventscape_metric_boundary_exact_{name}'
+        configs = [load(folder / 'training/config.json') for folder in (control, experiment)]
+        configs[0].setdefault('tile_weight', 0)
+        if (configs[1].pop('exact_scale_gradient', False) is not True or configs[0] != configs[1]
+                or configs[0]['metric_weight'] != weight or configs[0]['tile_weight'] != 0):
+            raise ValueError(f'{name}: experiment differs beyond differentiation of the center')
+        reports = []
+        for folder in (control, experiment):
+            sizes = summarize(folder, original, folder / 'training/latest.pt')
+            if sizes != load(folder / 'comparison.json'):
+                raise ValueError(f'{folder.name}: stored comparison differs from replay')
+            reports.append(sizes)
+        accepted = {}
+        for filename in ('config.json', 'step_001000.pt', 'step_002000.pt'):
+            accepted[filename] = digest(backups / name / filename)
+            if accepted[filename] != digest(experiment / 'training' / filename):
+                raise ValueError(f'{name}: weight or configuration backup differs from training: {filename}')
+        if accepted['step_002000.pt'] != reports[1]['boundary_sha256']:
+            raise ValueError(f'{name}: evaluation did not use final checkpoint')
+
+        domains = {}
+        for domain in DOMAINS:
+            if depth_keys(control, domain) != depth_keys(experiment, domain):
+                raise ValueError(f'{name} {domain}: ground truth or depth cohort differs')
+            baseline, updated = (report['results'][domain] for report in reports)
+            old_depth, new_depth = (r['depth']['statistics']['temporal_metric'] for r in (baseline, updated))
+            old_nvs, new_nvs = (r['nvs']['statistics'] for r in (baseline, updated))
+            domains[domain] = dict(
+                depth_delta=differences(old_depth, new_depth, DEPTH_METRICS),
+                render_delta={arm: differences(old_nvs[arm], new_nvs[arm], NVS_METRICS)
+                              for arm in ('boundary_temporal_metric', 'boundary_temporal_metric_meters')},
+            )
+        pairs[name] = dict(weight=weight, reference=reports[0], experiment=reports[1],
+                           paired_deltas=domains, backup_sha256=accepted)
+    return pairs
+
+
+def archive(runs, original, backups, destination):
+    result = compare(runs, original, backups)
+    if destination.exists():
+        raise FileExistsError(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination.parent) as scratch:
+        stage = Path(scratch) / destination.name
+        stage.mkdir()
+        for name in PAIRS:
+            folder = stage / name
+            run = runs / f'eventscape_metric_boundary_exact_{name}'
+            folder.mkdir()
+            for item in ('comparison.json', 'mvsec_nvs.json', 'mvsec_previews.json',
+                         *(f'{domain}_depth.json' for domain in DOMAINS)):
+                copy2(run / item, folder / item)
+            for item in ('render_dsec_eventscape', 'previews'):
+                copytree(run / item, folder / item)
+            (folder / 'training').mkdir()
+            for item in ('config.json', 'val.json'):
+                copy2(run / 'training' / item, folder / 'training' / item)
+        (stage / 'comparison.json').write_text(json.dumps(result, indent=2, allow_nan=False) + '\n')
+        stage.rename(destination)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    for field in ('runs', 'original', 'backups', 'destination'):
+        parser.add_argument(field, type=Path)
+    args = parser.parse_args()
+    archive(args.runs, args.original, args.backups, args.destination)
