@@ -1,0 +1,208 @@
+{
+  "arms": {
+    "octree": "octree",
+    "split": "vg2gt_octree"
+  },
+  "reference": "split",
+  "training_steps": 12000,
+  "unique_training_windows": 4034,
+  "ordered_training_windows_sha256": "09a9ca7047e70dacc3da396b4f8a9e7470dde54f6d0c5de7b84f581558fed111",
+  "results": {
+    "dsec": {
+      "windows": 21,
+      "means": {
+        "octree": {
+          "matched": {
+            "psnr": 17.793652897789364,
+            "ssim": 0.7215082957631066,
+            "lpips_vgg": 0.6344289353915623,
+            "lpips_alex": 0.6060660708518255
+          },
+          "zero": {
+            "psnr": 9.467330206008185,
+            "ssim": 0.5022482417878651,
+            "lpips_vgg": 0.721538055510748,
+            "lpips_alex": 0.791053022657122
+          }
+        },
+        "split": {
+          "matched": {
+            "psnr": 15.441701571146647,
+            "ssim": 0.7018567692665827,
+            "lpips_vgg": 0.6403870554197402,
+            "lpips_alex": 0.6243658888907659
+          },
+          "zero": {
+            "psnr": 10.484950837634859,
+            "ssim": 0.5262712495667594,
+            "lpips_vgg": 0.7301969641730899,
+            "lpips_alex": 0.8067863470032102
+          }
+        }
+      },
+      "input_effect": {
+        "octree": {
+          "zero": {
+            "psnr": {
+              "delta": 8.32632269178118,
+              "improvement_pct": 87.9479484775666
+            },
+            "ssim": {
+              "delta": 0.2192600539752415,
+              "improvement_pct": 43.65571359587766
+            },
+            "lpips_vgg": {
+              "delta": -0.0871091201191857,
+              "improvement_pct": 12.072699347441159
+            },
+            "lpips_alex": {
+              "delta": -0.18498695180529645,
+              "improvement_pct": 23.384899179568414
+            }
+          }
+        },
+        "split": {
+          "zero": {
+            "psnr": {
+              "delta": 4.956750733511788,
+              "improvement_pct": 47.27490677133118
+            },
+            "ssim": {
+              "delta": 0.17558551969982328,
+              "improvement_pct": 33.36407220504065
+            },
+            "lpips_vgg": {
+              "delta": -0.08980990875334971,
+              "improvement_pct": 12.299408674624491
+            },
+            "lpips_alex": {
+              "delta": -0.18242045811244423,
+              "improvement_pct": 22.61075175479121
+            }
+          }
+        }
+      },
+      "octree_vs_split": {
+        "psnr": {
+          "delta": 2.351951326642718,
+          "improvement_pct": 15.231166823204383
+        },
+        "ssim": {
+          "delta": 0.019651526496523908,
+          "improvement_pct": 2.799934026006347
+        },
+        "lpips_vgg": {
+          "delta": -0.00595812002817786,
+          "improvement_pct": 0.9303935764711272
+        },
+        "lpips_alex": {
+          "delta": -0.01829981803894043,
+          "improvement_pct": 2.9309445574375412
+        }
+      },
+      "views_with_half_gaussians": 21,
+      "gaussian_count_mean": {
+        "split": 437480.85714285716,
+        "octree": 218740.42857142858
+      }
+    },
+    "eventscape": {
+      "windows": 463,
+      "means": {
+        "octree": {
+          "matched": {
+            "psnr": 17.776931420773202,
+            "ssim": 0.5888540956551777,
+            "lpips_vgg": 0.6412097094640876,
+            "lpips_alex": 0.6673124247184326
+          },
+          "zero": {
+            "psnr": 13.403159209512994,
+            "ssim": 0.5060222307883895,
+            "lpips_vgg": 0.6664157453160049,
+            "lpips_alex": 0.7985782745589963
+          }
+        },
+        "split": {
+          "matched": {
+            "psnr": 17.657912855786844,
+            "ssim": 0.5869707221217598,
+            "lpips_vgg": 0.6544634775775555,
+            "lpips_alex": 0.6760004578604811
+          },
+          "zero": {
+            "psnr": 13.245295985986038,
+            "ssim": 0.5036244604165302,
+            "lpips_vgg": 0.6698182821273804,
+            "lpips_alex": 0.7600304551309952
+          }
+        }
+      },
+      "input_effect": {
+        "octree": {
+          "zero": {
+            "psnr": {
+              "delta": 4.373772211260208,
+              "improvement_pct": 32.632397652606336
+            },
+            "ssim": {
+              "delta": 0.08283186486678817,
+              "improvement_pct": 16.369214597100804
+            },
+            "lpips_vgg": {
+              "delta": -0.025206035851917274,
+              "improvement_pct": 3.782328978431464
+            },
+            "lpips_alex": {
+              "delta": -0.13126584984056378,
+              "improvement_pct": 16.437443143948975
+            }
+          }
+        },
+        "split": {
+          "zero": {
+            "psnr": {
+              "delta": 4.4126168698008055,
+              "improvement_pct": 33.31459617413986
+            },
+            "ssim": {
+              "delta": 0.08334626170522963,
+              "improvement_pct": 16.549287863480032
+            },
+            "lpips_vgg": {
+              "delta": -0.015354804549824852,
+              "improvement_pct": 2.2923836150093027
+            },
+            "lpips_alex": {
+              "delta": -0.08402999727051408,
+              "improvement_pct": 11.056135540783176
+            }
+          }
+        }
+      },
+      "octree_vs_split": {
+        "psnr": {
+          "delta": 0.11901856498635865,
+          "improvement_pct": 0.6740239685085655
+        },
+        "ssim": {
+          "delta": 0.0018833735334178314,
+          "improvement_pct": 0.3208632837102817
+        },
+        "lpips_vgg": {
+          "delta": -0.0132537681134679,
+          "improvement_pct": 2.025134872693839
+        },
+        "lpips_alex": {
+          "delta": -0.008688033142048579,
+          "improvement_pct": 1.285211132777323
+        }
+      },
+      "views_with_half_gaussians": 463,
+      "gaussian_count_mean": {
+        "split": 655147.5377969763,
+        "octree": 327573.76889848814
+      }
+    }
+  }
+}

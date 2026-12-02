@@ -185,3 +185,8 @@
 - GPU 0 队列跑 office2、office3，GPU 1 队列跑 room0，接在同卡尺度梯度实验退出之后。工作目录为 `/data/userwj/epf-runs/inceventgs/replica_official/`。
 - 计时覆盖加载、逐场景优化及上游渲染。CPU 自动复算同目标灰度的 PSNR、SSIM、LPIPS-VGG、LPIPS-Alex 与 Sim(3) ATE，保存逐帧渲染哈希。 [运行入口](../scripts/run_inceventgs_replica.sh) · [指标复算](../scripts/score_inceventgs_replica.py)
 - 三个官方加载器检查完成。各场景有 50 个拟合时刻和 49 个查询，清单固定上游版本、权重、配置及 EPF 评测哈希，已归档到 `results/inceventgs_local/replica_official/`。
+
+## 2026-12-02 归档同预算八叉树叶内分裂对照
+
+- 复算 2026-11-28 的两条已完成运行，逐步核对 12,000 个训练窗、DSEC 21 个及 EventScape 463 个留出窗。单高斯头在所有窗口数量减半，DSEC / EventScape PSNR 分别提高 2.352 / 0.119 dB。
+- 保存两组配置和逐窗结果、完整训练顺序、同窗图及权重 SHA-256。 [表 19a](nextplan/1203.md) · [复算入口](../scripts/summarize_octree_allocation.py)
