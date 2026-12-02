@@ -1,0 +1,431 @@
+{
+  "geometry_sha256": "8e866eecf4466c15eead4eb1a4b751270cf5c79dc826842bac34b61947e55de2",
+  "boundary_sha256": "783c5af942b817a715903daa6b618e8d490c039ae8aa249e1ea0522b0174fcfe",
+  "training_steps": 2000,
+  "metric_weight": 0.05,
+  "results": {
+    "dsec": {
+      "depth": {
+        "windows": 168,
+        "maximum_depth_m": 50.0,
+        "statistics": {
+          "dvlt": {
+            "absrel": 0.18919838556931132,
+            "delta1": 0.7314261914718718,
+            "unscaled_absrel": 0.8492605100784983,
+            "unscaled_delta1": 0.0002921674825172106,
+            "boundary_absrel": 0.23565629075857855,
+            "interior_absrel": 0.18147327121169793,
+            "boundary_f1_exact": 0.01053244821929569,
+            "boundary_f1_1px": 0.01922320174384668
+          },
+          "geometry": {
+            "absrel": 0.2409188626777558,
+            "delta1": 0.6903761451443037,
+            "unscaled_absrel": 0.9953951605019116,
+            "unscaled_delta1": 0.0,
+            "boundary_absrel": 0.29295402335091714,
+            "interior_absrel": 0.23224985364469744,
+            "boundary_f1_exact": 0.01365752060765764,
+            "boundary_f1_1px": 0.02444431877542529
+          },
+          "temporal": {
+            "absrel": 0.2445072949464832,
+            "delta1": 0.6829776742628643,
+            "unscaled_absrel": 0.9935233337538583,
+            "unscaled_delta1": 0.0,
+            "boundary_absrel": 0.3021158596855544,
+            "interior_absrel": 0.2351563964926061,
+            "boundary_f1_exact": 0.017987020618152855,
+            "boundary_f1_1px": 0.037473060218739335
+          },
+          "temporal_metric": {
+            "absrel": 0.24341972908448606,
+            "delta1": 0.6843693190742106,
+            "unscaled_absrel": 0.9192281102850324,
+            "unscaled_delta1": 8.320859132297864e-06,
+            "boundary_absrel": 0.3031429921587308,
+            "interior_absrel": 0.2337200359574386,
+            "boundary_f1_exact": 0.020577104268882564,
+            "boundary_f1_1px": 0.04447839532151356
+          }
+        }
+      },
+      "nvs": {
+        "windows": 21,
+        "statistics": {
+          "matched": {
+            "psnr": 18.441039312453498,
+            "ssim": 0.7295975060690016,
+            "lpips_vgg": 0.6398475822948274,
+            "lpips_alex": 0.5836412906646729
+          },
+          "zero": {
+            "psnr": 10.361157235645113,
+            "ssim": 0.5478727476937431,
+            "lpips_vgg": 0.6747570321673438,
+            "lpips_alex": 0.7640556210563296
+          },
+          "boundary_geometry": {
+            "psnr": 17.97010971250988,
+            "ssim": 0.7221382260322571,
+            "lpips_vgg": 0.6382198929786682,
+            "lpips_alex": 0.5960402687390646
+          },
+          "boundary_temporal": {
+            "psnr": 17.245145389011928,
+            "ssim": 0.6833385342643374,
+            "lpips_vgg": 0.6624034699939546,
+            "lpips_alex": 0.6419008374214172
+          },
+          "boundary_temporal_metric": {
+            "psnr": 17.70224584851946,
+            "ssim": 0.7064832448959351,
+            "lpips_vgg": 0.6538887875420707,
+            "lpips_alex": 0.6215222222464425
+          },
+          "boundary_temporal_metric_meters": {
+            "psnr": 10.076891217912946,
+            "ssim": 0.5094937242212749,
+            "lpips_vgg": 0.6947546289080665,
+            "lpips_alex": 0.765115791843051
+          }
+        },
+        "delta_vs_matched": {
+          "matched": {
+            "psnr": 0.0,
+            "ssim": 0.0,
+            "lpips_vgg": 0.0,
+            "lpips_alex": 0.0
+          },
+          "zero": {
+            "psnr": -8.079882076808385,
+            "ssim": -0.1817247583752586,
+            "lpips_vgg": 0.03490944987251643,
+            "lpips_alex": 0.18041433039165677
+          },
+          "boundary_geometry": {
+            "psnr": -0.4709295999436165,
+            "ssim": -0.007459280036744564,
+            "lpips_vgg": -0.0016276893161591977,
+            "lpips_alex": 0.01239897807439172
+          },
+          "boundary_temporal": {
+            "psnr": -1.1958939234415702,
+            "ssim": -0.046258971804664206,
+            "lpips_vgg": 0.022555887699127197,
+            "lpips_alex": 0.058259546756744385
+          },
+          "boundary_temporal_metric": {
+            "psnr": -0.7387934639340372,
+            "ssim": -0.023114261173066586,
+            "lpips_vgg": 0.014041205247243282,
+            "lpips_alex": 0.03788093158176964
+          },
+          "boundary_temporal_metric_meters": {
+            "psnr": -8.364148094540552,
+            "ssim": -0.22010378184772672,
+            "lpips_vgg": 0.054907046613239086,
+            "lpips_alex": 0.18147450117837816
+          }
+        },
+        "baseline_replay_error": {
+          "matched": {
+            "psnr": 3.814697265625e-06,
+            "ssim": 3.5762786865234375e-07,
+            "lpips_vgg": 1.4901161193847656e-06,
+            "lpips_alex": 2.0265579223632812e-06
+          },
+          "zero": {
+            "psnr": 3.4332275390625e-05,
+            "ssim": 7.569789886474609e-06,
+            "lpips_vgg": 6.616115570068359e-06,
+            "lpips_alex": 6.854534149169922e-06
+          }
+        }
+      }
+    },
+    "eventscape": {
+      "depth": {
+        "windows": 116,
+        "maximum_depth_m": 200.0,
+        "statistics": {
+          "dvlt": {
+            "absrel": 0.1897603283026095,
+            "delta1": 0.7344303973789873,
+            "unscaled_absrel": 0.8448384661099007,
+            "unscaled_delta1": 0.0008482939837104541,
+            "boundary_absrel": 0.3747797666181778,
+            "interior_absrel": 0.13844925762507423,
+            "boundary_f1_exact": 0.06961418479209272,
+            "boundary_f1_1px": 0.12774747908650297
+          },
+          "geometry": {
+            "absrel": 0.2325889192007739,
+            "delta1": 0.7410622233974522,
+            "unscaled_absrel": 0.9957973145205399,
+            "unscaled_delta1": 0.0,
+            "boundary_absrel": 0.44453823116832764,
+            "interior_absrel": 0.17224401787951074,
+            "boundary_f1_exact": 0.07069963515834611,
+            "boundary_f1_1px": 0.13203743652438307
+          },
+          "temporal": {
+            "absrel": 0.22947954675503845,
+            "delta1": 0.7404093834860571,
+            "unscaled_absrel": 0.9939859766384651,
+            "unscaled_delta1": 0.0,
+            "boundary_absrel": 0.44753879989529477,
+            "interior_absrel": 0.16749338234036132,
+            "boundary_f1_exact": 0.07286451045456363,
+            "boundary_f1_1px": 0.14116492384217183
+          },
+          "temporal_metric": {
+            "absrel": 0.20946899807915606,
+            "delta1": 0.7434789615458456,
+            "unscaled_absrel": 0.9260168573979674,
+            "unscaled_delta1": 0.0003740621265996165,
+            "boundary_absrel": 0.4504041666614598,
+            "interior_absrel": 0.14136246071550354,
+            "boundary_f1_exact": 0.07785093432887502,
+            "boundary_f1_1px": 0.14674206901951242
+          }
+        }
+      },
+      "nvs": {
+        "windows": 463,
+        "statistics": {
+          "matched": {
+            "psnr": 18.09977219583664,
+            "ssim": 0.6049065216571157,
+            "lpips_vgg": 0.5753195169934958,
+            "lpips_alex": 0.5356138410372558
+          },
+          "zero": {
+            "psnr": 11.267092474078515,
+            "ssim": 0.40542153849972506,
+            "lpips_vgg": 0.6919348080266372,
+            "lpips_alex": 0.8342407155242904
+          },
+          "boundary_geometry": {
+            "psnr": 18.07845133375658,
+            "ssim": 0.6054623957972805,
+            "lpips_vgg": 0.576996609986987,
+            "lpips_alex": 0.5390323143025969
+          },
+          "boundary_temporal": {
+            "psnr": 18.11695591574354,
+            "ssim": 0.6054307234596228,
+            "lpips_vgg": 0.5825316548090002,
+            "lpips_alex": 0.5498478601226023
+          },
+          "boundary_temporal_metric": {
+            "psnr": 18.090291540257102,
+            "ssim": 0.6056957013792404,
+            "lpips_vgg": 0.5805727623193877,
+            "lpips_alex": 0.5433336854882168
+          },
+          "boundary_temporal_metric_meters": {
+            "psnr": 12.262755060298911,
+            "ssim": 0.5404622964802365,
+            "lpips_vgg": 0.6514297350436513,
+            "lpips_alex": 0.7668318068749447
+          }
+        },
+        "delta_vs_matched": {
+          "matched": {
+            "psnr": 0.0,
+            "ssim": 0.0,
+            "lpips_vgg": 0.0,
+            "lpips_alex": 0.0
+          },
+          "zero": {
+            "psnr": -6.832679721758124,
+            "ssim": -0.1994849831573906,
+            "lpips_vgg": 0.11661529103314139,
+            "lpips_alex": 0.2986268744870345
+          },
+          "boundary_geometry": {
+            "psnr": -0.02132086208006001,
+            "ssim": 0.0005558741401647804,
+            "lpips_vgg": 0.0016770929934911694,
+            "lpips_alex": 0.00341847326534106
+          },
+          "boundary_temporal": {
+            "psnr": 0.017183719906899597,
+            "ssim": 0.0005242018025071182,
+            "lpips_vgg": 0.007212137815504338,
+            "lpips_alex": 0.014234019085346494
+          },
+          "boundary_temporal_metric": {
+            "psnr": -0.009480655579537256,
+            "ssim": 0.0007891797221247776,
+            "lpips_vgg": 0.0052532453258918865,
+            "lpips_alex": 0.0077198444509609665
+          },
+          "boundary_temporal_metric_meters": {
+            "psnr": -5.837017135537728,
+            "ssim": -0.0644442251768792,
+            "lpips_vgg": 0.0761102180501555,
+            "lpips_alex": 0.23121796583768883
+          }
+        },
+        "baseline_replay_error": {
+          "matched": {
+            "psnr": 0.000102996826171875,
+            "ssim": 3.635883331298828e-06,
+            "lpips_vgg": 8.58306884765625e-06,
+            "lpips_alex": 2.0384788513183594e-05
+          },
+          "zero": {
+            "psnr": 0.00015926361083984375,
+            "ssim": 1.2099742889404297e-05,
+            "lpips_vgg": 1.6808509826660156e-05,
+            "lpips_alex": 1.0967254638671875e-05
+          }
+        }
+      }
+    },
+    "mvsec": {
+      "depth": {
+        "windows": 72,
+        "maximum_depth_m": 50.0,
+        "statistics": {
+          "dvlt": {
+            "absrel": 0.43227682304051185,
+            "delta1": 0.387952934536669,
+            "unscaled_absrel": 1.2936441250559356,
+            "unscaled_delta1": 0.2563660198874358,
+            "boundary_absrel": 0.6182031333446503,
+            "interior_absrel": 0.44986004672116703,
+            "boundary_f1_exact": 0.017261303446495225,
+            "boundary_f1_1px": 0.03425280062716007
+          },
+          "geometry": {
+            "absrel": 0.5575903819666969,
+            "delta1": 0.3015860128733847,
+            "unscaled_absrel": 0.9353397662440935,
+            "unscaled_delta1": 0.00040526729772712616,
+            "boundary_absrel": 0.7906529346687926,
+            "interior_absrel": 0.5654674758099847,
+            "boundary_f1_exact": 0.024542810147710606,
+            "boundary_f1_1px": 0.049325909699575315
+          },
+          "temporal": {
+            "absrel": 0.555841434126099,
+            "delta1": 0.2983809190077914,
+            "unscaled_absrel": 0.9069252394967608,
+            "unscaled_delta1": 0.0005826527855358816,
+            "boundary_absrel": 0.7889009004251825,
+            "interior_absrel": 0.5628010222895278,
+            "boundary_f1_exact": 0.0243133321285638,
+            "boundary_f1_1px": 0.04897232289915793
+          },
+          "temporal_metric": {
+            "absrel": 0.5470310414416922,
+            "delta1": 0.2935625221580267,
+            "unscaled_absrel": 0.7709979762633642,
+            "unscaled_delta1": 0.1891750598119365,
+            "boundary_absrel": 0.8091334325985776,
+            "interior_absrel": 0.5507772939486636,
+            "boundary_f1_exact": 0.022318083229133933,
+            "boundary_f1_1px": 0.04640540955244277
+          }
+        }
+      },
+      "nvs": {
+        "windows": 72,
+        "statistics": {
+          "matched": {
+            "psnr": 13.713978489240011,
+            "ssim": 0.3224919947485129,
+            "lpips_vgg": 0.7131722751590941,
+            "lpips_alex": 0.7395518579416804
+          },
+          "zero": {
+            "psnr": 14.974107212490505,
+            "ssim": 0.3518680154035489,
+            "lpips_vgg": 0.7694982654518552,
+            "lpips_alex": 0.7744622694121467
+          },
+          "boundary_geometry": {
+            "psnr": 14.26587058438195,
+            "ssim": 0.3419309566832251,
+            "lpips_vgg": 0.7162708441416422,
+            "lpips_alex": 0.7386828511953354
+          },
+          "boundary_temporal": {
+            "psnr": 14.318797217475044,
+            "ssim": 0.3435584795143869,
+            "lpips_vgg": 0.7153663213054339,
+            "lpips_alex": 0.7381292780240377
+          },
+          "boundary_temporal_metric": {
+            "psnr": 14.297406223085192,
+            "ssim": 0.34292572881612515,
+            "lpips_vgg": 0.7151275682780478,
+            "lpips_alex": 0.732595406472683
+          },
+          "boundary_temporal_metric_meters": {
+            "psnr": 13.975128557946947,
+            "ssim": 0.3502420580221547,
+            "lpips_vgg": 0.7299939460224576,
+            "lpips_alex": 0.819453675713804
+          }
+        },
+        "delta_vs_matched": {
+          "matched": {
+            "psnr": 0.0,
+            "ssim": 0.0,
+            "lpips_vgg": 0.0,
+            "lpips_alex": 0.0
+          },
+          "zero": {
+            "psnr": 1.260128723250494,
+            "ssim": 0.029376020655035973,
+            "lpips_vgg": 0.056325990292761086,
+            "lpips_alex": 0.03491041147046625
+          },
+          "boundary_geometry": {
+            "psnr": 0.5518920951419393,
+            "ssim": 0.019438961934712173,
+            "lpips_vgg": 0.003098568982548122,
+            "lpips_alex": -0.0008690067463450468
+          },
+          "boundary_temporal": {
+            "psnr": 0.604818728235033,
+            "ssim": 0.021066484765873972,
+            "lpips_vgg": 0.0021940461463397787,
+            "lpips_alex": -0.001422579917642719
+          },
+          "boundary_temporal_metric": {
+            "psnr": 0.5834277338451805,
+            "ssim": 0.02043373406761223,
+            "lpips_vgg": 0.001955293118953705,
+            "lpips_alex": -0.006956451468997482
+          },
+          "boundary_temporal_metric_meters": {
+            "psnr": 0.2611500687069359,
+            "ssim": 0.027750063273641767,
+            "lpips_vgg": 0.016821670863363503,
+            "lpips_alex": 0.07990181777212357
+          }
+        },
+        "baseline_replay_error": {
+          "matched": {
+            "psnr": 6.4849853515625e-05,
+            "ssim": 5.066394805908203e-06,
+            "lpips_vgg": 1.519918441772461e-05,
+            "lpips_alex": 1.5795230865478516e-05
+          },
+          "zero": {
+            "psnr": 0.00020122528076171875,
+            "ssim": 5.8710575103759766e-06,
+            "lpips_vgg": 2.1755695343017578e-05,
+            "lpips_alex": 2.4259090423583984e-05
+          }
+        }
+      }
+    }
+  }
+}
