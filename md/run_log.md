@@ -275,3 +275,4 @@
 - 下载 OTG v2 和 AdaptSplat v3 的 LaTeX，克隆官方仓库并固定代码版本。将高频颜色调制、固定预算的亚像素落点和深度/位姿的 Q/K 高频支路列为独立消融。 [源码定位与接入设计](readnotes/46_otg_adaptsplat_epf_integration.md)
 - GPU 1 启动只调制颜色输入的首版 Haar FPA。两步实跑核对基线初始化和参数范围，只改原颜色头四个张量，并新增三个频率支路张量。正式训练与既有颜色续训共用 12k 权重、逐窗顺序、2,000 步及 144 个验证窗。 [运行入口](../scripts/run_event_fpa_color.sh) · [复算入口](../scripts/archive_event_fpa_color.py)
 - 几何续训两组完成三域复评。207 / 948 / 72 个几何窗的深度支持计数一致，渲染组为 21 / 463 / 72 个同窗目标。联合组在 DSEC 短跨度 +0.224 dB，EventScape −0.050 dB，MVSEC −1.802 dB。已核验匹配窗口、八份权重快照和三域同窗图。 [表 52–53](nextplan/1203.md) · [完整归档](../results/warm_geometry_refinement/)
+- 论文主 NVS 和新增方法选型优先采用 DSEC、EventScape。Replica 和 TUM-VIE 分别承担室内基线与真实位姿验证。MVSEC 已固定的跨域与适配结果保留在补充实验，注明 EvGGS 的源位姿条件。 [研究报告](nextplan/1203.md)
