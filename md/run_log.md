@@ -280,3 +280,7 @@
 - 准备两组各 2,000 步的独立改动。GPU 0 用固定的叶成员与置信度做可学习的三维位置期望，GPU 1 用块内零均值的 Haar 残差微调颜色。两组沿用相同 12k 初始头和固定的 144 个验证窗，并对照原颜色续训及未续训模型。 [落点运行入口](../scripts/run_leaf_position.sh) · [频率残差运行入口](../scripts/run_event_fpa_color.sh)
 - 两组均完成 2,000 步及 144 窗验证。落点参数和两组各两份权重核验备份，训练样本顺序与对照逐步一致，逐窗高斯数量保持一致。落点相对原模型在 DSEC / EventScape 的 PSNR 变化为 −0.00004 / −0.00015 dB，Haar 残差相对颜色续训为 +0.00007 / −0.00004 dB。两组均在验证阶段停止选型。 [表 55](nextplan/1203.md) · [落点归档](../results/leaf_position/) · [残差归档](../results/event_frequency_residual/)
 - GPU 1 在相同 84 个 DSEC 长基线查询完成位姿、深度、置信度和 DVLT 特征的输出替换。输入、对齐、头权重和尺度保持一致。基线和联合续训的逐查询 PSNR 重放误差均低于 0.00003 dB。单换深度提高 0.215 dB，已有位姿和深度时再换 DVLT 特征提高 0.242 dB，严格留出下降 0.083 dB。 [表 56](nextplan/1203.md) · [全部逐查询和同窗图](../results/warm_geometry_swap/) · [运行入口](../scripts/run_warm_geometry_swap.sh)
+
+## 2026-12-03 权重插值验证与学术报告修订
+
+- 使用 GPU 0、1 在原 Event-DVLT 与联合续训之间插值适配器，固定 12k 高斯头和尺度。对 144 个短验证窗与 72 个长查询复算。DSEC 长窗随插值提升，对齐深度同时退步。无候选满足预设规则，保留原 12k 主模型。 [表 57](nextplan/1203.md) · [分数、权重哈希与同窗图](../results/warm_geometry_interpolation/)

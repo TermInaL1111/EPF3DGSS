@@ -219,8 +219,9 @@ def run(args, data, checkpoint, test):
     encoder = EventField(args.f3_repository,args.assets/'f3.pth',4) if use_field else None
     detail_encoder = EventField(args.f3_repository,args.assets/'f3.pth',8) if use_field else None
     eval_only = args.steps == 0 and args.init_head is not None
+    frozen_validation = eval_only and args.validation_only
     train = [] if eval_only else [(s,i) for s in args.train for i in data[s].indices]
-    val = [] if eval_only else [(s,i) for s in args.val for i in data[s].indices]
+    val = [] if eval_only and not frozen_validation else [(s,i) for s in args.val for i in data[s].indices]
     if args.mvsec_validation_tail:
         tail = int(len(train) * (1 - args.mvsec_validation_tail))
         start = train[tail][1]
@@ -229,9 +230,9 @@ def run(args, data, checkpoint, test):
         grouped = {seq: [frame for name, frame in val if name == seq] for seq in args.val}
         val = [(seq, indices[i]) for seq, indices in grouped.items() if indices
                for i in np.linspace(0,len(indices)-1,min(len(indices),args.val_limit),dtype=int)]
-    elif not eval_only and len(val)>args.val_limit:
+    elif len(val)>args.val_limit:
         val = [val[i] for i in np.linspace(0,len(val)-1,args.val_limit,dtype=int)]
-    if not eval_only and (not train or not val):
+    if (not eval_only and not train) or ((not eval_only or frozen_validation) and not val):
         raise ValueError('Both splits require usable source and target windows')
     mixed = bool(args.eventscape_root)
     fixed_schedule = mixed or bool(args.mvsec_validation_tail)
@@ -329,6 +330,16 @@ def run(args, data, checkpoint, test):
             else:
                 geometry_check.update({key: cloud[key] for key in ('centers', 'source_depth', 'rotation', 'translation')})
         coverage = None
+        if frozen_validation and not empty:
+            cap = 50 if item[0].startswith(('zurich_', 'thun_', 'interlaken_')) else 200
+            support = torch.isfinite(depth) & (depth >= .1) & (depth <= cap)
+            coverage = {'source_depth_pixels': int(support.sum())}
+            if support.any():
+                estimate, truth = cloud['source_depth'][support], depth[support]
+                if not torch.isfinite(estimate).all() or not (estimate > 0).all():
+                    raise ValueError(f'Invalid source depth predictions in {item}')
+                coverage.update({f'source_depth_{key}': value for key, value in depth_scores(estimate, truth).items()})
+                coverage['source_depth_metric_absrel'] = float(((estimate-truth).abs()/truth).mean())
         render_k = k
         if args.target_pixel_centers:
             # Camera manifests use integer pixel indices. gsplat evaluates at
@@ -512,7 +523,7 @@ def run(args, data, checkpoint, test):
         print('evaluation',label,{k:sum(r[k] for r in rows)/len(rows)
                                   for k in ('matched_psnr','zero_psnr','matched_ssim','zero_ssim')},flush=True)
 
-    if not eval_only:
+    if not eval_only or frozen_validation:
         evaluate(val,'000000')
     for step in range(1,args.steps+1):
         if fixed_schedule:
@@ -594,8 +605,17 @@ def run(args, data, checkpoint, test):
     if args.steps:
         evaluate(val,f'{args.steps:06}')
     if not args.validation_only:
+        chosen = {(sequence, int(index)) for sequence, index in args.test_window or ()}
+        if chosen:
+            available = {(name, index) for names, _ in test.values() for name in names for index in data[name].indices}
+            if missing := chosen - available:
+                raise ValueError(f'Unknown held-out windows: {sorted(missing)}')
         for label, (names, native) in test.items():
             windows = [(name,index) for name in names for index in data[name].indices]
+            if chosen:
+                windows = [item for item in windows if item in chosen]
+                if not windows:
+                    continue
             if args.render_attribute_controls and args.test_limit and len(windows) > args.test_limit:
                 positions = np.linspace(0,len(windows)-1,args.test_limit,dtype=int)
                 windows = [windows[i] for i in positions]
@@ -603,8 +623,13 @@ def run(args, data, checkpoint, test):
 
 
 def main(args):
-    if args.validation_only and not args.steps:
-        raise ValueError('Validation-only training requires a positive step budget')
+    frozen_validation = args.validation_only and args.steps == 0
+    if frozen_validation and not (args.init_head and (args.dsec_temporal_cameras or args.eventscape_cameras)
+                                  and args.known_source_intrinsics):
+        raise ValueError('Frozen validation requires a trained head, temporal cameras and known source intrinsics')
+    if args.test_window and (args.steps or not args.init_head or args.validation_only or args.test_limit
+                             or not (args.dsec_temporal_cameras or args.eventscape_cameras)):
+        raise ValueError('Explicit test windows require frozen temporal evaluation without a window limit')
     if args.mvsec_validation_tail and (
             not args.mvsec_calibration or not args.color_head_only or not args.validation_only
             or len(args.train or ()) != 1 or args.val
@@ -695,7 +720,13 @@ def main(args):
             for split in dsec_splits:
                 if dsec_splits[split].keys() & eventscape_splits[split].keys():
                     raise ValueError(f'A DSEC and EventScape sequence share a name in {split}')
-        if args.steps == 0 and args.init_head is not None:
+        if frozen_validation:
+            eventscape_splits = {'val': eventscape_splits['val']} if eventscape_splits else {}
+            dsec_splits = {'val': dsec_splits['val']} if dsec_splits else {}
+            args.train = []
+            if set(args.val) & set(checkpoint['config']['train']):
+                raise ValueError('Frozen geometry training and validation sequences overlap')
+        elif args.steps == 0 and args.init_head is not None:
             eventscape_splits = {'test': eventscape_splits['test']} if eventscape_splits else {}
             dsec_splits = {'test': dsec_splits['test']} if dsec_splits else {}
             args.train, args.val = [], []
@@ -761,6 +792,8 @@ def main(args):
     for key in ('metric_boundary_comparison','test_limit','event_source_intensity'):
         if config[key] is None:
             config.pop(key)
+    if args.test_window is None:
+        config.pop('test_window')
     for key in ('appearance_control','validation_only','render_attribute_controls','render_source_color',
                 'event_detail_control'):
         if not config[key]:
@@ -773,9 +806,11 @@ def main(args):
         fcntl.flock(lock,fcntl.LOCK_EX)
         if args.out.exists():
             recorded = json.loads((args.out/'config.json').read_text())
-            validation = ([args.out/f'val_{args.steps:06}.json'] if args.steps else [])
+            validation = ([args.out/f'val_{args.steps:06}.json'] if args.steps or frozen_validation else [])
             if not args.validation_only:
-                validation.extend(args.out/f'val_{label}.json' for label in test)
+                chosen_sequences = {sequence for sequence, _ in args.test_window or ()}
+                validation.extend(args.out/f'val_{label}.json' for label, (names, _) in test.items()
+                                  if not chosen_sequences or chosen_sequences.intersection(names))
             checkpoint = args.out/'latest.pt'
             if (dict({'head':'legacy'}, **recorded) == config and validation and
                     all(path.is_file() and json.loads(path.read_text()) for path in validation) and
@@ -845,6 +880,8 @@ if __name__=='__main__':
     parser.add_argument('--boundary', type=Path, help='Frozen EventScape temporal boundary checkpoint')
     parser.add_argument('--metric-boundary-comparison',type=Path,help='Evaluate metric and shape-only refinements on fixed test windows')
     parser.add_argument('--test-limit',type=int,help='Limit scored test windows per domain for integration checks')
+    parser.add_argument('--test-window', action='append', nargs=2, metavar=('SEQUENCE', 'START'),
+                        help='Replay explicitly selected frozen held-out windows')
     parser.add_argument('--render-attribute-controls',action='store_true',
                         help='Diagnose target-color oracle and half-scale footprint on evenly sampled test windows')
     parser.add_argument('--render-source-color',action='store_true',
