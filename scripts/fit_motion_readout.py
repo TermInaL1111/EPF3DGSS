@@ -20,22 +20,32 @@ ARMS = ('forward_only', 'paired', 'paired_cycle')
 
 
 class ResidualDirection(nn.Module):
-    def __init__(self, width):
+    def __init__(self, width, predict_step=False):
         super().__init__()
         self.mlp = nn.Sequential(nn.Linear(width, 32), nn.SiLU(), nn.Linear(32, 3))
         nn.init.zeros_(self.mlp[-1].weight)
         nn.init.zeros_(self.mlp[-1].bias)
         self.register_buffer('mean', torch.zeros(width))
         self.register_buffer('std', torch.ones(width))
+        self.step = nn.Linear(32, 1) if predict_step else None
+        if self.step is not None:
+            nn.init.zeros_(self.step.weight)
+            nn.init.zeros_(self.step.bias)
+
+    def predict(self, features):
+        standardized = ((features - self.mean) / self.std).clamp(-8, 8)
+        hidden = self.mlp[1](self.mlp[0](standardized))
+        direction = F.normalize(features[..., 2:5] + self.mlp[2](hidden), dim=-1, eps=1e-8)
+        step_residual = self.step(hidden).squeeze(-1) if self.step is not None else None
+        return direction, step_residual
 
     def forward(self, features):
-        standardized = ((features - self.mean) / self.std).clamp(-8, 8)
-        return F.normalize(features[..., 2:5] + self.mlp(standardized), dim=-1, eps=1e-8)
+        return self.predict(features)[0]
 
 
-def train(features, truth, valid, arm, steps, seed):
+def train(features, truth, valid, arm, steps, seed, *, step_targets=None):
     torch.manual_seed(seed)
-    model = ResidualDirection(features.shape[-1])
+    model = ResidualDirection(features.shape[-1], predict_step=step_targets is not None)
     model.mean.copy_(features[:, 0].mean(0))
     model.std.copy_(features[:, 0].std(0, unbiased=False).clamp_min(.03))
     optimizer = torch.optim.AdamW(model.parameters(), lr=.002, weight_decay=.01)
@@ -46,12 +56,16 @@ def train(features, truth, valid, arm, steps, seed):
         x, y, support = features[index], truth[index], valid[index]
         if arm == 'forward_only':
             x, y = x[:, [0, 0]], y[:, [0, 0]]
-        estimate = model(x)
+        estimate, step_residual = model.predict(x)
         losses = (1 - (estimate * y).sum(-1)).mean(-1)
         if arm == 'paired_cycle':
             rotation = x[:, 0, 5:14].reshape(-1, 3, 3)
             reversed_direction = (rotation @ estimate[:, 1, :, None]).squeeze(-1)
             losses = losses + .25 * (1 + (estimate[:, 0] * reversed_direction).sum(-1))
+        if step_targets is not None:
+            log_step = x[..., 1] + step_residual
+            losses = losses + .25 * F.smooth_l1_loss(
+                log_step, step_targets[index, None].expand_as(log_step), reduction='none').mean(-1)
         loss = losses[support].sum() / support.sum().clamp_min(1)
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
@@ -70,7 +84,7 @@ def angle_scores(unit, truth, relative_rotation, valid):
                 angles_deg=angles.tolist())
 
 
-def trajectory(rows, directions, root):
+def trajectory(rows, directions, root, step_predictions=None):
     report = {}
     for name in sorted({r['sequence'] for r in rows}):
         trajectory = json.loads((root / name / 'results.json').read_text())['trajectory']
@@ -83,7 +97,11 @@ def trajectory(rows, directions, root):
         rotations, _, lengths = local_steps(predicted)
         metrics = {'reference_baseline_18view': dict(ate_m=trajectory['ate_m'])}
         for arm, units in directions.items():
-            local = units[[i for i, _ in keys], 0].numpy() * lengths[:, None]
+            pair_indices = [i for i, _ in keys]
+            used_lengths = lengths
+            if step_predictions is not None and arm in step_predictions:
+                used_lengths = step_predictions[arm][pair_indices].numpy()
+            local = units[pair_indices, 0].numpy() * used_lengths[:, None]
             increments = np.einsum('fij,fj->fi', rotations, local)
             centers = predicted[0, :3, 3] + np.vstack((np.zeros(3), increments.cumsum(axis=0)))
             errors, _ = sim3_errors(centers, reference[:, :3, 3])

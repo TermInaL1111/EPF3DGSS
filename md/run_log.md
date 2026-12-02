@@ -251,3 +251,8 @@
 
 - 核对 DSEC LiDAR、EventScape RGB-D 和 Replica 参考位姿。EventScape 四帧训练间隔里原生侧移和后退合计 4/2,096，Replica 为 219/240。GPU 1 提取 579 对正序与倒序的冻结特征，训练只用其中 272 个 DSEC/EventScape 帧对。
 - CPU 以相同随机序列分别训练仅正序、双向配对、双向加循环三组，各 2,000 步，回放逐帧并校验三套权重备份。循环监督在 64 个 EventScape 验证对的倒序方向误差为 2.53°。三种训练方案在 Replica 的 ATE 都高于原 18 帧拼接，保留原方法。 [表 46](nextplan/1203.md) · [冻结特征与汇总](../results/bidirectional_motion/)
+
+## 2026-12-02 MVSEC 真实侧移、后退和步长适配
+
+- GPU 1 提取 indoor_flying4 的 128 对训练特征和其他三航线的 72 个固定测试窗。CPU 三组分别训练 2,000 步，核对训练与测试按航线隔离，复算逐对指标并校验读取权重。分别归档 DSEC + EventScape 循环、DSEC + MVSEC 循环与 DSEC + MVSEC 循环加米制步长三组权重哈希。 [表 47](nextplan/1203.md)
+- GPU 1 以原 12k GS 权重复评相同 72 窗。原真实与原全零 PSNR 均在逐窗 0.002 dB 容差内重放。联合头使真实事件的源平移误差从 0.2368 m 降至 0.0725 m，PSNR 从 13.714 增至 13.747 dB。联合全零 15.080 dB。已核对目标帧、逐窗均值与检查点哈希，并归档 63 张预览图。 [表 48](nextplan/1203.md) · [逐窗与渲染](../results/mvsec_motion/)
