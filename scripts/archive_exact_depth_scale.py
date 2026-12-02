@@ -3,6 +3,7 @@
 import argparse
 from collections import defaultdict
 import json
+from math import exp
 from pathlib import Path
 from shutil import copy2, copytree
 from statistics import fmean, median, quantiles
@@ -47,6 +48,16 @@ def differences(reference, candidate, metrics):
             for name in metrics if reference[name] is not None and candidate[name] is not None}
 
 
+def mvsec_scale_shift(run):
+    rows = load(run / 'mvsec_nvs.json')
+    offsets = [value for row in rows for value in row['boundary_log_scale_offsets']['temporal_metric']]
+    if len(offsets) != 2 * len(rows):
+        raise ValueError('Expected one log-scale offset for each MVSEC source view')
+    return dict(views=len(offsets), median_log_shift=median(offsets),
+                median_multiplier=exp(median(offsets)),
+                multiplier_range=[exp(min(offsets)), exp(max(offsets))])
+
+
 def compare(runs, original, backups):
     pairs = {}
     for name, (previous, weight) in PAIRS.items():
@@ -86,7 +97,9 @@ def compare(runs, original, backups):
                               for arm in ('boundary_temporal_metric', 'boundary_temporal_metric_meters')},
             )
         pairs[name] = dict(weight=weight, reference=reports[0], experiment=reports[1],
-                           paired_deltas=domains, backup_sha256=accepted)
+                           paired_deltas=domains, backup_sha256=accepted,
+                           mvsec_depth_gauge=dict(reference=mvsec_scale_shift(control),
+                                                 experiment=mvsec_scale_shift(experiment)))
     return pairs
 
 
