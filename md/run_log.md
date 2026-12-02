@@ -197,3 +197,8 @@
 - 0.20 修正版的原尺度 AbsRel 在 DSEC、EventScape 分别较同权重对照降 11.3%、29.4%，在 MVSEC 升 45.7%。固定头下两种修正版都低于 DSEC 和 EventScape 的原 12k 参考，MVSEC 的最高 PSNR 仍低于全零事件。 [表 37–38](nextplan/1203.md) · [同窗与权重核验](../results/exact_depth_scale/)
 - room0 首次优化在 gsplat 扩展编译阶段受共享缓存锁影响退出。保留 `attempt_shared_cuda_cache/`，按同配置在 GPU 1 的独立 CUDA 扩展缓存恢复。GPU 0 的 office2 已进入优化，继续使用现有进程。
 - room0 独立 CUDA 缓存恢复后已进入官方优化，office2 继续运行。后台归档在两个 GPU 队列结束后校验全部预测与目标 JPEG、轨迹、逐查询指标和时间日志。 [归档复算入口](../scripts/archive_inceventgs_replica.py)
+
+## 2026-12-02 主模型固定几何渲染诊断
+
+- 复用原 12k 仅可见性高斯头及 Event-DVLT 备份。从 DSEC 21 和 EventScape 463 个固定留出窗中分别按顺序等距取 12 个，固定事件输入、源与目标相机、高斯中心和不透明度。
+- 独立比较仅将半轴乘 0.5、仅替换投影处目标灰度、两者同时替换。目标灰度只用于诊断，单列结果。保存原始指标和两域同窗图。GPU 1 以独立 CUDA 扩展缓存执行短评测。 [入口](../scripts/run_render_attribute_controls.sh)

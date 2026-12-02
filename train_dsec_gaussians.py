@@ -31,6 +31,28 @@ def gradient_pyramid_loss(prediction, target):
     return torch.stack(losses).mean()
 
 
+def render_attribute_controls(cloud, query, intrinsics, target):
+    """Intervene on color and footprint independently, holding centers and opacity fixed."""
+    centers = cloud['centers'].float()
+    transform = torch.linalg.inv(query.float())
+    camera = centers @ transform[:, :3, :3].transpose(1, 2) + transform[:, None, :3, 3]
+    projected = camera @ intrinsics.float().transpose(1, 2)
+    pixels = projected[..., :2] / projected[..., 2:].clamp_min(1e-6)
+    height, width = target.shape[-2:]
+    limits = pixels.new_tensor((width, height))
+    visible = (camera[..., 2] > 0) & ((pixels >= 0) & (pixels < limits)).all(-1)
+    grid = (pixels / limits * 2 - 1).unsqueeze(1)
+    sampled = F.grid_sample(target[:, None], grid, align_corners=False,
+                            padding_mode='border')[:, 0, 0, :, None]
+    colors = torch.where(visible[..., None], sampled, cloud['gray'])
+    scaled = {**cloud, 'scales': cloud['scales'] * 0.5}
+    return {
+        'target_color': render({**cloud, 'gray': colors}, query, intrinsics),
+        'half_scale': render(scaled, query, intrinsics),
+        'target_color_half_scale': render({**scaled, 'gray': colors}, query, intrinsics),
+    }
+
+
 def geometry_audit(cloud, depth, intrinsics, poses, query, query_k):
     estimate = cloud['source_depth']
     valid = (depth > 0) & torch.isfinite(estimate) & (estimate > 0)
@@ -208,7 +230,7 @@ def run(args, data, checkpoint, test):
         return torch.stack([event_bins(source.packet(view, index), (480,640)) for view in (0,1)])
 
     def predict(item, empty=False, training=False, source_control=None, zero_appearance=False,
-                geometry_check=None, refinement=None):
+                geometry_check=None, refinement=None, render_controls=None):
         voxel,field,detail,depth,ki,poses,query,k,gray = (x[None].cuda() for x in sample(*item))
         if empty:
             voxel,field,detail = torch.zeros_like(voxel),torch.zeros_like(field),torch.zeros_like(detail)
@@ -255,6 +277,8 @@ def run(args, data, checkpoint, test):
                 coverage.update(geometry_audit(cloud,depth,ki,poses,query,k))
         else:
             image = render(cloud,query,render_k)
+        if render_controls is not None:
+            render_controls.update(render_attribute_controls(cloud,query,render_k,gray/255))
         count = cloud.get('gaussian_count')
         if (args.eventscape_cameras or args.dsec_temporal_cameras) and count is None:
             count = (cloud['centers'].shape[1],)
@@ -339,10 +363,11 @@ def run(args, data, checkpoint, test):
                                                           model.log_metric_scale.exp())
                 variants += [(key,False,None) for key in refinements]
             for key,empty,source_control in variants:
+                render_controls = {} if args.render_attribute_controls and key == 'matched' else None
                 image,gray,count,_,coverage,_,_ = predict(
                     item,empty,source_control=source_control,zero_appearance=key == 'zero_appearance',
                     geometry_check=geometry_check if key in ('matched','zero_appearance') else None,
-                    refinement=refinements.get(key))
+                    refinement=refinements.get(key),render_controls=render_controls)
                 if coverage is not None:
                     row.update({f'{key}_{metric}':value for metric,value in coverage.items()})
                 if count is not None:
@@ -357,6 +382,22 @@ def run(args, data, checkpoint, test):
                 row[key+"_ssim_evggs"] = float(gray_metrics(image,gray,padded=True)[1][0])
                 if args.lpips:
                     row.update({f"{key}_{metric}":value for metric,value in perceptual(image,gray).items()})
+                if render_controls:
+                    scores = {}
+                    control_preview = [gray[0], image[0]]
+                    for name, estimate in render_controls.items():
+                        if native:
+                            estimate = F.interpolate(estimate[:, None], size=gray.shape[-2:], mode='area')[:, 0]
+                        ctrl_psnr, ctrl_ssim = gray_metrics(estimate,gray)
+                        scores[name] = {'psnr': float(ctrl_psnr[0]), 'ssim': float(ctrl_ssim[0])}
+                        if args.lpips:
+                            scores[name].update(perceptual(estimate,gray))
+                        control_preview.append(estimate[0])
+                    row['render_attribute_controls'] = scores
+                    if index == 0:
+                        panel = torch.cat(control_preview,dim=1).clamp(0,1).mul(255).round().byte().cpu().numpy()
+                        if not cv2.imwrite(str(args.out/f'attribute_controls_{label}.png'),panel):
+                            raise OSError('Could not save rendering control preview')
                 if index == 0:
                     if not preview:
                         preview.append(gray[0])
@@ -452,6 +493,9 @@ def run(args, data, checkpoint, test):
     if not args.validation_only:
         for label, (names, native) in test.items():
             windows = [(name,index) for name in names for index in data[name].indices]
+            if args.render_attribute_controls and args.test_limit and len(windows) > args.test_limit:
+                positions = np.linspace(0,len(windows)-1,args.test_limit,dtype=int)
+                windows = [windows[i] for i in positions]
             evaluate(windows[:args.test_limit],label,native)
 
 
@@ -481,6 +525,8 @@ def main(args):
         raise ValueError('Head initialization requires predicted geometry without a boundary head')
     if args.metric_boundary_comparison and (args.steps or not args.init_head or not args.known_source_intrinsics):
         raise ValueError('Metric-boundary comparison requires a frozen render head with known intrinsics')
+    if args.render_attribute_controls and (args.steps or not args.init_head or not args.known_source_intrinsics):
+        raise ValueError('Rendering controls require a frozen render head with known intrinsics')
     if args.test_limit is not None and args.test_limit<1:
         raise ValueError('Test limit must be positive')
     if args.source_camera_control and (args.steps or not args.init_head):
@@ -585,7 +631,7 @@ def main(args):
     for key in ('metric_boundary_comparison','test_limit'):
         if config[key] is None:
             config.pop(key)
-    for key in ('appearance_control', 'validation_only'):
+    for key in ('appearance_control', 'validation_only','render_attribute_controls'):
         if not config[key]:
             config.pop(key)
     if args.lr == 3e-4:
@@ -666,6 +712,8 @@ if __name__=='__main__':
     parser.add_argument('--boundary', type=Path, help='Frozen EventScape temporal boundary checkpoint')
     parser.add_argument('--metric-boundary-comparison',type=Path,help='Evaluate metric and shape-only refinements on fixed test windows')
     parser.add_argument('--test-limit',type=int,help='Limit scored test windows per domain for integration checks')
+    parser.add_argument('--render-attribute-controls',action='store_true',
+                        help='Diagnose target-color oracle and half-scale footprint on evenly sampled test windows')
     parser.add_argument('--preserve-boundary-scale', action='store_true')
     parser.add_argument('--event-leaves', action='store_true', help='Use event priority for octree selection')
     parser.add_argument('--lpips',action='store_true',help='Report VGG and AlexNet LPIPS during validation')
