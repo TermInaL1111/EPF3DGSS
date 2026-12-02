@@ -195,3 +195,4 @@
 
 - 两组训练及三域深度与固定头留出评测完成。2,000 步同权重对照、逐窗真值集合和 1k/2k 权重校验通过，结果由结束触发归档生成。
 - 0.20 修正版的原尺度 AbsRel 在 DSEC、EventScape 分别较同权重对照降 11.3%、29.4%，在 MVSEC 升 45.7%。固定头下两种修正版都低于 DSEC 和 EventScape 的原 12k 参考，MVSEC 的最高 PSNR 仍低于全零事件。 [表 37–38](nextplan/1203.md) · [同窗与权重核验](../results/exact_depth_scale/)
+- room0 首次优化在 gsplat 扩展编译阶段受共享缓存锁影响退出。保留 `attempt_shared_cuda_cache/`，按同配置在 GPU 1 的独立 CUDA 扩展缓存恢复。GPU 0 的 office2 已进入优化，继续使用现有进程。

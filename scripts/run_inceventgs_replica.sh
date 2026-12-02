@@ -78,6 +78,8 @@ test -s "$out/cohort.json"
 test -s "$weights/unet/diffusion_pytorch_model.safetensors"
 test -s "$weights/marigold_depth_estimation.py"
 export CUDA_VISIBLE_DEVICES="$gpu"
+export TORCH_EXTENSIONS_DIR="$run/inceventgs/torch_extensions/gpu$gpu"
+mkdir -p "$TORCH_EXTENSIONS_DIR"
 exec 9>"$run/epf-gpu${gpu}.lock"
 flock 9
 /usr/bin/time -f 'elapsed_seconds=%e max_rss_kib=%M' -o "$out/runtime.log" \
