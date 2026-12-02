@@ -234,3 +234,5 @@
 - 训练留存 1,000 和 2,000 步权重，完成后核对逐训练窗、验证对照及权重哈希，再自动备份。验证门槛通过后才跑 DSEC、EventScape、MVSEC 与 Replica。GPU 0 同时完成 IncEventGS office3。 [实验协议](nextplan/1203.md) · [自动入口](../scripts/launch_color_only_training.py)
 
 - 两组均完成 2,000 步和 144 窗验证。四个训练 checkpoint 与备份校验一致，且只更新颜色 MLP。源监督组没有同时超过原 12k 和同预算对照，选择保留初始权重，正式留出和 Replica 评测未启动。 [结果与原始窗口](../results/color_only_training/)
+
+- 五场景短程位姿追加相对旋转、有符号平移、反向计数和 DVLT AUC@20°。240 个相邻帧对中，独立短窗已有 15 对平移反向，拼接后为 20 对。 [表 31d](nextplan/1203.md) · [逐对复算](../results/replica_pose_stitching/relative_pose.json)
