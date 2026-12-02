@@ -1,4 +1,4 @@
-"""Verify a frequency-gated color retrain against the matched 2k control."""
+"""Verify a Gaussian-head intervention against the matched 2k control."""
 
 import argparse
 import json
@@ -14,6 +14,11 @@ from verify_color_only_training import digest
 
 COLOR = 'gs_head.color_head.'
 FREQUENCY = 'gs_head.color_frequency.'
+PREFIXES = {
+    'octree_pixel_visibility_fpa': FREQUENCY,
+    'octree_pixel_visibility_frequency_residual': 'gs_head.color_residual.',
+    'octree_pixel_visibility_leaf_position': 'gs_head.leaf_position.',
+}
 
 
 def schedule(folder):
@@ -24,9 +29,14 @@ def schedule(folder):
 def compare_run(fpa, control, backups):
     runs = (fpa, control)
     first, second = [read_json(run / 'config.json') for run in runs]
-    shared = [{key: value for key, value in config.items() if key not in ('head', 'out')}
+    position = first.get('leaf_position_only', False)
+    ignored = ('head', 'out', 'leaf_position_only', 'color_head_only') if position else ('head', 'out')
+    shared = [{key: value for key, value in config.items() if key not in ignored}
               for config in (first, second)]
-    if (first['head'] != 'octree_pixel_visibility_fpa' or second['head'] != 'octree_pixel_visibility_only'
+    prefix = PREFIXES.get(first['head'])
+    if (not prefix or second['head'] != 'octree_pixel_visibility_only'
+            or position != (prefix == 'gs_head.leaf_position.')
+            or not second.get('color_head_only') or (bool(first.get('color_head_only')) == position)
             or shared[0] != shared[1]
             or first['steps'] != 2000 or first['val_limit'] != 144):
         raise ValueError('Training differs beyond the frequency adapter')
@@ -43,18 +53,24 @@ def compare_run(fpa, control, backups):
         changed = sorted(k for k in initial if k in state['model']
                          and not torch.equal(initial[k], state['model'][k]))
         if (state['step'] != step or not initial.keys() <= state['model'].keys()
-                or not changed or any(not k.startswith(COLOR) for k in changed)
-                or not added or any(not k.startswith(FREQUENCY) for k in added)):
-            raise ValueError('The FPA run modified frozen geometry or Gaussian attributes')
+                or (bool(changed) == position) or any(not k.startswith(COLOR) for k in changed)
+                or not added or any(not k.startswith(prefix) for k in added)):
+            raise ValueError('The run modified parameters outside the intended intervention')
         file_hash = digest(path)
         if file_hash != digest(backups / path.name):
             raise ValueError('FPA backup does not match the scored checkpoint')
-        weights[str(step)] = dict(sha256=file_hash, updated=changed, added=added,
-                                  frequency_gain=float(state['model'][f'{FREQUENCY}gain']))
+        weights[str(step)] = dict(sha256=file_hash, updated=changed, added=added)
+        if prefix == FREQUENCY:
+            weights[str(step)]['frequency_gain'] = float(state['model'][f'{FREQUENCY}gain'])
+        else:
+            weights[str(step)]['adapter_norms'] = {k: float(state['model'][k].float().norm()) for k in added}
 
     tables = {}
-    for name, root, step in (('average', control, 0), ('fpa_start', fpa, 0),
-                             ('control', control, 2000), ('fpa', fpa, 2000)):
+    treatment = ('leaf_position' if position else
+                 'frequency_residual' if prefix != FREQUENCY else 'fpa')
+    start_label = f'{treatment}_start'
+    for name, root, step in (('average', control, 0), (start_label, fpa, 0),
+                             ('control', control, 2000), (treatment, fpa, 2000)):
         tables[name] = indexed(read_json(root / f'val_{step:06}.json'), 'sequence', 'frame')
     baseline = tables['average']
     if any(table.keys() != baseline.keys() for table in tables.values()):
@@ -63,7 +79,7 @@ def compare_run(fpa, control, backups):
            for table in tables.values() for k, row in table.items() for condition in ('matched', 'zero')):
         raise ValueError('Measured Gaussian allocation changed')
     initial_max_drift = max(abs(row[metric] - baseline[k][metric])
-                            for k, row in tables['fpa_start'].items()
+                            for k, row in tables[start_label].items()
                             for metric in ('matched_psnr', 'zero_psnr', 'matched_ssim', 'zero_ssim',
                                            'matched_lpips_vgg', 'matched_lpips_alex'))
     if initial_max_drift > .002:

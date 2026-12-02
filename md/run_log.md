@@ -276,3 +276,5 @@
 - GPU 1 启动只调制颜色输入的首版 Haar FPA。两步实跑核对基线初始化和参数范围，只改原颜色头四个张量，并新增三个频率支路张量。正式训练与既有颜色续训共用 12k 权重、逐窗顺序、2,000 步及 144 个验证窗。 [运行入口](../scripts/run_event_fpa_color.sh) · [复算入口](../scripts/archive_event_fpa_color.py)
 - 几何续训两组完成三域复评。207 / 948 / 72 个几何窗的深度支持计数一致，渲染组为 21 / 463 / 72 个同窗目标。联合组在 DSEC 短跨度 +0.224 dB，EventScape −0.050 dB，MVSEC −1.802 dB。已核验匹配窗口、八份权重快照和三域同窗图。 [表 52–53](nextplan/1203.md) · [完整归档](../results/warm_geometry_refinement/)
 - 论文主 NVS 和新增方法选型优先采用 DSEC、EventScape。Replica 和 TUM-VIE 分别承担室内基线与真实位姿验证。MVSEC 已固定的跨域与适配结果保留在补充实验，注明 EvGGS 的源位姿条件。 [研究报告](nextplan/1203.md)
+- Haar FPA 的 2,000 步训练与 144 窗验证已完成。训练顺序与颜色对照逐步一致，高斯数量逐窗一致，原几何和非颜色属性张量保持一致。DSEC / EventScape PSNR 增量为 +0.00010 / −0.00006 dB。两个训练快照已校验备份。 [表 54](nextplan/1203.md) · [结果](../results/event_fpa_color/)
+- 准备两组各 2,000 步的独立改动。GPU 0 用固定的叶成员与置信度做可学习的三维位置期望，GPU 1 用块内零均值的 Haar 残差微调颜色。两组沿用相同 12k 初始头和固定的 144 个验证窗，并对照原颜色续训及未续训模型。 [落点运行入口](../scripts/run_leaf_position.sh) · [频率残差运行入口](../scripts/run_event_fpa_color.sh)

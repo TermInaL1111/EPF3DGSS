@@ -19,7 +19,7 @@ from event_depth_boundary import (METRIC_ARMS, event_bins, load_temporal_boundar
 from event_dvlt import EventDVLT, load_rgb, load_scene_weights, render, voxelize
 from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics
-from voxel_gaussians import FREQUENCY_HEAD, VISIBILITY_HEADS
+from voxel_gaussians import FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD, VISIBILITY_HEADS
 
 
 def gradient_pyramid_loss(prediction, target):
@@ -171,15 +171,17 @@ def run(args, data, checkpoint, test):
     if args.init_head:
         previous = torch.load(args.init_head,map_location='cpu',weights_only=True)
         shared_pixel_head = previous.get('head') == 'octree_pixel' and args.head in VISIBILITY_HEADS
-        add_frequency = args.head == FREQUENCY_HEAD and previous.get('head') in (
-            'octree_pixel', 'octree_pixel_visibility_only')
-        if ((previous.get('head') != args.head and not (shared_pixel_head or add_frequency)) or previous.get('boundary') or
+        adapter = {FREQUENCY_HEAD: 'gs_head.color_frequency.',
+                   FREQUENCY_RESIDUAL_HEAD: 'gs_head.color_residual.',
+                   LEAF_POSITION_HEAD: 'gs_head.leaf_position.'}.get(args.head)
+        add_adapter = adapter is not None and previous.get('head') in ('octree_pixel', 'octree_pixel_visibility_only')
+        if ((previous.get('head') != args.head and not (shared_pixel_head or add_adapter)) or previous.get('boundary') or
                 any(name not in previous['model'] or not torch.equal(tensor,previous['model'][name])
                     for name,tensor in weights.items())):
             raise ValueError('Initial head must use the same frozen geometry and head type')
-        if add_frequency:
+        if add_adapter:
             new_weights = {name: tensor.detach().cpu() for name, tensor in model.state_dict().items()
-                           if name.startswith('gs_head.color_frequency.')}
+                           if name.startswith(adapter)}
             previous = dict(previous, model=previous['model'] | new_weights)
         load_scene_weights(model,dict(previous,head=args.head))
     boundary = None
@@ -197,7 +199,9 @@ def run(args, data, checkpoint, test):
     for name, parameter in model.named_parameters():
         trainable = name.startswith(('gs_head.', 'field_features.', 'geometry_features.'))
         if args.color_head_only:
-            trainable = name.startswith(('gs_head.color_head.', 'gs_head.color_frequency.'))
+            trainable = name.startswith(('gs_head.color_head.', 'gs_head.color_frequency.', 'gs_head.color_residual.'))
+        if args.leaf_position_only:
+            trainable = name.startswith('gs_head.leaf_position.')
         parameter.requires_grad_(trainable or (name == 'log_metric_scale' and args.geometry == 'predicted'
                                                 and args.head == 'legacy'))
     params = {n:p for n,p in model.named_parameters() if p.requires_grad}
@@ -566,7 +570,7 @@ def run(args, data, checkpoint, test):
                   'event',float(event_loss.detach()) if event_loss is not None else None,flush=True)
         if step==args.steps or step%100==0:
             tmp = args.out/'latest.pt.tmp'
-            starting_weights = previous['model'] if args.color_head_only else weights
+            starting_weights = previous['model'] if args.color_head_only or args.leaf_position_only else weights
             state = starting_weights | {n:p.detach().cpu() for n,p in params.items()}
             if args.head != 'legacy':
                 state['log_metric_scale'] = model.log_metric_scale.detach().cpu()
@@ -614,6 +618,9 @@ def main(args):
         raise ValueError('Leaf color weight must be finite and nonnegative')
     if args.color_head_only and (not args.init_head or not args.steps or args.head not in VISIBILITY_HEADS):
         raise ValueError('Color-only training requires an initialized visibility head')
+    if args.leaf_position_only and (args.color_head_only or not args.init_head or not args.steps
+                                    or args.head != LEAF_POSITION_HEAD):
+        raise ValueError('Leaf-position training requires the initialized leaf-position head')
     if args.leaf_color_weight and (not args.color_head_only or args.source_view_weight
                                     or not (args.dsec_temporal_cameras or args.eventscape_cameras
                                             or args.mvsec_calibration)):
@@ -734,7 +741,7 @@ def main(args):
         config.pop('init_head')
     if not args.lpips_weight:
         config.pop('lpips_weight')
-    for key in ('mse_weight','gradient_weight','color_head_only','leaf_color_weight'):
+    for key in ('mse_weight','gradient_weight','color_head_only','leaf_color_weight','leaf_position_only'):
         if not config[key]:
             config.pop(key)
     if not args.source_view_weight:
@@ -855,6 +862,8 @@ if __name__=='__main__':
                         help='Weight of the mean photometric loss on the two source RGB views')
     parser.add_argument('--color-head-only', action='store_true',
                         help='Fine-tune only the pixel color predictor of a trained visibility head')
+    parser.add_argument('--leaf-position-only', action='store_true',
+                        help='Train the within-leaf position readout and freeze other Gaussian attributes')
     parser.add_argument('--leaf-color-weight',type=float,default=0.,
                         help='Supervise visible leaf gray using the calibrated source frames')
     parser.add_argument('--rgb-teacher-weight',type=float,default=0.,

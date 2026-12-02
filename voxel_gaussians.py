@@ -6,7 +6,17 @@ from torch.nn import functional as F
 from torch.nn.utils.rnn import pad_sequence
 
 FREQUENCY_HEAD = 'octree_pixel_visibility_fpa'
-VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility', FREQUENCY_HEAD)
+FREQUENCY_RESIDUAL_HEAD = 'octree_pixel_visibility_frequency_residual'
+LEAF_POSITION_HEAD = 'octree_pixel_visibility_leaf_position'
+VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility',
+                    FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD)
+
+
+def haar_high_bands(events):
+    events = events.float()
+    a, b = events[..., ::2, ::2], events[..., ::2, 1::2]
+    c, d = events[..., 1::2, ::2], events[..., 1::2, 1::2]
+    return .5 * torch.cat((a + b - c - d, a - b + c - d, a - b - c + d), dim=1)
 
 
 class EventFrequencyGate(nn.Module):
@@ -19,13 +29,25 @@ class EventFrequencyGate(nn.Module):
         self.gain = nn.Parameter(torch.zeros(()))
 
     def forward(self, event_bins, shallow):
-        events = self.shallow(event_bins).float()
-        a, b = events[..., ::2, ::2], events[..., ::2, 1::2]
-        c, d = events[..., 1::2, ::2], events[..., 1::2, 1::2]
-        bands = .5 * torch.cat((a + b - c - d, a - b + c - d, a - b - c + d), dim=1)
+        bands = haar_high_bands(self.shallow(event_bins))
         mask = F.interpolate(self.modulation(bands).sigmoid() - .5, size=shallow.shape[-2:],
                              mode='bilinear', align_corners=False)
         return shallow * (self.gain.to(shallow.dtype) * mask)
+
+
+class EventFrequencyResidual(nn.Module):
+    """Decode signed high frequencies directly onto the color-logit raster."""
+
+    def __init__(self):
+        super().__init__()
+        self.shallow = nn.Conv2d(5, 8, 3, padding=1, bias=False)
+        self.to_pixels = nn.Conv2d(24, 4, 1, bias=False)
+        nn.init.zeros_(self.to_pixels.weight)
+
+    def forward(self, event_bins):
+        bands = haar_high_bands(self.shallow(event_bins))
+        values = self.to_pixels(bands).float()
+        return F.pixel_shuffle(values - values.mean(dim=1, keepdim=True), 2)
 
 
 class VoxelGaussianHead(nn.Module):
@@ -34,7 +56,8 @@ class VoxelGaussianHead(nn.Module):
     voxel_size_m = .05
 
     def __init__(self, octree=False, per_pixel_color=False, center_color=False, voxel_size=None,
-                 color_width=None, color_layers=1, color_frequency=False):
+                 color_width=None, color_layers=1, color_frequency=False, color_residual=False,
+                 leaf_position=False):
         super().__init__()
         self.octree = octree
         self.per_pixel_color = per_pixel_color
@@ -49,6 +72,10 @@ class VoxelGaussianHead(nn.Module):
             for _ in range(4))
         self.appearance = nn.Conv2d(17, width, 3, padding=1)
         self.color_frequency = EventFrequencyGate() if color_frequency else None
+        self.color_residual = EventFrequencyResidual() if color_residual else None
+        self.leaf_position = nn.Linear(width, 1, bias=False) if leaf_position else None
+        if self.leaf_position is not None:
+            nn.init.zeros_(self.leaf_position.weight)
         self.attributes = nn.Sequential(nn.Linear(width, 48), nn.GELU(), nn.Linear(48, 9))
         nn.init.zeros_(self.attributes[-1].weight)
         nn.init.zeros_(self.attributes[-1].bias)
@@ -113,7 +140,13 @@ class VoxelGaussianHead(nn.Module):
             if self.color_frequency is not None:
                 # EventDVLT appends five signed event bins to the appearance channels.
                 color_input = F.gelu(fused + self.color_frequency(appearance[:, -5:], shallow))
-            color_map = torch.sigmoid(self.color_head(color_input)).reshape(points.shape[0], -1).float()
+            color_logits = self.color_head(color_input)
+            color = torch.sigmoid(color_logits).float()
+            if self.color_residual is not None:
+                logits = color_logits.float()
+                correction = torch.sigmoid(logits + self.color_residual(appearance[:, -5:])) - logits.sigmoid()
+                color = (color + correction).clamp(0, 1)
+            color_map = color.reshape(points.shape[0], -1)
             if self.center_color and source_intrinsics is not None:
                 views = appearance.shape[0] // points.shape[0]
                 color0 = color_map.view(points.shape[0], views, appearance.shape[-2],
@@ -179,6 +212,11 @@ class VoxelGaussianHead(nn.Module):
             raise ValueError('No valid candidates in the DVLT pointmap')
         points, features = points.float(), features.float()
         confidence = confidence.float().nan_to_num(posinf=0, neginf=0).clamp_min(0)
+        member_weight = None
+        if self.leaf_position is not None:
+            with torch.autocast(features.device.type, enabled=False):
+                position_weight = self.leaf_position(features).squeeze(-1).clamp(-4, 4).exp()
+                member_weight = confidence * position_weight
         fine = ((points - points.amin(0)) / self.voxel_size_m).floor().long()
         coords, memberships, counts, view_counts = [], [], [], []
         for factor in (4, 2, 1):
@@ -215,7 +253,16 @@ class VoxelGaussianHead(nn.Module):
             center = torch.where(sums[:, None] > 0, weighted / sums[:, None].clamp_min(1e-12), mean)
             features_by_cell = features.new_zeros(count, features.shape[-1]).index_add_(
                 0, ids, features) / support[:, None]
-            centers.append(center[selected])
+            rendered_center = center
+            if member_weight is not None:
+                # Heatmap expectation over fixed leaf members in world coordinates.
+                # Preserve the original mean when all confidences in a leaf vanish.
+                adjusted_mass = points.new_zeros(count).index_add_(0, ids, member_weight)
+                adjusted_sum = points.new_zeros(count, 3).index_add_(0, ids, points * member_weight[:, None])
+                rendered_center = torch.where(sums[:, None] > 0,
+                                              adjusted_sum / adjusted_mass[:, None].clamp_min(1e-12),
+                                              center)
+            centers.append(rendered_center[selected])
             fused.append(features_by_cell[selected])
             widths.append(points.new_full((len(selected), 1), self.voxel_size_m * factor))
             if colors is not None:
