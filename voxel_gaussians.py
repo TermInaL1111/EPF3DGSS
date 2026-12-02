@@ -5,7 +5,27 @@ from torch import nn
 from torch.nn import functional as F
 from torch.nn.utils.rnn import pad_sequence
 
-VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility')
+FREQUENCY_HEAD = 'octree_pixel_visibility_fpa'
+VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility', FREQUENCY_HEAD)
+
+
+class EventFrequencyGate(nn.Module):
+    """Modulate the shallow color residual using directional Haar bands."""
+
+    def __init__(self):
+        super().__init__()
+        self.shallow = nn.Conv2d(5, 8, 3, padding=1, bias=False)
+        self.modulation = nn.Conv2d(24, 1, 1, bias=False)
+        self.gain = nn.Parameter(torch.zeros(()))
+
+    def forward(self, event_bins, shallow):
+        events = self.shallow(event_bins).float()
+        a, b = events[..., ::2, ::2], events[..., ::2, 1::2]
+        c, d = events[..., 1::2, ::2], events[..., 1::2, 1::2]
+        bands = .5 * torch.cat((a + b - c - d, a - b + c - d, a - b - c + d), dim=1)
+        mask = F.interpolate(self.modulation(bands).sigmoid() - .5, size=shallow.shape[-2:],
+                             mode='bilinear', align_corners=False)
+        return shallow * (self.gain.to(shallow.dtype) * mask)
 
 
 class VoxelGaussianHead(nn.Module):
@@ -14,7 +34,7 @@ class VoxelGaussianHead(nn.Module):
     voxel_size_m = .05
 
     def __init__(self, octree=False, per_pixel_color=False, center_color=False, voxel_size=None,
-                 color_width=None, color_layers=1):
+                 color_width=None, color_layers=1, color_frequency=False):
         super().__init__()
         self.octree = octree
         self.per_pixel_color = per_pixel_color
@@ -28,6 +48,7 @@ class VoxelGaussianHead(nn.Module):
                           nn.Conv2d(width, width, 3, padding=1))
             for _ in range(4))
         self.appearance = nn.Conv2d(17, width, 3, padding=1)
+        self.color_frequency = EventFrequencyGate() if color_frequency else None
         self.attributes = nn.Sequential(nn.Linear(width, 48), nn.GELU(), nn.Linear(48, 9))
         nn.init.zeros_(self.attributes[-1].weight)
         nn.init.zeros_(self.attributes[-1].bias)
@@ -83,11 +104,16 @@ class VoxelGaussianHead(nn.Module):
             if fused is not None:
                 level = level + F.interpolate(fused, size, mode='bilinear', align_corners=False)
             fused = level + refine(level)
-        dense = F.gelu(self.appearance(appearance) + F.interpolate(
-            fused, appearance.shape[-2:], mode='bilinear', align_corners=False))
+        shallow = self.appearance(appearance)
+        fused = shallow + F.interpolate(fused, appearance.shape[-2:], mode='bilinear', align_corners=False)
+        dense = F.gelu(fused)
         color_map, color0, source_k = None, None, None
         if self.per_pixel_color:
-            color_map = torch.sigmoid(self.color_head(dense)).reshape(points.shape[0], -1).float()
+            color_input = dense
+            if self.color_frequency is not None:
+                # EventDVLT appends five signed event bins to the appearance channels.
+                color_input = F.gelu(fused + self.color_frequency(appearance[:, -5:], shallow))
+            color_map = torch.sigmoid(self.color_head(color_input)).reshape(points.shape[0], -1).float()
             if self.center_color and source_intrinsics is not None:
                 views = appearance.shape[0] // points.shape[0]
                 color0 = color_map.view(points.shape[0], views, appearance.shape[-2],

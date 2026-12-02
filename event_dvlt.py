@@ -9,7 +9,7 @@ from dvlt.model.dvlt.model import DVLTModel, _slice_expand_flatten
 from dvlt.common.rays import rays_to_pose
 from dvlt.common.rotation import mat_to_quat
 from gsplat import rasterization
-from voxel_gaussians import VISIBILITY_HEADS
+from voxel_gaussians import FREQUENCY_HEAD, VISIBILITY_HEADS
 
 
 def load_rgb(assets, device='cuda'):
@@ -128,7 +128,7 @@ class EventDVLT(nn.Module):
         elif kind in ('octree_pixel', *VISIBILITY_HEADS):
             from voxel_gaussians import VoxelGaussianHead
 
-            head = VoxelGaussianHead(octree=True, per_pixel_color=True)
+            head = VoxelGaussianHead(octree=True, per_pixel_color=True, color_frequency=kind == FREQUENCY_HEAD)
         elif kind == 'octree_pixel_center':
             from voxel_gaussians import VoxelGaussianHead
 

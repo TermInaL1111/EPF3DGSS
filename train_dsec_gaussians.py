@@ -19,7 +19,7 @@ from event_depth_boundary import (METRIC_ARMS, event_bins, load_temporal_boundar
 from event_dvlt import EventDVLT, load_rgb, load_scene_weights, render, voxelize
 from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics
-from voxel_gaussians import VISIBILITY_HEADS
+from voxel_gaussians import FREQUENCY_HEAD, VISIBILITY_HEADS
 
 
 def gradient_pyramid_loss(prediction, target):
@@ -171,10 +171,16 @@ def run(args, data, checkpoint, test):
     if args.init_head:
         previous = torch.load(args.init_head,map_location='cpu',weights_only=True)
         shared_pixel_head = previous.get('head') == 'octree_pixel' and args.head in VISIBILITY_HEADS
-        if ((previous.get('head') != args.head and not shared_pixel_head) or previous.get('boundary') or
+        add_frequency = args.head == FREQUENCY_HEAD and previous.get('head') in (
+            'octree_pixel', 'octree_pixel_visibility_only')
+        if ((previous.get('head') != args.head and not (shared_pixel_head or add_frequency)) or previous.get('boundary') or
                 any(name not in previous['model'] or not torch.equal(tensor,previous['model'][name])
                     for name,tensor in weights.items())):
             raise ValueError('Initial head must use the same frozen geometry and head type')
+        if add_frequency:
+            new_weights = {name: tensor.detach().cpu() for name, tensor in model.state_dict().items()
+                           if name.startswith('gs_head.color_frequency.')}
+            previous = dict(previous, model=previous['model'] | new_weights)
         load_scene_weights(model,dict(previous,head=args.head))
     boundary = None
     if args.boundary:
@@ -191,7 +197,7 @@ def run(args, data, checkpoint, test):
     for name, parameter in model.named_parameters():
         trainable = name.startswith(('gs_head.', 'field_features.', 'geometry_features.'))
         if args.color_head_only:
-            trainable = name.startswith('gs_head.color_head.')
+            trainable = name.startswith(('gs_head.color_head.', 'gs_head.color_frequency.'))
         parameter.requires_grad_(trainable or (name == 'log_metric_scale' and args.geometry == 'predicted'
                                                 and args.head == 'legacy'))
     params = {n:p for n,p in model.named_parameters() if p.requires_grad}
