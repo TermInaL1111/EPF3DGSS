@@ -178,3 +178,9 @@
 - `epf-exact-depth-scale-weak` 与 `epf-exact-depth-scale-strong` 于北京时间 11:56 分别在 GPU 0、1 启动。米制权重 0.05 / 0.20 两组各 2,000 步，分别配对既有同权重对照。已备份的冻结 Event-DVLT 与 12k 高斯头复用，训练 1,000 / 2,000 步权重自动备份并校验。
 - 每组先做 8 步冒烟，再按原顺序训练同样的 2,000 个 EventScape 窗，自动核验配置和事件窗。沿用三个域的深度及固定头新视角评测。预估北京时间 12:30–12:55 收取评测。 [运行入口](../scripts/run_exact_depth_scale_gradient.sh)
 - 两组冒烟完成并已进入完整训练。新增结束触发归档 `epf-exact-depth-auto-archive`，在两组结束后核对同权重对照的样本、真值覆盖、权重备份，并独立复算三域逐窗指标。
+
+## 2026-12-02 Replica 官方基线补齐
+
+- 保留 office0 和 room2 的历史复现。补跑 office2、office3、room0，各使用官方配置和作者 Marigold；CPU 先核对拟合及查询时刻与 EPF 一致。预测轨迹与 EPF 各自完成评分，NVS 的两种相机条件分列。
+- GPU 0 队列跑 office2、office3，GPU 1 队列跑 room0，接在同卡尺度梯度实验退出之后。工作目录为 `/data/userwj/epf-runs/inceventgs/replica_official/`。
+- 计时覆盖加载、逐场景优化及上游渲染。CPU 自动复算同目标灰度的 PSNR、SSIM、LPIPS-VGG、LPIPS-Alex 与 Sim(3) ATE，保存逐帧渲染哈希。 [运行入口](../scripts/run_inceventgs_replica.sh) · [指标复算](../scripts/score_inceventgs_replica.py)
