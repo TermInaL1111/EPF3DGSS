@@ -232,3 +232,5 @@
 
 - GPU 1 已启动 2,000 步配对训练，对照只用目标渲染损失，第二组额外监督可见叶的源灰度。两臂从已校验的同一 12k 权重出发，冻结高斯几何与其余特征层。冒烟已逐张量确认只更新颜色 MLP 的四个张量。
 - 训练留存 1,000 和 2,000 步权重，完成后核对逐训练窗、验证对照及权重哈希，再自动备份。验证门槛通过后才跑 DSEC、EventScape、MVSEC 与 Replica。GPU 0 同时完成 IncEventGS office3。 [实验协议](nextplan/1203.md) · [自动入口](../scripts/launch_color_only_training.py)
+
+- 两组均完成 2,000 步和 144 窗验证。四个训练 checkpoint 与备份校验一致，且只更新颜色 MLP。源监督组没有同时超过原 12k 和同预算对照，选择保留初始权重，正式留出和 Replica 评测未启动。 [结果与原始窗口](../results/color_only_training/)
