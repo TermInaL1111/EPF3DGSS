@@ -52,12 +52,14 @@ def scores(raw, depth, reference_pose, reference_k, valid):
 
 @torch.inference_mode()
 def evaluate(args, archive, manifest):
-    teacher = load_rgb(args.assets) if not args.matched_depth_study else None
+    teacher = load_rgb(args.assets) if not (args.matched_depth_study or args.original_only) else None
     if teacher is not None:
         teacher.inference_steps = 16
     student = EventDVLT(args.assets).cuda().eval()
     checkpoints = ({'depth_supervised':args.direct,'depth_with_rgb_teacher':args.realm}
                    if args.matched_depth_study else {'direct':args.direct,'realm':args.realm})
+    if args.original_only:
+        checkpoints = {'realm': args.realm}
     if args.saag is not None:
         checkpoints['saag'] = args.saag
     states = {arm:torch.load(path,map_location='cpu',weights_only=True)
@@ -120,6 +122,8 @@ def summarize(rows):
         arms = ('depth_supervised','depth_with_rgb_teacher')
     else:
         arms = tuple(arm for arm in ('teacher','direct','saag','realm') if arm in rows[0])
+        if arms == ('realm',):
+            direction.update(unscaled_absrel=-1,unscaled_delta1=1)
     nc = 'cloud_normal_consistency'
     normal_rows = [row for row in rows if all(row[arm][nc] is not None for arm in arms)]
     if normal_rows:
@@ -136,7 +140,7 @@ def summarize(rows):
     report = dict(summary=summary,cloud_normal_windows=len(normal_rows))
     if study:
         report['rgb_teacher_improvement_pct'] = relative(*arms)
-    else:
+    elif 'direct' in arms and 'realm' in arms:
         report['realm_vs_direct_improvement_pct'] = relative('direct','realm')
     if 'saag' in arms:
         report['saag_vs_direct_improvement_pct'] = relative('direct','saag')
@@ -150,10 +154,14 @@ if __name__ == '__main__':
         parser.add_argument(name,type=Path)
     parser.add_argument('--saag',type=Path,help='Evaluate the SAAG-only checkpoint on the same support')
     parser.add_argument('--matched-depth-study',action='store_true',help='Treat the two checkpoints as a paired depth-supervision ablation')
+    parser.add_argument('--original-only', action='store_true',
+                        help='Evaluate only the original REALM checkpoint, including unscaled depth')
     parser.add_argument('--limit',type=int)
     args = parser.parse_args()
     if args.matched_depth_study and args.saag:
         parser.error('The matched depth study expects exactly two student checkpoints')
+    if args.original_only and (args.matched_depth_study or args.saag or args.direct != args.realm):
+        parser.error('For the single-checkpoint evaluation, supply the same REALM checkpoint in both slots')
     manifest = json.loads(args.cameras.read_text())
     with closing(EventScapeArchive(args.archive)) as archive:
         rows = evaluate(args,archive,manifest)

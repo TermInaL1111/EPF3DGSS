@@ -19,3 +19,8 @@ for arm in depth depth_pose; do
 done
 python scripts/summarize_warm_geometry_wide.py "$out" results/nvs_geometry_controls/dsec.json \
     "$cameras" "$out/dsec_wide_comparison.json"
+flight="$EPF_MVSEC/indoor_flying"
+python -u evaluate_mvsec_geometry.py "$flight" "$flight/calibration/camchain-imucam-indoor_flying.yaml" \
+    "$EPF_ASSETS" "$deps/fast-feature-fields" \
+    "$run/weight_backups/2026-12-02_photometric_sweep/event_dvlt_realm_20k.pt" \
+    "$out/mvsec_original_geometry.json" --full-fov --count 24
