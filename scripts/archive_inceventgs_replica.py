@@ -36,7 +36,7 @@ def image_hashes(folder):
 
 def validate_files(folder, score):
     for role, digest in score['trajectory']['sha256'].items():
-        file = folder / 'global_BA' / f'{role}_kitti.txt'
+        file = folder / 'global_BA' / score['trajectory']['files'][role]
         if hash_content(file) != digest:
             raise ValueError(f'Different {role} trajectory in {folder}')
     for role, digest_key in (('est','render_sha256'), ('gt','target_sha256')):
@@ -81,7 +81,7 @@ def archive_scene(workspace, destination, epf):
             dest = stage / 'event_only/global_BA'
             dest.mkdir(parents=True)
             for role in trajectory['sha256']:
-                file = raw / 'global_BA' / f'{role}_kitti.txt'
+                file = raw / 'global_BA' / trajectory['files'][role]
                 copy2(file, dest / file.name)
             copytree(raw / 'img_eval', stage / 'event_only/img_eval')
             for index in (0, len(frames)//2, len(frames)-1):

@@ -27,6 +27,17 @@ def score(workspace, scene, epf):
     if frames != [row['target_frame'] for row in reference['rows']]:
         raise ValueError('Query frames differ from the archived EPF result')
     selected = workspace / 'event_only'
+    track_count = len(reference['trajectory']['frames'])
+    poses = {key: f'pose_file_{key}_BA_f{track_count:03}_whole.txt' for key in ('est','gt')}
+    paths = {key: selected / 'global_BA' / name for key,name in poses.items()}
+    centers = {key: np.loadtxt(path).reshape(-1, 3, 4)[:, :, 3] for key, path in paths.items()}
+    original = np.asarray(reference['trajectory']['reference_c2w'])[:, :3, 3]
+    if centers['gt'].shape != original.shape or centers['est'].shape != original.shape:
+        raise ValueError('IncEventGS and EPF trajectory cohorts differ')
+    reference_errors, scale = sim3_errors(centers['gt'], original)
+    if reference_errors.max() >= 1e-5 or abs(scale-1) >= 1e-5:
+        raise ValueError('IncEventGS reference trajectory differs from the EPF timestamps')
+    errors, scale = sim3_errors(centers['est'], centers['gt'])
     images = sorted((scene / 'images').glob('*.jpg'))
     observed = {}
     for path in (selected / 'img_eval/est').glob('*.jpg'):
@@ -53,15 +64,6 @@ def score(workspace, scene, epf):
     prediction = torch.from_numpy(np.stack(rendered)).float() / 255
     rows, summary, brightness, aligned = score_views(prediction, target, PerceptualMetrics('cpu'))
 
-    paths = {key: selected / 'global_BA' / f'{key}_kitti.txt' for key in ('est', 'gt')}
-    centers = {key: np.loadtxt(path).reshape(-1, 3, 4)[:, :, 3] for key, path in paths.items()}
-    original = np.asarray(reference['trajectory']['reference_c2w'])[:, :3, 3]
-    if centers['gt'].shape != original.shape or centers['est'].shape != original.shape:
-        raise ValueError('IncEventGS and EPF trajectory cohorts differ')
-    reference_errors, scale = sim3_errors(centers['gt'], original)
-    if reference_errors.max() >= 1e-5 or abs(scale-1) >= 1e-5:
-        raise ValueError('IncEventGS reference trajectory differs from the EPF timestamps')
-    errors, scale = sim3_errors(centers['est'], centers['gt'])
     for idx in (0, len(rows)//2, len(rows)-1):
         pixels = torch.cat((target[idx], prediction[idx]*255, aligned[idx]*255), dim=1)
         if not cv2.imwrite(str(workspace / f'inc_frame{frames[idx]:06}.png'), pixels.round().byte().numpy()):
@@ -74,7 +76,7 @@ def score(workspace, scene, epf):
         scores=summary, brightness=brightness,
         rows=[dict(frame=frame, **row) for frame,row in zip(frames,rows,strict=True)],
         render_sha256=rendered_hashes, target_sha256=target_hashes,
-        trajectory=dict(sha256={key:digest(path) for key,path in paths.items()}, frames=len(errors),
+        trajectory=dict(files=poses, sha256={key:digest(path) for key,path in paths.items()}, frames=len(errors),
                         reference_max_residual_m=float(reference_errors.max()),
                         errors_m=errors.tolist(), sim3_scale=scale, ate_m=fmean(errors**2)**0.5),
     )
