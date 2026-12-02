@@ -144,13 +144,16 @@ def adjacent(values):
             values[..., 1:, :] - values[..., :-1, :])
 
 
-def depth_loss(prediction, edges, reference, *, metric_weight=0., tile_weight=0.):
+def depth_loss(prediction, edges, reference, *, metric_weight=0., tile_weight=0.,
+               exact_scale_gradient=False):
     target = reference.clamp_min(1e-6).log()
     valid = torch.isfinite(reference) & (reference >= .1) & (reference <= 200)
     reference = torch.where(valid, target, 0)
     error = prediction - reference
     scale_error = error[valid].mean()
-    centered = error - scale_error.detach()
+    # Differentiating the center removes the shape term's gradient along a uniform log-depth shift.
+    center = scale_error if exact_scale_gradient else scale_error.detach()
+    centered = error - center
     depth = centered[valid].abs().mean()
     pair_masks = (valid[..., :, 1:] & valid[..., :, :-1],
                   valid[..., 1:, :] & valid[..., :-1, :])

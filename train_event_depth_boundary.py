@@ -143,6 +143,8 @@ def main(args):
         protocol = dict(geometry_sha256=geometry_sha256,arms=arms,metric_weight=args.metric_weight,tile_weight=args.tile_weight,
                         updates_per_arm=args.steps,seed=10,
                         samples=[dict(sequence=starts[row][0].sequence,index=int(starts[row][1])) for row in order])
+        if args.exact_scale_gradient:
+            protocol['exact_scale_gradient'] = True
         (args.out/'config.json').write_text(json.dumps(protocol,indent=2)+'\n')
         for step, row in enumerate(order, 1):
             tokens, depth, conf, inputs, label = sample(model, *starts[row], device)
@@ -153,7 +155,8 @@ def main(args):
                 metric_weight = args.metric_weight if key=='temporal_metric' else 0.
                 tile_weight = args.tile_weight if key=='temporal_metric' else 0.
                 loss = depth_loss(*head(tokens,depth,conf,boundary_evidence(inputs,key)),label,
-                                  metric_weight=metric_weight,tile_weight=tile_weight)
+                                  metric_weight=metric_weight,tile_weight=tile_weight,
+                                  exact_scale_gradient=args.exact_scale_gradient)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(head.parameters(), 1., error_if_nonfinite=True)
                 opt.step()
@@ -197,6 +200,8 @@ if __name__ == '__main__':
     parser.add_argument('--device', choices=('cpu','cuda'),default='cuda')
     parser.add_argument('--metric-weight',type=float,default=0.,help='Add a matched temporal arm with metric depth supervision')
     parser.add_argument('--tile-weight',type=float,default=0.,help='Weight local relative log-depth supervision on supported tiles')
+    parser.add_argument('--exact-scale-gradient', action='store_true',
+                        help='Differentiate the center of the scale-invariant log-depth loss')
     args = parser.parse_args()
     if (args.steps<1 or args.val_windows<1 or not math.isfinite(args.metric_weight) or args.metric_weight<0
             or not math.isfinite(args.tile_weight) or args.tile_weight<0 or (args.tile_weight and not args.metric_weight)):

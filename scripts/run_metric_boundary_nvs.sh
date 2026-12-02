@@ -3,7 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/server_env.sh
-export CUDA_VISIBLE_DEVICES=1
+case "${EPF_METRIC_GPU:-1}" in
+    0|1) export CUDA_VISIBLE_DEVICES="${EPF_METRIC_GPU:-1}" ;;
+    *) exit 2 ;;
+esac
 deps=/data/userwj/projects/epf-deps
 run=/data/userwj/epf-runs
 export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"

@@ -3,7 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/server_env.sh
-export CUDA_VISIBLE_DEVICES=1
+case "${EPF_METRIC_GPU:-1}" in
+    0|1) export CUDA_VISIBLE_DEVICES="${EPF_METRIC_GPU:-1}" ;;
+    *) exit 2 ;;
+esac
 
 run=/data/userwj/epf-runs
 deps=/data/userwj/projects/epf-deps
@@ -22,9 +25,13 @@ esac
 mkdir -p "$out"
 exec 9>"$run/${EPF_METRIC_GPU_LOCK:-epf-gpu1.lock}"
 flock 9
+gradient=()
+if [[ "${EPF_METRIC_EXACT_GRADIENT:-0}" == 1 ]]; then
+    gradient=(--exact-scale-gradient)
+fi
 python -u train_event_depth_boundary.py "$eventscape" "$EPF_ASSETS" "$geometry" "$out/training" \
     --steps "$steps" --val-windows "$val" --metric-weight "${EPF_METRIC_WEIGHT:-.20}" \
-    --tile-weight "${EPF_METRIC_TILE_WEIGHT:-0}"
+    --tile-weight "${EPF_METRIC_TILE_WEIGHT:-0}" "${gradient[@]}"
 head="$out/training/latest.pt"
 for dataset in eventscape dsec mvsec; do
     case "$dataset" in
