@@ -1,9 +1,11 @@
 """Replay and archive the two paired scale-gradient depth ablations."""
 
 import argparse
+from collections import defaultdict
 import json
 from pathlib import Path
 from shutil import copy2, copytree
+from statistics import fmean, median, quantiles
 from tempfile import TemporaryDirectory
 
 from summarize_metric_boundary_ablation import DEPTH_METRICS, NVS_METRICS, digest, load, summarize
@@ -15,10 +17,29 @@ PAIRS = {
 DOMAINS = ('dsec', 'eventscape', 'mvsec')
 
 
-def depth_keys(run, domain):
-    data = load(run / f'{domain}_depth.json')
-    rows = [(row['sequence'], row['index'], row['dvlt']['valid_pixels']) for row in data['rows']]
-    return data['cap_m'], rows
+def depth_keys(data):
+    return data['cap_m'], [(row['sequence'], row['index'], row['dvlt']['valid_pixels'])
+                           for row in data['rows']]
+
+
+def depth_distribution(reference, candidate):
+    controls, updates = (report['rows'] for report in (reference, candidate))
+    counts = {}
+    for metric in ('absrel', 'unscaled_absrel'):
+        paired = [(a['temporal_metric'][metric], b['temporal_metric'][metric])
+                  for a, b in zip(controls, updates, strict=True)]
+        previous, current = zip(*paired)
+        scenes = defaultdict(list)
+        for row, (old, new) in zip(controls, paired, strict=True):
+            scenes[row['sequence']].append(new - old)
+        counts[metric] = dict(
+            windows=len(paired), improved=sum(new < old for old, new in paired),
+            from_median=median(previous), to_median=median(current),
+            from_p90=quantiles(previous, n=10, method='inclusive')[-1],
+            to_p90=quantiles(current, n=10, method='inclusive')[-1],
+            per_sequence_delta={scene: fmean(changes) for scene, changes in scenes.items()},
+        )
+    return counts
 
 
 def differences(reference, candidate, metrics):
@@ -52,13 +73,15 @@ def compare(runs, original, backups):
 
         domains = {}
         for domain in DOMAINS:
-            if depth_keys(control, domain) != depth_keys(experiment, domain):
+            depth_data = [load(folder / f'{domain}_depth.json') for folder in (control, experiment)]
+            if depth_keys(depth_data[0]) != depth_keys(depth_data[1]):
                 raise ValueError(f'{name} {domain}: ground truth or depth cohort differs')
             baseline, updated = (report['results'][domain] for report in reports)
             old_depth, new_depth = (r['depth']['statistics']['temporal_metric'] for r in (baseline, updated))
             old_nvs, new_nvs = (r['nvs']['statistics'] for r in (baseline, updated))
             domains[domain] = dict(
                 depth_delta=differences(old_depth, new_depth, DEPTH_METRICS),
+                depth_distribution=depth_distribution(*depth_data),
                 render_delta={arm: differences(old_nvs[arm], new_nvs[arm], NVS_METRICS)
                               for arm in ('boundary_temporal_metric', 'boundary_temporal_metric_meters')},
             )
