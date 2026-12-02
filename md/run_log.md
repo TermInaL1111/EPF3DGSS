@@ -190,3 +190,8 @@
 
 - 复算 2026-11-28 的两条已完成运行，逐步核对 12,000 个训练窗、DSEC 21 个及 EventScape 463 个留出窗。单高斯头在所有窗口数量减半，DSEC / EventScape PSNR 分别提高 2.352 / 0.119 dB。
 - 保存两组配置和逐窗结果、完整训练顺序、同窗图及权重 SHA-256。 [表 19a](nextplan/1203.md) · [复算入口](../scripts/summarize_octree_allocation.py)
+
+## 2026-12-02 尺度梯度消融三域结果
+
+- 两组训练及三域深度与固定头留出评测完成。2,000 步同权重对照、逐窗真值集合和 1k/2k 权重校验通过，结果由结束触发归档生成。
+- 0.20 修正版的原尺度 AbsRel 在 DSEC、EventScape 分别较同权重对照降 11.3%、29.4%，在 MVSEC 升 45.7%。固定头下两种修正版都低于 DSEC 和 EventScape 的原 12k 参考，MVSEC 的最高 PSNR 仍低于全零事件。 [表 37–38](nextplan/1203.md) · [同窗与权重核验](../results/exact_depth_scale/)
