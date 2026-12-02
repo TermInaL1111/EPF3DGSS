@@ -202,3 +202,7 @@
 
 - 复用原 12k 仅可见性高斯头及 Event-DVLT 备份。从 DSEC 21 和 EventScape 463 个固定留出窗中分别按顺序等距取 12 个，固定事件输入、源与目标相机、高斯中心和不透明度。
 - 独立比较仅将半轴乘 0.5、仅替换投影处目标灰度、两者同时替换。目标灰度只用于诊断，单列结果。保存原始指标和两域同窗图。GPU 1 以独立 CUDA 扩展缓存执行短评测。 [入口](../scripts/run_render_attribute_controls.sh)
+
+## 2026-12-02 IncEventGS 光度口径复核
+
+- 对 DSEC 与 EventScape 的四个片段、八组方法渲染用 IncEventGS 发布的原版 PSNR 脚本复算。逐片段池化的校正 PSNR 与存档最大相差 0.000000064 dB，结果排序与逐目标均值相同。新增证据保留两种聚合口径。 [上游程序复算](../results/inceventgs_local/upstream_photometry_audit.json)
