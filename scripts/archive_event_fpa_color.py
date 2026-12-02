@@ -24,8 +24,10 @@ def schedule(folder):
 def compare_run(fpa, control, backups):
     runs = (fpa, control)
     first, second = [read_json(run / 'config.json') for run in runs]
+    shared = [{key: value for key, value in config.items() if key not in ('head', 'out')}
+              for config in (first, second)]
     if (first['head'] != 'octree_pixel_visibility_fpa' or second['head'] != 'octree_pixel_visibility_only'
-            or any(first[key] != second[key] for key in first.keys() | second.keys() if key not in ('head', 'out'))
+            or shared[0] != shared[1]
             or first['steps'] != 2000 or first['val_limit'] != 144):
         raise ValueError('Training differs beyond the frequency adapter')
     fpa_steps, control_steps = map(schedule, runs)
@@ -54,6 +56,18 @@ def compare_run(fpa, control, backups):
     for name, root, step in (('average', control, 0), ('fpa_start', fpa, 0),
                              ('control', control, 2000), ('fpa', fpa, 2000)):
         tables[name] = indexed(read_json(root / f'val_{step:06}.json'), 'sequence', 'frame')
+    baseline = tables['average']
+    if any(table.keys() != baseline.keys() for table in tables.values()):
+        raise ValueError('Validation identities differ')
+    if any(row[f'{condition}_gaussian_count'] != baseline[k][f'{condition}_gaussian_count']
+           for table in tables.values() for k, row in table.items() for condition in ('matched', 'zero')):
+        raise ValueError('Measured Gaussian allocation changed')
+    initial_max_drift = max(abs(row[metric] - baseline[k][metric])
+                            for k, row in tables['fpa_start'].items()
+                            for metric in ('matched_psnr', 'zero_psnr', 'matched_ssim', 'zero_ssim',
+                                           'matched_lpips_vgg', 'matched_lpips_alex'))
+    if initial_max_drift > .002:
+        raise ValueError('The initialized FPA differs from the original head')
     results = {}
     for domain, count in (('dsec', 27), ('eventscape', 117)):
         subset = {name: {k: row for k, row in values.items() if ('Town' in k[0]) == (domain == 'eventscape')}
@@ -61,10 +75,10 @@ def compare_run(fpa, control, backups):
         if len(subset['average']) != count:
             raise ValueError(f'{domain}: wrong validation sample count')
         score = compare(subset, ('matched', 'zero'))
-        if any(abs(value['delta']) > .002 for value in score['vs_average']['fpa_start'].values()):
-            raise ValueError(f'{domain}: the initialized FPA differs from the original head')
         results[domain] = score
-    return dict(windows=144, steps=2000, initial_sha256=digest(initial_path), weights=weights, validation=results)
+    return dict(windows=144, steps=2000, initial_sha256=digest(initial_path), weights=weights,
+                matched_control_sha256=digest(control / 'step_002000.pt'),
+                initial_max_drift=initial_max_drift, validation=results)
 
 
 def archive(fpa, control, backups, out):
