@@ -272,3 +272,4 @@
 - MVSEC 颜色适配及 Replica 三场景重算后已生成 78 条 Draftpaper 证据预览，供后续人工审核。现有 731 条登记与 8 份回执均核验完整。 [预览生成入口](../scripts/prepare_mvsec_replica_evidence.py)
 - 两组各 2,000 步已经完成，训练窗和递推步数逐步一致，四份中间检查点各已备份。固定 84 目标的 DSEC 50 帧评分与逐窗清单、权重及同窗图核对完成。真实事件 PSNR 由 14.382 提升至 14.852 / 14.864 dB，外推由 12.541 提升至 13.309 / 13.351 dB。三域完整几何与短跨度渲染仍在评测。 [表 51](nextplan/1203.md) · [宽基线归档](../results/warm_geometry_wide/)
 - DSEC 207 窗几何已完成，逐窗核对帧、标注数及评分像素数。联合续训的 ATE 从 0.1723 m 降到 0.1624 m，对齐 AbsRel 从 0.1725 增至 0.1918。 [表 51a](nextplan/1203.md) · [逐窗](../results/warm_geometry_dsec_207.json)
+- 下载 OTG v2 和 AdaptSplat v3 的 LaTeX，克隆官方仓库并固定代码版本。将高频颜色调制、固定预算的亚像素落点和深度/位姿的 Q/K 高频支路列为独立消融。 [源码定位与接入设计](readnotes/46_otg_adaptsplat_epf_integration.md)
