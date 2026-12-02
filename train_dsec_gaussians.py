@@ -190,6 +190,8 @@ def run(args, data, checkpoint, test):
         metric_heads = {name:load_temporal_boundary(state['model'][name],'cuda') for name in METRIC_ARMS}
     for name, parameter in model.named_parameters():
         trainable = name.startswith(('gs_head.', 'field_features.', 'geometry_features.'))
+        if args.color_head_only:
+            trainable = name.startswith('gs_head.color_head.')
         parameter.requires_grad_(trainable or (name == 'log_metric_scale' and args.geometry == 'predicted'
                                                 and args.head == 'legacy'))
     params = {n:p for n,p in model.named_parameters() if p.requires_grad}
@@ -369,17 +371,25 @@ def run(args, data, checkpoint, test):
                 event_loss = F.smooth_l1_loss(after-before,args.event_threshold*counts,
                                               beta=args.event_threshold)
         source_loss = teacher_loss = None
-        if args.source_view_weight and training:
+        if training and (args.source_view_weight or args.leaf_color_weight):
             queries,source_k,labels = (torch.as_tensor(x,device=image.device,dtype=torch.float32)
                                        for x in data[item[0]].source_supervision(item[1]))
-            source_images = torch.cat([render(cloud,pose[None],source_k[None]) for pose in queries])
             labels = labels/255
-            source_l1 = (source_images-labels).abs().mean()
-            _,source_ssim = gray_metrics(source_images,labels)
-            source_loss = (1-args.ssim_weight)*source_l1 + args.ssim_weight*(1-source_ssim.mean())
-            if appearance_teacher is not None:
-                rgb = torch.as_tensor(data[item[0]].source_rgb(item[1]), device=image.device)
-                teacher_loss = rgb_appearance_loss(appearance_teacher, source_images, rgb)
+            if args.leaf_color_weight:
+                source_k = source_k.clone()
+                source_k[:2,2] += .5
+                with torch.no_grad():
+                    source_color, visible = sample_source_color(cloud['centers'][0],queries,source_k,labels)
+                if visible.any():
+                    source_loss = F.l1_loss(cloud['gray'][0,visible,0].float(), source_color[visible])
+            else:
+                source_images = torch.cat([render(cloud,pose[None],source_k[None]) for pose in queries])
+                source_l1 = (source_images-labels).abs().mean()
+                _,source_ssim = gray_metrics(source_images,labels)
+                source_loss = (1-args.ssim_weight)*source_l1 + args.ssim_weight*(1-source_ssim.mean())
+                if appearance_teacher is not None:
+                    rgb = torch.as_tensor(data[item[0]].source_rgb(item[1]), device=image.device)
+                    teacher_loss = rgb_appearance_loss(appearance_teacher, source_images, rgb)
         return image,gray/255,count,event_loss,coverage,source_loss,teacher_loss
 
     @lru_cache(maxsize=32)
@@ -511,7 +521,7 @@ def run(args, data, checkpoint, test):
         if event_loss is not None:
             loss = loss + args.event_weight*event_loss
         if source_loss is not None:
-            loss = loss + args.source_view_weight*source_loss
+            loss = loss + (args.source_view_weight + args.leaf_color_weight)*source_loss
         if teacher_loss is not None:
             loss = loss + args.rgb_teacher_weight*teacher_loss
         perceptual_loss = None
@@ -530,7 +540,8 @@ def run(args, data, checkpoint, test):
                 if perceptual_loss is not None:
                     row['lpips_loss'] = float(perceptual_loss.detach())
                 if source_loss is not None:
-                    row['source_view_loss'] = float(source_loss.detach())
+                    key = 'source_leaf_color_loss' if args.leaf_color_weight else 'source_view_loss'
+                    row[key] = float(source_loss.detach())
                 if teacher_loss is not None:
                     row['rgb_teacher_loss'] = float(teacher_loss.detach())
                 if squared_error is not None:
@@ -544,7 +555,8 @@ def run(args, data, checkpoint, test):
                   'event',float(event_loss.detach()) if event_loss is not None else None,flush=True)
         if step==args.steps or step%100==0:
             tmp = args.out/'latest.pt.tmp'
-            state = weights | {n:p.detach().cpu() for n,p in params.items()}
+            starting_weights = previous['model'] if args.color_head_only else weights
+            state = starting_weights | {n:p.detach().cpu() for n,p in params.items()}
             if args.head != 'legacy':
                 state['log_metric_scale'] = model.log_metric_scale.detach().cpu()
             payload = dict(model=state, step=step, geometry=args.geometry, f3=use_field, head=args.head)
@@ -582,6 +594,13 @@ def main(args):
         raise ValueError('Appearance control requires evaluation of a frozen pixel-color octree head')
     if not np.isfinite(args.source_view_weight) or args.source_view_weight < 0:
         raise ValueError('Source-view weight must be finite and nonnegative')
+    if not np.isfinite(args.leaf_color_weight) or args.leaf_color_weight < 0:
+        raise ValueError('Leaf color weight must be finite and nonnegative')
+    if args.color_head_only and (not args.init_head or not args.steps or args.head not in VISIBILITY_HEADS):
+        raise ValueError('Color-only training requires an initialized visibility head')
+    if args.leaf_color_weight and (not args.color_head_only or args.source_view_weight
+                                    or not (args.dsec_temporal_cameras or args.eventscape_cameras)):
+        raise ValueError('Leaf color supervision requires color-only training and temporal source labels')
     if args.source_view_weight and not (args.eventscape_cameras or args.dsec_temporal_cameras):
         raise ValueError('Source-view supervision requires EventScape or DSEC temporal cameras')
     if not np.isfinite(args.rgb_teacher_weight) or args.rgb_teacher_weight < 0:
@@ -694,7 +713,7 @@ def main(args):
         config.pop('init_head')
     if not args.lpips_weight:
         config.pop('lpips_weight')
-    for key in ('mse_weight','gradient_weight'):
+    for key in ('mse_weight','gradient_weight','color_head_only','leaf_color_weight'):
         if not config[key]:
             config.pop(key)
     if not args.source_view_weight:
@@ -811,6 +830,10 @@ if __name__=='__main__':
     parser.add_argument('--init-head',type=Path,help='Start from a trained head with identical frozen geometry')
     parser.add_argument('--source-view-weight',type=float,default=0.,
                         help='Weight of the mean photometric loss on the two source RGB views')
+    parser.add_argument('--color-head-only', action='store_true',
+                        help='Fine-tune only the pixel color predictor of a trained visibility head')
+    parser.add_argument('--leaf-color-weight',type=float,default=0.,
+                        help='Supervise visible leaf gray using the calibrated source frames')
     parser.add_argument('--rgb-teacher-weight',type=float,default=0.,
                         help='Training-only weight of DVLT RGB encoder token loss on the two source renders')
     parser.add_argument('--source-camera-control',action='store_true',

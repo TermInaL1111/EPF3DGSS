@@ -227,3 +227,8 @@
 
 - Replica 五场景干预已复算，245 个查询原分数与存档的最大差小于 0.0001。真实源灰度让各场景校正 PSNR 提高 3.29–4.60 dB，仅换参考源位姿的绝对变化低于 0.026 dB。 [表 31b](nextplan/1203.md) · [五场景同窗归档](../results/replica_source_controls/)
 - 同批 18 帧预测的联合对齐和顺序拼接已完成。五场景逐轨迹复算一致。联合对齐的均值 ATE 高于现有顺序拼接，保留原方法。 [表 31c](nextplan/1203.md) · [轨迹原始数据](../results/replica_pose_stitching/comparison.json)
+
+## 2026-12-02 源灰度直接监督的颜色头训练
+
+- GPU 1 已启动 2,000 步配对训练，对照只用目标渲染损失，第二组额外监督可见叶的源灰度。两臂从已校验的同一 12k 权重出发，冻结高斯几何与其余特征层。冒烟已逐张量确认只更新颜色 MLP 的四个张量。
+- 训练留存 1,000 和 2,000 步权重，完成后核对逐训练窗、验证对照及权重哈希，再自动备份。验证门槛通过后才跑 DSEC、EventScape、MVSEC 与 Replica。GPU 0 同时完成 IncEventGS office3。 [实验协议](nextplan/1203.md) · [自动入口](../scripts/launch_color_only_training.py)
