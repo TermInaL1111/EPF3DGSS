@@ -11,11 +11,21 @@ export TORCH_EXTENSIONS_DIR="$run/epf_render_attribute_extensions"
 export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
 mkdir -p "$TORCH_EXTENSIONS_DIR"
 sha256sum -c "$backup/input_sha256.txt"
+out="$run/render_attribute_controls"
+source_color=()
+case "${1:-attributes}" in
+    attributes) ;;
+    source-color)
+        out="$run/render_source_color"
+        source_color=(--render-source-color)
+        ;;
+    *) exit 2 ;;
+esac
 python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fields" \
-    "$backup/event_dvlt_realm_20k.pt" "$run/render_attribute_controls" \
+    "$backup/event_dvlt_realm_20k.pt" "$out" \
     --eventscape-root /data/userwj/datasets/EventScape \
     --eventscape-cameras "$run/eventscape_rgbd_cameras" \
     --dsec-temporal-cameras "$run/dsec_temporal_cameras" \
     --geometry predicted --known-source-intrinsics --target-offset 4 --head octree_pixel_visibility_only \
     --init-head "$backup/octree_visibility_12k.pt" --steps 0 --seed 11 --lpips \
-    --render-attribute-controls --test-limit 12
+    --render-attribute-controls --test-limit 12 "${source_color[@]}"

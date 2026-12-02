@@ -17,6 +17,7 @@ ARMS = ('target_color', 'half_scale', 'target_color_half_scale')
 def archive(run, baseline, destination):
     report = {}
     config = read_json(run / 'config.json')
+    arms_to_measure = (*ARMS,'source_color') if config.get('render_source_color') else ARMS
     for dataset in ('dsec', 'eventscape'):
         name = f'val_test_{dataset}.json'
         rows = indexed(read_json(run / name), 'sequence', 'frame')
@@ -31,13 +32,13 @@ def archive(run, baseline, destination):
         if max(deviations) > .001:
             raise ValueError(f'{dataset}: unmodified render differs from the reference')
         arms = {'matched': {m: fmean(score(row, 'matched', m) for row in rows.values()) for m in METRICS}}
-        for arm in ARMS:
+        for arm in arms_to_measure:
             arms[arm] = {m: fmean(row['render_attribute_controls'][arm][m] for row in rows.values())
                          for m in METRICS}
         report[dataset] = dict(
             windows=len(rows), source_windows=[list(key) for key in rows], means=arms,
             max_baseline_metric_drift=max(deviations),
-            psnr_delta={arm: arms[arm]['psnr']-arms['matched']['psnr'] for arm in ARMS},
+            psnr_delta={arm: arms[arm]['psnr']-arms['matched']['psnr'] for arm in arms_to_measure},
         )
     hashes = {key: sha256(Path(config[key]).read_bytes()).hexdigest()
               for key in ('geometry_checkpoint', 'init_head')}

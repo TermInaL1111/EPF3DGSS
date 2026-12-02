@@ -206,3 +206,6 @@
 ## 2026-12-02 IncEventGS 光度口径复核
 
 - 对 DSEC 与 EventScape 的四个片段、八组方法渲染用 IncEventGS 发布的原版 PSNR 脚本复算。逐片段池化的校正 PSNR 与存档最大相差 0.000000064 dB，结果排序与逐目标均值相同。新增证据保留两种聚合口径。 [上游程序复算](../results/inceventgs_local/upstream_photometry_audit.json)
+
+- 主模型固定几何诊断已完成。原 12k 渲染逐窗复核通过。减半高斯尺度使 DSEC / EventScape PSNR 下降 3.322 / 0.933 dB。目标颜色诊断提高 2.901 / 6.826 dB。两域各 12 窗，使用真值的两组分数仅归入诊断。 [表 39](nextplan/1203.md) · [归档与同窗图](../results/render_attribute_controls/)
+- 已启动源颜色诊断，沿用完全相同的 24 个留出窗口，以参考源相机从源时刻灰度图采样，按投影深度过滤遮挡点。源灰度仍只用于诊断。原事件预测从备份权重重新计算，结果将独立归档。

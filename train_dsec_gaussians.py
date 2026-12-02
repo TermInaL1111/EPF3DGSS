@@ -53,6 +53,32 @@ def render_attribute_controls(cloud, query, intrinsics, target):
     }
 
 
+def source_color_control(cloud, source_poses, intrinsics, source_gray):
+    """Sample source gray only where the predicted centers pass a source-view depth test."""
+    height, width = source_gray.shape[-2:]
+    centers = cloud['centers'][0].float()
+    poses = source_poses.float()
+    camera = (centers[None] - poses[:, None, :3, 3]) @ poses[:, :3, :3]
+    pix = camera @ intrinsics.float().T
+    coordinates = pix[..., :2] / pix[..., 2:].clamp_min(1e-6)
+    limits = coordinates.new_tensor((width, height))
+    z = camera[..., 2]
+    valid = (z > 0) & ((coordinates >= 0) & (coordinates < limits)).all(-1)
+    x, y = coordinates.long().unbind(-1)
+    index = y.clamp(0, height-1) * width + x.clamp(0,width-1)
+    z_buffer = z.new_full((len(poses), height*width), torch.inf)
+    z_buffer.scatter_reduce_(1, index, z.masked_fill(~valid,torch.inf), reduce='amin')
+    closest = z_buffer.gather(1,index)
+    visible = valid & (z - closest <= .02 * z)
+    grid = (coordinates / limits * 2 - 1).unsqueeze(1)
+    samples = F.grid_sample(source_gray[:, None],grid,align_corners=False,
+                            padding_mode='border')[:, 0, 0]
+    count = visible.sum(0)
+    color = (samples * visible).sum(0) / count.clamp_min(1)
+    fallback = cloud['gray'][0,:,0]
+    return {**cloud, 'gray': torch.where(count > 0,color,fallback)[None,:,None]}
+
+
 def geometry_audit(cloud, depth, intrinsics, poses, query, query_k):
     estimate = cloud['source_depth']
     valid = (depth > 0) & torch.isfinite(estimate) & (estimate > 0)
@@ -279,6 +305,11 @@ def run(args, data, checkpoint, test):
             image = render(cloud,query,render_k)
         if render_controls is not None:
             render_controls.update(render_attribute_controls(cloud,query,render_k,gray/255))
+            if args.render_source_color:
+                source_pose,source_k,source_gray = (torch.as_tensor(x,device=image.device,dtype=torch.float32)
+                                                   for x in data[item[0]].source_supervision(item[1]))
+                painted = source_color_control(cloud,source_pose,source_k,source_gray/255)
+                render_controls['source_color'] = render(painted,query,render_k)
         count = cloud.get('gaussian_count')
         if (args.eventscape_cameras or args.dsec_temporal_cameras) and count is None:
             count = (cloud['centers'].shape[1],)
@@ -527,6 +558,9 @@ def main(args):
         raise ValueError('Metric-boundary comparison requires a frozen render head with known intrinsics')
     if args.render_attribute_controls and (args.steps or not args.init_head or not args.known_source_intrinsics):
         raise ValueError('Rendering controls require a frozen render head with known intrinsics')
+    if args.render_source_color and (not args.render_attribute_controls
+                                     or not (args.dsec_temporal_cameras or args.eventscape_cameras)):
+        raise ValueError('Source-color control requires the rendering diagnostic with temporal cameras')
     if args.test_limit is not None and args.test_limit<1:
         raise ValueError('Test limit must be positive')
     if args.source_camera_control and (args.steps or not args.init_head):
@@ -631,7 +665,7 @@ def main(args):
     for key in ('metric_boundary_comparison','test_limit'):
         if config[key] is None:
             config.pop(key)
-    for key in ('appearance_control', 'validation_only','render_attribute_controls'):
+    for key in ('appearance_control','validation_only','render_attribute_controls','render_source_color'):
         if not config[key]:
             config.pop(key)
     if args.lr == 3e-4:
@@ -714,6 +748,8 @@ if __name__=='__main__':
     parser.add_argument('--test-limit',type=int,help='Limit scored test windows per domain for integration checks')
     parser.add_argument('--render-attribute-controls',action='store_true',
                         help='Diagnose target-color oracle and half-scale footprint on evenly sampled test windows')
+    parser.add_argument('--render-source-color',action='store_true',
+                        help='Also diagnose copying gray from calibrated source images')
     parser.add_argument('--preserve-boundary-scale', action='store_true')
     parser.add_argument('--event-leaves', action='store_true', help='Use event priority for octree selection')
     parser.add_argument('--lpips',action='store_true',help='Report VGG and AlexNet LPIPS during validation')
