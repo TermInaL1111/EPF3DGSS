@@ -56,6 +56,12 @@ class MVSECTemporalGaussianSequence:
             for axis in range(3)],axis=-1)
         return np.linalg.solve(poses[0],poses)
 
+    def source_supervision(self, index):
+        frames = [index, index + 4]
+        images = np.stack([cv2.remap(self.camera['image_raw'][i], *self.inverse, cv2.INTER_LINEAR)
+                           for i in frames])
+        return self.relative_poses(frames), self.intrinsics, images
+
     def event_observation(self, index):
         """Target-side interval immediately preceding the center RGB frame."""
         start, stop = index+1, index+2

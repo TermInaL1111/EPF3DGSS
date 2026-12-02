@@ -1,0 +1,29 @@
+{
+  "root": "/data/userwj/datasets/MVSEC/indoor_flying",
+  "assets": "/data/userwj/checkpoints/epf",
+  "f3_repository": "/data/userwj/projects/epf-deps/fast-feature-fields",
+  "geometry_checkpoint": "/data/userwj/epf-runs/weight_backups/2026-12-02_photometric_sweep/event_dvlt_realm_20k.pt",
+  "out": "/data/userwj/epf-runs/mvsec_color_adaptation_20261202/render_only",
+  "train": [
+    "indoor_flying4"
+  ],
+  "val": [
+    "indoor_flying4"
+  ],
+  "mvsec_validation_tail": 0.25,
+  "geometry": "predicted",
+  "head": "octree_pixel_visibility_only",
+  "lpips": true,
+  "init_head": "/data/userwj/epf-runs/weight_backups/2026-12-02_photometric_sweep/octree_visibility_12k.pt",
+  "color_head_only": true,
+  "target_offset": 2,
+  "known_source_intrinsics": true,
+  "lr": 0.0001,
+  "mvsec_calibration": "/data/userwj/datasets/MVSEC/indoor_flying/calibration/camchain-imucam-indoor_flying.yaml",
+  "steps": 1000,
+  "ssim_weight": 0.2,
+  "save_every": 500,
+  "seed": 11,
+  "val_limit": 24,
+  "validation_only": true
+}

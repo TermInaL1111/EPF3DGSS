@@ -23,14 +23,25 @@ from event_dvlt import EventDVLT, load_rgb, voxelize
 from event_field import EventField
 
 
-def depth_objective(raw, target):
+def depth_objective(raw, target, metric_weight=.1):
     estimate = raw['depth'][0,...,0].float()
     valid = torch.isfinite(target) & (target>=.1) & (target<=200)
     if valid.sum()<16:
         raise ValueError('Supervised depth needs at least 16 valid labelled pixels')
     residual = estimate[valid].clamp_min(1e-6).log()-target[valid].log()
     centered = residual-residual.mean()
-    return F.smooth_l1_loss(centered,torch.zeros_like(centered),beta=.2) + .1*residual.abs().mean()
+    return F.smooth_l1_loss(centered,torch.zeros_like(centered),beta=.2) + metric_weight*residual.abs().mean()
+
+
+def ray_objective(prediction, target):
+    prediction, target = prediction.float(), target.float()
+    angular = (1 - F.cosine_similarity(prediction[..., :3], target[..., :3], dim=-1)).mean()
+    def relative_centers(rays):
+        centers = rays[..., 3:].flatten(2, -2).mean(2)
+        motion = centers[:, 1:] - centers[:, :1]
+        rms = motion.square().sum(-1).mean(-1, keepdim=True).clamp_min(1e-6).sqrt()
+        return motion / rms[..., None]
+    return angular + F.smooth_l1_loss(relative_centers(prediction), relative_centers(target), beta=.2)
 
 
 def main(args, stack):
@@ -38,7 +49,9 @@ def main(args, stack):
         raise ValueError('--cover-train requires --max-steps')
     if args.realm_progress_epochs is not None and (not args.realm or args.realm_progress_epochs < 1):
         raise ValueError('--realm-progress-epochs requires --realm and a positive value')
-    if args.supervised_depth and (not args.eventscape or args.init_geometry):
+    if args.refine_geometry and (not args.init_geometry or not args.supervised_depth or not args.distill_weight):
+        raise ValueError('Geometry refinement uses initialized EventScape depth training with a frozen RGB teacher')
+    if args.supervised_depth and (not args.eventscape or (args.init_geometry and not args.refine_geometry)):
         raise ValueError('Matched supervision uses EventScape and the original student initialization')
     if not math.isfinite(args.distill_weight) or args.distill_weight<0 or (not args.supervised_depth and args.distill_weight!=1):
         raise ValueError('A nonnegative custom distillation weight requires depth supervision')
@@ -108,6 +121,8 @@ def main(args, stack):
     if not args.supervised_depth:
         config.pop('supervised_depth')
         config.pop('distill_weight')
+    if not args.refine_geometry:
+        config.pop('refine_geometry')
     config.update(train_pairs=len(train), val_pairs=len(val), schedule_steps=horizon, actual_epochs=last_epoch)
     if args.resume:
         recorded = json.loads((args.out/'config.json').read_text())
@@ -151,8 +166,9 @@ def main(args, stack):
                 digest.update(name.encode())
                 digest.update(parameter.detach().cpu().contiguous().numpy().tobytes())
         (args.out/'initial_adapter_sha256.txt').write_text(digest.hexdigest()+'\n')
-    opt = torch.optim.AdamW([{'params': slow, 'lr': 3e-5},
-                             {'params': fast, 'lr': 3e-4}], weight_decay=.05)
+    learning_rate_factor = .15 if args.refine_geometry else 1.
+    opt = torch.optim.AdamW([{'params': slow, 'lr': 3e-5 * learning_rate_factor},
+                             {'params': fast, 'lr': 3e-4 * learning_rate_factor}], weight_decay=.05)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(opt, horizon)
 
     mask_rng = torch.Generator(device="cuda").manual_seed(args.seed+2) if args.max_steps else None
@@ -179,7 +195,7 @@ def main(args, stack):
         seq, views = item
         return torch.stack([labelled_depth(seq,index) for index in views]).cuda() if args.supervised_depth else None
 
-    def compare(voxel, field, target, steps, epoch=None, depth=None):
+    def compare(voxel, field, target, steps, epoch=None, depth=None, teacher_rays=None):
         mask, input_mask = None, None
         if args.realm and epoch is not None:
             # Max-pool occupancy directly to DVLT's 12x16 grid, preserving isolated events.
@@ -192,7 +208,10 @@ def main(args, stack):
         with torch.autocast('cuda', dtype=torch.bfloat16):
             tokens, pos, _ = student.geometry(voxel, field, steps=steps, input_mask=input_mask)
             estimates = student.backbone._decode(tokens,168,224,1,voxel.shape[1],pos) if depth is not None else None
-        supervised = depth_objective(estimates,depth) if estimates is not None else tokens.new_zeros(())
+        supervised = (depth_objective(estimates, depth, metric_weight=0. if args.refine_geometry else .1)
+                      if estimates is not None else tokens.new_zeros(()))
+        if teacher_rays is not None:
+            supervised = supervised + .3 * ray_objective(estimates['rays'], teacher_rays)
         distilled = deja_events_distance(tokens,target,mask) if target is not None else tokens.new_zeros(())
         return supervised + args.distill_weight*distilled, supervised, distilled
 
@@ -298,14 +317,19 @@ def main(args, stack):
             frames = clips[seq][pair[0]][:count]
             voxel, field, rgb = inputs((seq,frames))
             steps = sample_shared_steps(teacher if teacher is not None else student.backbone,k_rng)
-            target = None
+            target = teacher_rays = None
             if teacher is not None:
                 with torch.autocast('cuda', dtype=torch.bfloat16):
                     target = teacher_final_tokens(teacher, rgb, steps)
+                    if args.refine_geometry == 'depth_pose':
+                        with torch.no_grad():
+                            pos = teacher._get_rope_positions(len(frames), 168, 224, rgb.device)
+                            teacher_rays = teacher._decode(target, 168, 224, 1, len(frames), pos)['rays']
             curriculum_epoch = epoch
             if args.realm_progress_epochs:
                 curriculum_epoch = 1+(step*args.realm_progress_epochs)//horizon
-            loss,supervised,distilled = compare(voxel,field,target,steps,curriculum_epoch,depth_inputs((seq,frames)))
+            loss,supervised,distilled = compare(voxel,field,target,steps,curriculum_epoch,
+                                               depth_inputs((seq,frames)), teacher_rays)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             norm = torch.nn.utils.clip_grad_norm_(slow+fast, 1., error_if_nonfinite=True)
@@ -344,6 +368,8 @@ if __name__ == '__main__':
     parser.add_argument('--f3', type=Path)
     parser.add_argument('--realm', action='store_true')
     parser.add_argument('--supervised-depth',action='store_true',help='Use train-split EventScape depth for matched teacher ablations')
+    parser.add_argument('--refine-geometry', choices=('depth', 'depth_pose'),
+                        help='Warm-start shape supervision, optionally with RGB teacher ray geometry')
     parser.add_argument('--distill-weight',type=float,default=1.,help='Weight of RGB token loss when supervising depth')
     parser.add_argument('--step-gating', choices=('frozen','unfrozen','saag'), default='saag',
                         help='Freeze DVLT gates, train DVLT gates alone, or also train patch corrections')

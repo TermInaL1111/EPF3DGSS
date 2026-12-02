@@ -211,16 +211,21 @@ def run(args, data, checkpoint, test):
     eval_only = args.steps == 0 and args.init_head is not None
     train = [] if eval_only else [(s,i) for s in args.train for i in data[s].indices]
     val = [] if eval_only else [(s,i) for s in args.val for i in data[s].indices]
+    if args.mvsec_validation_tail:
+        tail = int(len(train) * (1 - args.mvsec_validation_tail))
+        start = train[tail][1]
+        val, train = train[tail:], [item for item in train[:tail] if item[1] + 4 < start - 18]
     if not eval_only and args.mvsec_calibration:
-        val = [(seq, indices[i]) for seq in args.val
-               if (indices := data[seq].indices)
+        grouped = {seq: [frame for name, frame in val if name == seq] for seq in args.val}
+        val = [(seq, indices[i]) for seq, indices in grouped.items() if indices
                for i in np.linspace(0,len(indices)-1,min(len(indices),args.val_limit),dtype=int)]
     elif not eval_only and len(val)>args.val_limit:
         val = [val[i] for i in np.linspace(0,len(val)-1,args.val_limit,dtype=int)]
     if not eval_only and (not train or not val):
         raise ValueError('Both splits require usable source and target windows')
     mixed = bool(args.eventscape_root)
-    train_rng = torch.Generator().manual_seed(args.seed) if mixed else None
+    fixed_schedule = mixed or bool(args.mvsec_validation_tail)
+    train_rng = torch.Generator().manual_seed(args.seed) if fixed_schedule else None
     print('training windows',len(train),'validation windows',len(val),flush=True)
     temporal = bool(args.mvsec_calibration or args.eventscape_cameras or args.dsec_temporal_cameras)
 
@@ -500,7 +505,7 @@ def run(args, data, checkpoint, test):
     if not eval_only:
         evaluate(val,'000000')
     for step in range(1,args.steps+1):
-        if mixed:
+        if fixed_schedule:
             position = (step-1) % len(train)
             if position == 0:
                 order = torch.randperm(len(train),generator=train_rng).tolist()
@@ -533,7 +538,7 @@ def run(args, data, checkpoint, test):
         loss.backward()
         norm = torch.nn.utils.clip_grad_norm_(params.values(),1.,error_if_nonfinite=True)
         optimizer.step()
-        if mixed:
+        if fixed_schedule:
             with (args.out/'train.jsonl').open('a') as stream:
                 row = dict(step=step, sequence=item[0], frame=item[1],
                            loss=float(loss.detach()), grad_norm=float(norm))
@@ -590,6 +595,11 @@ def run(args, data, checkpoint, test):
 def main(args):
     if args.validation_only and not args.steps:
         raise ValueError('Validation-only training requires a positive step budget')
+    if args.mvsec_validation_tail and (
+            not args.mvsec_calibration or not args.color_head_only or not args.validation_only
+            or len(args.train or ()) != 1 or args.val
+            or not 0 < args.mvsec_validation_tail < .5):
+        raise ValueError('MVSEC tail validation requires one training flight and no explicit validation flight')
     if args.appearance_control and (args.steps or args.head not in ('octree_pixel', *VISIBILITY_HEADS)):
         raise ValueError('Appearance control requires evaluation of a frozen pixel-color octree head')
     if not np.isfinite(args.source_view_weight) or args.source_view_weight < 0:
@@ -599,7 +609,8 @@ def main(args):
     if args.color_head_only and (not args.init_head or not args.steps or args.head not in VISIBILITY_HEADS):
         raise ValueError('Color-only training requires an initialized visibility head')
     if args.leaf_color_weight and (not args.color_head_only or args.source_view_weight
-                                    or not (args.dsec_temporal_cameras or args.eventscape_cameras)):
+                                    or not (args.dsec_temporal_cameras or args.eventscape_cameras
+                                            or args.mvsec_calibration)):
         raise ValueError('Leaf color supervision requires color-only training and temporal source labels')
     if args.source_view_weight and not (args.eventscape_cameras or args.dsec_temporal_cameras):
         raise ValueError('Source-view supervision requires EventScape or DSEC temporal cameras')
@@ -675,6 +686,8 @@ def main(args):
             eventscape_splits = {'test': eventscape_splits['test']} if eventscape_splits else {}
             dsec_splits = {'test': dsec_splits['test']} if dsec_splits else {}
             args.train, args.val = [], []
+    elif args.mvsec_validation_tail:
+        args.val = args.train.copy()
     elif not args.train or not args.val:
         raise ValueError('Specify both --train and --val')
     if args.head is None:
@@ -693,11 +706,13 @@ def main(args):
     if args.event_weight and (not args.mvsec_calibration or args.head != 'voxel' or
                               not np.isfinite(args.event_threshold) or args.event_threshold <= 0):
         raise ValueError('Event supervision requires an MVSEC voxel head and a positive threshold')
-    if set(args.train)&set(args.val):
+    if set(args.train)&set(args.val) and not args.mvsec_validation_tail:
         raise ValueError('Specify nonoverlapping training and validation sequences')
     config = {k:str(v) if isinstance(v,Path) else v for k,v in vars(args).items()}
     if args.mvsec_calibration is None:
         config.pop('mvsec_calibration')
+    if not args.mvsec_validation_tail:
+        config.pop('mvsec_validation_tail')
     for key in ('eventscape_cameras','dsec_temporal_cameras','eventscape_root'):
         if config[key] is None:
             config.pop(key)
@@ -792,7 +807,7 @@ def main(args):
                 for label,(names,native) in list(test.items()):
                     test[label] = ([name for name in names if name in present],native)
             if not test:
-                for sequence in args.train+args.val:
+                for sequence in dict.fromkeys(args.train+args.val):
                     if args.mvsec_calibration:
                         from mvsec_gaussian_data import MVSECTemporalGaussianSequence
 
@@ -809,6 +824,8 @@ if __name__=='__main__':
         parser.add_argument(key,type=Path)
     parser.add_argument('--train',nargs='+')
     parser.add_argument('--val',nargs='+')
+    parser.add_argument('--mvsec-validation-tail', type=float, default=0,
+                        help='Fraction of one MVSEC training flight to reserve for internal validation')
     parser.add_argument('--geometry',choices=('calibrated','predicted'),required=True)
     parser.add_argument('--head',choices=('legacy','fixed','voxel','octree','octree_pixel',*VISIBILITY_HEADS,'octree_pixel_center','octree_pixel_fine','octree_pixel_deep','vg2gt','vg2gt_pixel','vg2gt_octree'),
                         help='Defaults to fixed for predicted geometry from full-coverage distillation')
