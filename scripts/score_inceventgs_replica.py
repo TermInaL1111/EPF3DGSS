@@ -37,10 +37,11 @@ def score(workspace, scene, epf):
     if set(observed) != set(frames):
         raise ValueError('IncEventGS export has missing or extra query frames')
     ground_truth, rendered = [], []
-    rendered_hashes = {}
+    rendered_hashes, target_hashes = {}, {}
     for frame in frames:
         path = observed[frame]
-        if digest(selected / 'img_eval/gt' / path.name) != digest(images[frame]):
+        target_hashes[str(frame)] = digest(images[frame])
+        if digest(selected / 'img_eval/gt' / path.name) != target_hashes[str(frame)]:
             raise ValueError(f'Target image does not match the common dataset frame {frame}')
         expected, prediction = (cv2.imread(str(p), cv2.IMREAD_GRAYSCALE) for p in (images[frame], path))
         if any(p is None or list(p.shape[::-1]) != reference['resolution'] for p in (expected, prediction)):
@@ -72,7 +73,7 @@ def score(workspace, scene, epf):
         timing=(workspace/'runtime.log').read_text().strip(),
         scores=summary, brightness=brightness,
         rows=[dict(frame=frame, **row) for frame,row in zip(frames,rows,strict=True)],
-        render_sha256=rendered_hashes,
+        render_sha256=rendered_hashes, target_sha256=target_hashes,
         trajectory=dict(sha256={key:digest(path) for key,path in paths.items()}, frames=len(errors),
                         reference_max_residual_m=float(reference_errors.max()),
                         errors_m=errors.tolist(), sim3_scale=scale, ate_m=fmean(errors**2)**0.5),
