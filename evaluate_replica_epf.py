@@ -15,7 +15,7 @@ import yaml
 from gsplat import rasterization
 
 from dsec_data import camera_matrix, resize_intrinsics
-from evaluate_inceventgs_pair import aligned_scores
+from evaluate_inceventgs_pair import aligned_scores, score_views
 from evaluate_tumvie_trajectory import append_clip
 from event_dvlt import EventDVLT, load_scene_weights, voxelize
 from image_metrics import PerceptualMetrics, gray_metrics
@@ -105,6 +105,16 @@ def evaluate(args):
     prediction = fit_trace(model,voxels,tracked,steps)
     errors,scale = sim3_errors(prediction[:,:3,3],poses[tracked,:3,3])
     rendered, expected, rows = [], [], []
+    controls = {name: [] for name in ('reference_poses','source_gray','reference_poses_and_gray')}
+    if args.source_controls:
+        from train_dsec_gaussians import source_color_control
+
+    def render_cloud(cloud, query):
+        image, _, _ = rasterization(
+            cloud['centers'], cloud['quats'], cloud['scales'], cloud['opacity'], cloud['gray'],
+            torch.linalg.inv(query)[:,None], k_query[:,None], *size, packed=False, eps2d=.25)
+        return image[0,0,:,:,0].clamp(0,1)
+
     for frame,(left,right) in zip(queries,pairs,strict=True):
         target = cv2.imread(str(images[frame]),cv2.IMREAD_GRAYSCALE)
         if target is None or target.shape[::-1]!=size:
@@ -116,14 +126,25 @@ def evaluate(args):
         start = perf_counter()
         with torch.autocast('cuda',dtype=torch.bfloat16):
             cloud = model(packet,field,steps=steps,source_cameras=(k_source,None))
-        image,_,_ = rasterization(cloud['centers'],cloud['quats'],cloud['scales'],cloud['opacity'],cloud['gray'],
-                                  torch.linalg.inv(query)[:,None],k_query[:,None],*size,packed=False,eps2d=.25)
-        rendered.append(image[0,0,:,:,0].clamp(0,1))
+        rendered.append(render_cloud(cloud,query))
         torch.cuda.synchronize()
         expected.append(target)
         rows.append(dict(target_frame=int(frame),source_frames=[int(left),int(right)],
                          target_seconds=float(times[frame]),source_seconds=times[[left,right]].tolist(),
                          forward_render_seconds=perf_counter()-start))
+        if args.source_controls:
+            calibrated = torch.from_numpy(np.linalg.solve(poses[left],poses[[left,right]])).float().cuda()
+            predicted = torch.eye(4,device=packet.device).repeat(2,1,1)
+            predicted[1,:3,:3] = cloud['rotation'][0]
+            predicted[1,:3,3] = cloud['translation'][0]
+            gray = torch.as_tensor(np.stack([cv2.imread(str(images[i]), cv2.IMREAD_GRAYSCALE)
+                                            for i in (left,right)]), device=packet.device).float()/255
+            with torch.autocast('cuda',dtype=torch.bfloat16):
+                guide = model(packet,field,steps=steps,source_cameras=(k_source,calibrated[None]))
+            controls['reference_poses'].append(render_cloud(guide,query))
+            for label, gaussians, views in (('source_gray',cloud,predicted), ('reference_poses_and_gray',guide,calibrated)):
+                colored = source_color_control(gaussians,views,k_query[0],gray)
+                controls[label].append(render_cloud(colored,query))
     rendered = torch.stack(rendered)
     target = torch.from_numpy(np.stack(expected)).cuda()
     perceptual = PerceptualMetrics('cuda')
@@ -153,10 +174,25 @@ def evaluate(args):
                                   sim3_scale=scale, errors_m=errors.tolist(),
                                   ate_m=float(np.sqrt(np.mean(errors**2)))))
     (args.out/'results.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
+    if args.source_controls:
+        all_scores = {}
+        first_preview = [target[0].float()/255, rendered[0]]
+        for name, images in controls.items():
+            changes = torch.stack(images)
+            control_rows, metrics, fit, _ = score_views(changes,target,perceptual)
+            all_scores[name] = dict(scores=metrics, brightness=fit, rows=control_rows)
+            first_preview.append(changes[0])
+        panel = torch.cat(first_preview,dim=1).mul(255).round().byte().cpu().numpy()
+        if not cv2.imwrite(str(args.out/'source_controls.png'),panel):
+            raise OSError('Could not save source control renders')
+        data = dict(baseline=summary, frames=[int(frame) for frame in queries], controls=all_scores)
+        (args.out/'source_controls.json').write_text(json.dumps(data,indent=2,allow_nan=False)+'\n')
 
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('scene','config','assets','weights','out'):
         parser.add_argument(name,type=Path)
+    parser.add_argument('--source-controls', action='store_true',
+                        help='Compare source pose and gray interventions on the same official queries')
     evaluate(parser.parse_args())
