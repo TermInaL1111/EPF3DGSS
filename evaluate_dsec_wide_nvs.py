@@ -80,12 +80,65 @@ def metric_readout_scores(clouds, reference_depth, poses, source_k):
                 depth_scored_pixels=common.sum(dim=(-2,-1)).tolist())
 
 
+def swap_predicted_geometry(model, refined, baseline, inputs, intrinsics, steps):
+    """Use the same two event packets to isolate the learned geometry outputs."""
+    voxel, feature, detail = inputs
+    options = dict(detail_field=detail, steps=steps)
+    candidate = refined(voxel, feature, source_cameras=(intrinsics, None), return_geometry=True, **options)
+
+    def source_pose(cloud):
+        fitted = cloud['fitted_c2w']
+        relative = torch.linalg.solve(fitted[:, :1], fitted)
+        relative[..., :3, 3] *= cloud['metric_scale']
+        return relative
+
+    original_pose, refined_pose = map(source_pose, (baseline, candidate))
+    raw = baseline['raw_geometry']
+    candidate_raw = candidate['raw_geometry']
+    refined_depth = (candidate_raw['depth'], raw['depth_conf'])
+    refined_depth_conf = (candidate_raw['depth'], candidate_raw['depth_conf'])
+    variants = {
+        'epf_warm_pose': (model, refined_pose, None),
+        'epf_warm_depth': (model, original_pose, refined_depth),
+        'epf_warm_pose_depth': (model, refined_pose, refined_depth),
+        'epf_warm_pose_depth_conf': (model, refined_pose, refined_depth_conf),
+        'epf_warm_pose_depth_features': (refined, refined_pose, refined_depth),
+    }
+    swaps = {
+        label: scene_model(voxel, feature, source_cameras=(intrinsics, pose), depth_readout=depth, **options)
+        for label, (scene_model, pose, depth) in variants.items()
+    }
+    for label, (_, pose, depth) in variants.items():
+        swap = swaps[label]
+        expected_depth = baseline['source_depth'] if depth is None else candidate['source_depth']
+        if (not torch.equal(swap['source_depth'], expected_depth)
+                or not torch.equal(swap['rotation'], pose[:, 1, :3, :3])
+                or not torch.equal(swap['translation'], pose[:, 1, :3, 3])):
+            raise ValueError(f'{label} did not preserve the specified source depth and pose')
+    return {'epf_warm_full': candidate} | swaps
+
+
 def epf_renderer(args):
     from event_dvlt import EventDVLT, load_scene_weights, render, voxelize
     from event_field import EventField
 
     model = EventDVLT(args.assets).cuda().eval()
-    steps, use_f3 = load_scene_weights(model, torch.load(args.weights, map_location='cpu', weights_only=True))
+    baseline_weights = torch.load(args.weights, map_location='cpu', weights_only=True)
+    steps, use_f3 = load_scene_weights(model, baseline_weights)
+    refined = None
+    if args.geometry_swap:
+        refined_weights = torch.load(args.geometry_swap, map_location='cpu', weights_only=True)
+        prefixes = ('gs_head.', 'geometry_features.', 'field_features.')
+        frozen = {key: tensor for key, tensor in baseline_weights['model'].items()
+                  if key.startswith(prefixes) or key == 'log_metric_scale'}
+        if (refined_weights.get('head') != baseline_weights.get('head') or not frozen
+                or any(not torch.equal(tensor, refined_weights['model'][key]) for key, tensor in frozen.items())):
+            raise ValueError('Geometry swap requires the same Gaussian head, projections and scale')
+        refined = EventDVLT(args.assets).cuda().eval()
+        if load_scene_weights(refined, refined_weights) != (steps, use_f3):
+            raise ValueError('Geometry swap requires the same recurrence and event representation')
+        del refined_weights
+    del baseline_weights
     fields = [EventField(args.repository, args.assets / 'f3.pth', stride) for stride in (4, 8)] if use_f3 else []
     readouts = {}
     directions = {}
@@ -122,7 +175,7 @@ def epf_renderer(args):
             with torch.autocast('cuda', dtype=torch.bfloat16):
                 clouds[label] = model(x.float(), f.float(), detail_field=detail_f.float(),
                                       steps=steps, source_cameras=(intrinsics, reference),
-                                      return_geometry=args.geometry_controls and label=='epf_predicted')
+                                      return_geometry=(args.geometry_controls or refined is not None) and label=='epf_predicted')
         metadata = {}
         if args.geometry_controls:
             from nvs_geometry_controls import reference_controls
@@ -132,6 +185,14 @@ def epf_renderer(args):
                 with torch.autocast('cuda', dtype=torch.bfloat16):
                     clouds[f'epf_{label}'] = model(voxel.float(), feature.float(), detail_field=detail.float(),
                                                    steps=steps, source_cameras=(intrinsics, pose), **options)
+        if refined is not None:
+            original = clouds['epf_predicted']
+            inputs = (voxel.float(), feature.float(), detail.float())
+            with torch.autocast('cuda', dtype=torch.bfloat16):
+                swaps = swap_predicted_geometry(model, refined, original, inputs, intrinsics, steps)
+            clouds.update(swaps)
+            metadata.update(metric_readout_scores({'epf_predicted': original} | swaps,
+                                                  reference_depth, poses, source_k))
         duration = voxel.new_tensor([elapsed]) if readouts or directions else None
         if readouts:
             for label, readout in readouts.items():
@@ -281,7 +342,7 @@ def evaluate(args):
                 packets = [source.packet(0, frames[o]) for o in offsets]
                 event_poses = on_gpu(np.asarray(span['event_c2w'])[offsets])
                 reference_depth = None
-                if args.geometry_controls or args.metric_readouts or args.direction_readouts:
+                if args.geometry_controls or args.metric_readouts or args.direction_readouts or args.geometry_swap:
                     from evaluate_dsec_temporal_geometry import reference_depth as read_depth
 
                     reference_depth = on_gpu(np.stack([read_depth(source,frames[o]) for o in offsets]))[None]
@@ -333,6 +394,8 @@ def evaluate(args):
         report.update(pose_chain_sha256=file_sha256(args.pose_chain),speed_readout_sha256=file_sha256(args.chain_speed),
                       pose_input_offsets=CHAIN_SOURCE_OFFSETS,gaussian_input_offsets=offsets,
                       target_offsets=target_offsets,event_window_us=manifest['event_window_us'],pose_chain_split=args.chain_split)
+    if args.geometry_swap:
+        report['geometry_swap_sha256'] = file_sha256(args.geometry_swap)
     return report
 
 
@@ -352,13 +415,16 @@ if __name__ == '__main__':
                           help='Evaluate learned metric corrections using frozen EPF')
     readouts.add_argument('--direction-readouts',nargs=3,type=Path,metavar=('ANCHOR','ADAPTIVE','CONSTANT_SPEED'),
                           help='Evaluate learned direction correction with optionally calibrated speed')
+    readouts.add_argument('--geometry-swap', type=Path,
+                          help='Swap event-only pose and depth from a second frozen scene checkpoint')
     readouts.add_argument('--pose-chain',type=Path,help='Use six-input direct and chained poses')
     parser.add_argument('--chain-split',choices=('validation','strict_holdout'),default='validation')
     parser.add_argument('--chain-speed',type=Path,help='Use the same training-only speed readout for both six-input arms')
     args = parser.parse_args()
     if args.method == 'epf' and args.assets is None:
         parser.error('EPF requires --assets')
-    if (args.geometry_controls or args.metric_readouts or args.direction_readouts or args.pose_chain) and args.method != 'epf':
+    if (args.geometry_controls or args.metric_readouts or args.direction_readouts or args.pose_chain
+            or args.geometry_swap) and args.method != 'epf':
         parser.error('Geometry controls apply to EPF only')
     if (args.chain_speed is None) != (args.pose_chain is None):
         parser.error('--pose-chain and --chain-speed must be used together')
