@@ -14,6 +14,7 @@ import torch
 import torch.nn.functional as F
 
 from dsec_data import DSECSequence, resize_intrinsics, stereo_supervision
+from depth_gauge import ARMS as DEPTH_GAUGE_ARMS, DepthGauge
 from evaluate_eventscape_depth import depth_scores
 from event_depth_boundary import (METRIC_ARMS, event_bins, load_temporal_boundary,
                                   metric_boundary_refinements, temporal_corrector)
@@ -161,6 +162,7 @@ def rgb_appearance_loss(teacher, source_gray, source_rgb):
 def run(args, data, checkpoint, test):
     model = EventDVLT(args.assets).cuda().eval()
     feature_donor = None
+    gauge_training = args.depth_gauge_training
     weights = checkpoint['model']
     geometry_names = {n for n,p in model.named_parameters() if p.requires_grad
                       and not n.startswith(('gs_head.', 'field_features.', 'geometry_features.'))
@@ -216,6 +218,14 @@ def run(args, data, checkpoint, test):
         parameter.requires_grad_(trainable or (name == 'log_metric_scale' and args.geometry == 'predicted'
                                                 and args.head == 'legacy'))
     params = {n:p for n,p in model.named_parameters() if p.requires_grad}
+    if gauge_training:
+        if model.depth_gauge is not None or use_field:
+            raise ValueError('Depth gauge training requires the original no-F3 scene')
+        model.requires_grad_(False)
+        model.depth_gauge = DepthGauge(gauge_training).cuda()
+        params = dict(model.depth_gauge.named_parameters())
+        with args.init_head.open('rb') as stream:
+            gauge_base_hash = file_digest(stream, 'sha256').hexdigest()
     perceptual = PerceptualMetrics("cuda") if args.lpips or args.lpips_weight else None
     appearance_teacher = load_rgb(args.assets) if args.rgb_teacher_weight else None
     event_intensity = {}
@@ -263,6 +273,19 @@ def run(args, data, checkpoint, test):
         supervision = source.supervision(index) if temporal else stereo_supervision(source,index)
         labels = tuple(torch.as_tensor(x,dtype=torch.float32) for x in supervision)
         return voxel,field,detail,*labels
+
+    def depth_gauge_loss(item):
+        voxel, field, _, reference, *_ = sample(*item)
+        voxel, field, reference = (tensor[None].cuda().float() for tensor in (voxel, field, reference))
+        with torch.no_grad(), torch.autocast('cuda', dtype=torch.bfloat16):
+            tokens, pos, _ = model.geometry(voxel, field, steps=16)
+            raw = model.backbone._decode(tokens, 168, 224, 1, 2, pos)
+        coarse = raw['depth'].reshape(2, 1, 168, 224).float()
+        depth = F.interpolate(coarse, (480, 640), mode='bilinear', align_corners=False).reshape_as(reference)
+        confidence = raw['depth_conf'].reshape(1, 2, 168, 224).float()
+        depth = depth * model.log_metric_scale.exp()
+        cap = 200 if item[0].startswith('Town') else 50
+        return model.depth_gauge.loss(voxel, depth, confidence, reference, cap)
 
     @torch.no_grad()
     def initialize_scale():
@@ -345,7 +368,7 @@ def run(args, data, checkpoint, test):
             else:
                 geometry_check.update({key: cloud[key] for key in ('centers', 'source_depth', 'rotation', 'translation')})
         coverage = None
-        if frozen_validation and not empty:
+        if (frozen_validation or model.depth_gauge is not None or args.report_source_depth) and not empty:
             cap = 50 if item[0].startswith(('zurich_', 'thun_', 'interlaken_')) else 200
             support = torch.isfinite(depth) & (depth >= .1) & (depth <= cap)
             coverage = {'source_depth_pixels': int(support.sum())}
@@ -461,8 +484,9 @@ def run(args, data, checkpoint, test):
         for index,item in enumerate(windows):
             row = dict(sequence=item[0], frame=item[1])
             domain = 'eventscape' if item[0].startswith('Town') else 'dsec'
-            feature_preview = feature_donor is not None and domain not in previewed
-            if feature_donor is not None:
+            identified = feature_donor is not None or model.depth_gauge is not None or args.report_source_depth
+            domain_preview = identified and domain not in previewed
+            if identified:
                 sequence = data[item[0]]
                 row.update(sources=[item[1] + offset for offset in sequence.source_offsets],
                            target=item[1] + sequence.target_offset)
@@ -535,7 +559,7 @@ def run(args, data, checkpoint, test):
                         panel = torch.cat(control_preview,dim=1).clamp(0,1).mul(255).round().byte().cpu().numpy()
                         if not cv2.imwrite(str(args.out/f'attribute_controls_{label}.png'),panel):
                             raise OSError('Could not save rendering control preview')
-                if index == 0 or feature_preview:
+                if index == 0 or domain_preview:
                     if not preview:
                         preview.append(gray[0])
                     preview.append(image[0])
@@ -546,11 +570,11 @@ def run(args, data, checkpoint, test):
                     psnr, ssim = gray_metrics(swapped, gray)
                     row[f'{key}_features'] = dict(psnr=float(psnr[0]), ssim=float(ssim[0]),
                                                   **perceptual(swapped, gray), **feature_control['audit'])
-                    if feature_preview:
+                    if domain_preview:
                         preview.append(swapped[0])
             if preview:
                 comparison = torch.cat(preview,dim=1).clamp(0,1).mul(255).round().byte().cpu().numpy()
-                suffix = f'{label}_{domain}' if feature_preview else label
+                suffix = f'{label}_{domain}' if domain_preview else label
                 if not cv2.imwrite(str(args.out/f'preview_{suffix}.png'),comparison):
                     raise OSError('Could not save the validation preview')
                 previewed.add(domain)
@@ -570,39 +594,47 @@ def run(args, data, checkpoint, test):
             item = train[order[position]]
         else:
             item = train[int(torch.randint(len(train),(1,)))]
-        image,gray,_,event_loss,_,source_loss,teacher_loss = predict(item,training=True)
-        l1 = (image-gray).abs().mean()
-        _,ssim = gray_metrics(image,gray)
-        loss = (1-args.ssim_weight)*l1 + args.ssim_weight*(1-ssim.mean())
-        squared_error = gradient_error = None
-        if args.mse_weight:
-            squared_error = (image-gray).float().square().mean()
-            loss = loss + args.mse_weight*squared_error
-        if args.gradient_weight:
-            gradient_error = gradient_pyramid_loss(image,gray)
-            loss = loss + args.gradient_weight*gradient_error
-        if event_loss is not None:
-            loss = loss + args.event_weight*event_loss
-        if source_loss is not None:
-            loss = loss + (args.source_view_weight + args.leaf_color_weight)*source_loss
-        if teacher_loss is not None:
-            loss = loss + args.rgb_teacher_weight*teacher_loss
-        perceptual_loss = None
-        if args.lpips_weight:
-            reduced = F.interpolate(torch.stack((image,gray),dim=1),size=(192,256),mode='area')
-            perceptual_loss = perceptual.vgg_loss(*reduced.unbind(1))
-            loss = loss + args.lpips_weight*perceptual_loss
+        if gauge_training:
+            loss, supervised_pixels = depth_gauge_loss(item)
+            l1 = ssim = event_loss = source_loss = teacher_loss = None
+            perceptual_loss = squared_error = gradient_error = None
+        else:
+            image,gray,_,event_loss,_,source_loss,teacher_loss = predict(item,training=True)
+            l1 = (image-gray).abs().mean()
+            _,ssim = gray_metrics(image,gray)
+            loss = (1-args.ssim_weight)*l1 + args.ssim_weight*(1-ssim.mean())
+            squared_error = gradient_error = None
+            if args.mse_weight:
+                squared_error = (image-gray).float().square().mean()
+                loss = loss + args.mse_weight*squared_error
+            if args.gradient_weight:
+                gradient_error = gradient_pyramid_loss(image,gray)
+                loss = loss + args.gradient_weight*gradient_error
+            if event_loss is not None:
+                loss = loss + args.event_weight*event_loss
+            if source_loss is not None:
+                loss = loss + (args.source_view_weight + args.leaf_color_weight)*source_loss
+            if teacher_loss is not None:
+                loss = loss + args.rgb_teacher_weight*teacher_loss
+            perceptual_loss = None
+            if args.lpips_weight:
+                reduced = F.interpolate(torch.stack((image,gray),dim=1),size=(192,256),mode='area')
+                perceptual_loss = perceptual.vgg_loss(*reduced.unbind(1))
+                loss = loss + args.lpips_weight*perceptual_loss
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         norm = torch.nn.utils.clip_grad_norm_(params.values(),1.,error_if_nonfinite=True)
-        optimizer.step()
+        if not gauge_training or supervised_pixels:
+            optimizer.step()
         if fixed_schedule:
             with (args.out/'train.jsonl').open('a') as stream:
                 row = dict(step=step, sequence=item[0], frame=item[1],
                            loss=float(loss.detach()), grad_norm=float(norm))
-                if args.gaussian_adapter_only:
+                if gauge_training:
+                    row['depth_pixels'] = supervised_pixels
+                if args.gaussian_adapter_only or gauge_training:
                     row['elapsed_seconds'] = round(perf_counter() - training_started, 3)
-                if args.gaussian_adapter_only and step in (1, 2, args.steps):
+                if (args.gaussian_adapter_only or gauge_training) and step in (1, 2, args.steps):
                     row['parameter_grad_norms'] = {
                         name: float(parameter.grad.norm()) for name, parameter in params.items()
                         if parameter.grad is not None
@@ -619,18 +651,24 @@ def run(args, data, checkpoint, test):
                 if gradient_error is not None:
                     row['gradient_loss'] = float(gradient_error.detach())
                 stream.write(json.dumps(row,allow_nan=False)+'\n')
-        if step==1 or step%20==0:
+        if gauge_training and (step == 1 or step % 20 == 0):
+            print('step', step, 'depth_loss', float(loss.detach()), 'pixels', supervised_pixels,
+                  'grad', float(norm), flush=True)
+        elif step==1 or step%20==0:
             print('step',step,'loss',float(loss.detach()),'l1',float(l1.detach()),
                   'ssim',float(ssim.detach().mean()),'grad',float(norm),
                   'event',float(event_loss.detach()) if event_loss is not None else None,flush=True)
         if step==args.steps or step%100==0:
             tmp = args.out/'latest.pt.tmp'
             starting_weights = previous['model'] if (
-                args.color_head_only or args.leaf_position_only or args.gaussian_adapter_only) else weights
-            state = starting_weights | {n:p.detach().cpu() for n,p in params.items()}
+                args.color_head_only or args.leaf_position_only or args.gaussian_adapter_only or gauge_training) else weights
+            state = dict(starting_weights) if gauge_training else starting_weights | {n:p.detach().cpu() for n,p in params.items()}
             if args.head != 'legacy':
                 state['log_metric_scale'] = model.log_metric_scale.detach().cpu()
             payload = dict(model=state, step=step, geometry=args.geometry, f3=use_field, head=args.head)
+            if gauge_training:
+                payload['depth_gauge'] = dict(arm=gauge_training, base_sha256=gauge_base_hash,
+                                              model={n: p.detach().cpu() for n, p in params.items()})
             if boundary:
                 payload.update(boundary={key: p.detach().cpu() for key,p in boundary.state_dict().items()},
                                event_leaves=args.event_leaves,
@@ -701,6 +739,16 @@ def main(args):
             not args.init_head or not args.steps or args.color_head_only or args.leaf_position_only
             or args.head not in ('octree_pixel_visibility_only', SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD)):
         raise ValueError('Gaussian adapter training requires an initialized matched control or adapter head')
+    if args.depth_gauge_training and (
+            not args.init_head or not args.steps or not args.validation_only or not args.known_source_intrinsics
+            or not args.dsec_temporal_cameras or not args.eventscape_root or args.target_offset != 4
+            or args.head != 'octree_pixel_visibility_only' or args.gaussian_adapter_only
+            or args.color_head_only or args.leaf_position_only or args.boundary
+            or any((args.source_view_weight, args.leaf_color_weight, args.event_weight, args.lpips_weight,
+                    args.mse_weight, args.gradient_weight))):
+        raise ValueError('Depth gauge training requires the frozen mixed temporal visibility head')
+    if args.report_source_depth and not (args.dsec_temporal_cameras and args.eventscape_root and args.init_head):
+        raise ValueError('Source depth reporting requires frozen mixed temporal evaluation')
     if args.leaf_color_weight and (not args.color_head_only or args.source_view_weight
                                     or not (args.dsec_temporal_cameras or args.eventscape_cameras
                                             or args.mvsec_calibration)):
@@ -825,6 +873,8 @@ def main(args):
         config.pop('preserve_boundary_scale')
     if not args.init_head:
         config.pop('init_head')
+    if not args.depth_gauge_training:
+        config.pop('depth_gauge_training')
     if not args.feature_swap:
         config.pop('feature_swap')
     if not args.lpips_weight:
@@ -853,7 +903,7 @@ def main(args):
     if args.test_window is None:
         config.pop('test_window')
     for key in ('appearance_control','validation_only','render_attribute_controls','render_source_color',
-                'event_detail_control'):
+                'event_detail_control','report_source_depth'):
         if not config[key]:
             config.pop(key)
     if args.lr == 3e-4:
@@ -962,6 +1012,10 @@ if __name__=='__main__':
                         help='Train the within-leaf position readout and freeze other Gaussian attributes')
     parser.add_argument('--gaussian-adapter-only', action='store_true',
                         help='Train the color head and optional subpixel or multiscale adapter')
+    parser.add_argument('--depth-gauge-training', choices=DEPTH_GAUGE_ARMS,
+                        help='Train only an event-conditioned relative-depth field or shared metric multiplier')
+    parser.add_argument('--report-source-depth',action='store_true',
+                        help='Include source depth metrics and explicit camera frame IDs in temporal evaluation')
     parser.add_argument('--leaf-color-weight',type=float,default=0.,
                         help='Supervise visible leaf gray using the calibrated source frames')
     parser.add_argument('--rgb-teacher-weight',type=float,default=0.,

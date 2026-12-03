@@ -192,6 +192,9 @@ def epf_renderer(args):
             metadata.update(metric_readout_scores(
                 {label: clouds[label] for label in ('epf_predicted', 'epf_predicted_features')},
                 reference_depth, poses, source_k))
+        if args.report_source_geometry:
+            metadata.update(metric_readout_scores({'epf_predicted': clouds['epf_predicted']},
+                                                  reference_depth, poses, source_k))
         if args.geometry_controls:
             from nvs_geometry_controls import reference_controls
 
@@ -357,7 +360,8 @@ def evaluate(args):
                 packets = [source.packet(0, frames[o]) for o in offsets]
                 event_poses = on_gpu(np.asarray(span['event_c2w'])[offsets])
                 reference_depth = None
-                if args.geometry_controls or args.metric_readouts or args.direction_readouts or args.geometry_swap or args.feature_swap:
+                if (args.geometry_controls or args.metric_readouts or args.direction_readouts
+                        or args.geometry_swap or args.feature_swap or args.report_source_geometry):
                     from evaluate_dsec_temporal_geometry import reference_depth as read_depth
 
                     reference_depth = on_gpu(np.stack([read_depth(source,frames[o]) for o in offsets]))[None]
@@ -427,6 +431,8 @@ if __name__ == '__main__':
     parser.add_argument('--preview', type=lambda s: Path(s).resolve())
     parser.add_argument('--geometry-controls', action='store_true',
                         help='Also isolate pose components, source depth and source depth scale')
+    parser.add_argument('--report-source-geometry', action='store_true',
+                        help='Score predicted source depth, point map and relative pose on fixed labels')
     readouts = parser.add_mutually_exclusive_group()
     readouts.add_argument('--metric-readouts',nargs=3,type=Path,metavar=('SCALE','CONSTANT','CONDITIONED'),
                           help='Evaluate learned metric corrections using frozen EPF')
@@ -443,7 +449,7 @@ if __name__ == '__main__':
     if args.method == 'epf' and args.assets is None:
         parser.error('EPF requires --assets')
     if (args.geometry_controls or args.metric_readouts or args.direction_readouts or args.pose_chain
-            or args.geometry_swap or args.feature_swap) and args.method != 'epf':
+            or args.geometry_swap or args.feature_swap or args.report_source_geometry) and args.method != 'epf':
         parser.error('Geometry controls apply to EPF only')
     if (args.chain_speed is None) != (args.pose_chain is None):
         parser.error('--pose-chain and --chain-speed must be used together')

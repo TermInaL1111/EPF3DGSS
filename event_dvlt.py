@@ -22,6 +22,7 @@ def load_rgb(assets, device='cuda'):
 def load_scene_weights(model, checkpoint):
     """Load a complete event-only Gaussian scene model and return (steps, use_f3)."""
     expected = {name for name,p in model.named_parameters() if p.requires_grad}
+    gauge = checkpoint.get('depth_gauge')
     steps, use_f3 = 12, True
     if isinstance(checkpoint.get('geometry'), str):
         if checkpoint['geometry'] != 'predicted':
@@ -35,6 +36,15 @@ def load_scene_weights(model, checkpoint):
     if set(checkpoint) != expected:
         raise ValueError('Checkpoint must contain the complete geometry adapters and Gaussian head')
     model.load_state_dict(checkpoint,strict=False)
+    model.depth_gauge = None
+    if gauge is not None:
+        from depth_gauge import DepthGauge
+
+        if not isinstance(gauge, dict) or set(gauge) != {'arm', 'model', 'base_sha256'} or steps != 16:
+            raise ValueError('Unexpected depth gauge checkpoint')
+        model.depth_gauge = DepthGauge(gauge['arm']).to(model.log_metric_scale.device)
+        model.depth_gauge.load_state_dict(gauge['model'])
+        model.depth_gauge.requires_grad_(False)
     return steps,use_f3
 
 
@@ -102,6 +112,7 @@ class EventDVLT(nn.Module):
         nn.init.zeros_(self.gs_head[-1].weight)
         nn.init.zeros_(self.gs_head[-1].bias)
         self.log_metric_scale = nn.Parameter(torch.tensor(-.7))
+        self.depth_gauge = None
         self.backbone.eval()
         self.head_type = 'legacy'
 
@@ -193,6 +204,11 @@ class EventDVLT(nn.Module):
                 appearance_inputs=None, depth_readout=None, reference_metric_depth=None,
                 detail_field=None, metric_readout=None, gaussian_features=None):
         b,s = voxel.shape[:2]
+        if self.depth_gauge is not None:
+            if metric_readout is not None:
+                raise ValueError('An external correction cannot be stacked on a saved depth gauge')
+            if calibrated_geometry is None and (source_cameras is None or source_cameras[1] is None):
+                metric_readout = self.depth_gauge
         if metric_readout is not None and (s != 2 or calibrated_geometry is not None
                                            or (source_cameras is not None and source_cameras[1] is not None)
                                            or depth_refinement is not None or depth_readout is not None):
