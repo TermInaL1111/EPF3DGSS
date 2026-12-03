@@ -8,8 +8,11 @@ from torch.nn.utils.rnn import pad_sequence
 FREQUENCY_HEAD = 'octree_pixel_visibility_fpa'
 FREQUENCY_RESIDUAL_HEAD = 'octree_pixel_visibility_frequency_residual'
 LEAF_POSITION_HEAD = 'octree_pixel_visibility_leaf_position'
+SUBPIXEL_HEAD = 'octree_pixel_visibility_subpixel'
+MULTISCALE_FREQUENCY_HEAD = 'octree_pixel_visibility_multiscale_frequency'
 VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility',
-                    FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD)
+                    FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
+                    SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD)
 
 
 def haar_high_bands(events):
@@ -50,6 +53,86 @@ class EventFrequencyResidual(nn.Module):
         return F.pixel_shuffle(values - values.mean(dim=1, keepdim=True), 2)
 
 
+class MultiscaleFrequencyAdapter(nn.Module):
+    """Inject directional event bands at two refinement levels and the final raster."""
+
+    def __init__(self, width):
+        super().__init__()
+        self.shallow = nn.Conv2d(5, 8, 3, padding=1, bias=False)
+        self.residuals = nn.ModuleList(nn.Conv2d(24, width, 1, bias=False) for _ in range(3))
+        for residual in self.residuals:
+            nn.init.zeros_(residual.weight)
+
+    def bands(self, events):
+        return haar_high_bands(self.shallow(events))
+
+    def forward(self, bands, level, size):
+        if bands.shape[-2] >= size[0] and bands.shape[-1] >= size[1]:
+            # Retain both extrema of each signed band instead of averaging them away.
+            positive = F.adaptive_max_pool2d(bands, size)
+            negative = -F.adaptive_max_pool2d(-bands, size)
+            pooled = torch.where(positive.abs() >= negative.abs(), positive, negative)
+        else:
+            pooled = F.interpolate(bands, size, mode='bilinear', align_corners=False)
+        return self.residuals[level](pooled)
+
+
+class SubpixelGaussianCandidates(nn.Module):
+    """Detect continuous 2D candidates without changing the original octree membership."""
+
+    def __init__(self, width):
+        super().__init__()
+        self.heatmap = nn.Conv2d(width, 9, 1)
+        nn.init.zeros_(self.heatmap.weight)
+        nn.init.zeros_(self.heatmap.bias)
+
+    def forward(self, dense, intrinsic, pose, depth):
+        height, width = dense.shape[-2:]
+        y, x = torch.meshgrid(torch.arange(height, device=dense.device, dtype=torch.float32),
+                              torch.arange(width, device=dense.device, dtype=torch.float32), indexing='ij')
+        pixel = torch.stack((x, y), -1)[None]
+        bins = pixel.new_tensor([-.5, 0, .5])
+        by, bx = torch.meshgrid(bins, bins, indexing='ij')
+        heatmap = self.heatmap(dense).float().softmax(dim=1)
+        offset = heatmap.permute(0, 2, 3, 1) @ torch.stack((bx.flatten(), by.flatten()), -1)
+
+        depth = depth.flatten(0, 1).float()
+        intrinsic, pose = intrinsic.flatten(0, 1).float(), pose.flatten(0, 1).float()
+        moved = pixel + offset
+        size = pixel.new_tensor([width, height])
+        moved = moved.clamp_min(0).minimum(size - 1)
+        # A linearly interpolated point across an occlusion is not a measured surface.
+        # Reject cross-surface neighbors when interpolating metric depth.
+        corner = moved.floor().long()
+        fraction = moved - corner
+        sampled = torch.zeros_like(depth)
+        normalization = torch.zeros_like(depth)
+        flat_depth = depth.flatten(1)
+        depth_limit = .05 + .01 * depth
+        for dy, dx in ((0, 0), (0, 1), (1, 0), (1, 1)):
+            ix = (corner[..., 0] + dx).clamp_max(width - 1)
+            iy = (corner[..., 1] + dy).clamp_max(height - 1)
+            neighbor = flat_depth.gather(1, (iy * width + ix).flatten(1)).reshape_as(depth)
+            weight = (fraction[..., 0] if dx else 1 - fraction[..., 0]) * (
+                fraction[..., 1] if dy else 1 - fraction[..., 1])
+            valid = torch.isfinite(neighbor) & (neighbor > 0) & ((neighbor - depth).abs() <= depth_limit)
+            weight = torch.where(valid, weight, 0.)
+            sampled = sampled + torch.where(valid, neighbor - depth, 0.) * weight
+            normalization = normalization + weight
+        delta_depth = sampled / normalization.clamp_min(1e-8)
+        grid = (moved + .5) * (2 / size) - 1
+        descriptor = F.grid_sample(dense.float(), grid, padding_mode='border', align_corners=False)
+        coarse = (pixel + .5) * (pixel.new_tensor([224, 168]) / size) - .5
+        focal = intrinsic[:, None, None, (0, 1), (0, 1)].clamp_min(1)
+        principal = intrinsic[:, None, None, :2, 2]
+        ray = (coarse - principal) / focal
+        delta_ray = ((moved - pixel) * (pixel.new_tensor([224, 168]) / size)) / focal
+        delta_xy = delta_ray * (depth + delta_depth)[..., None] + ray * delta_depth[..., None]
+        local = torch.cat((delta_xy, delta_depth[..., None]), dim=-1)
+        world = local.reshape(len(pose), -1, 3) @ pose[:, :3, :3].transpose(-1, -2)
+        return descriptor, grid, world
+
+
 class VoxelGaussianHead(nn.Module):
     """Reassemble recurrent features, fuse them spatially, then fuse in 3D."""
 
@@ -57,7 +140,7 @@ class VoxelGaussianHead(nn.Module):
 
     def __init__(self, octree=False, per_pixel_color=False, center_color=False, voxel_size=None,
                  color_width=None, color_layers=1, color_frequency=False, color_residual=False,
-                 leaf_position=False):
+                 leaf_position=False, subpixel=False, multiscale_frequency=False):
         super().__init__()
         self.octree = octree
         self.per_pixel_color = per_pixel_color
@@ -74,6 +157,8 @@ class VoxelGaussianHead(nn.Module):
         self.color_frequency = EventFrequencyGate() if color_frequency else None
         self.color_residual = EventFrequencyResidual() if color_residual else None
         self.leaf_position = nn.Linear(width, 1, bias=False) if leaf_position else None
+        self.subpixel = SubpixelGaussianCandidates(width) if subpixel else None
+        self.multiscale_frequency = MultiscaleFrequencyAdapter(width) if multiscale_frequency else None
         if self.leaf_position is not None:
             nn.init.zeros_(self.leaf_position.weight)
         self.attributes = nn.Sequential(nn.Linear(width, 48), nn.GELU(), nn.Linear(48, 9))
@@ -124,15 +209,20 @@ class VoxelGaussianHead(nn.Module):
                 event_leaf_ranking=False, matched_leaf_budget=False, source_intrinsics=None,
                 view_geometry=None):
         fused = None
-        for patch, project, refine, size in zip(
-                reversed(pyramid), self.projections, self.refine,
-                ((6, 8), (12, 16), (24, 32), (48, 64)), strict=True):
+        adapter = self.multiscale_frequency
+        bands = adapter.bands(appearance[:, -5:]) if adapter is not None else None
+        for index, (patch, project, refine, size) in enumerate(zip(
+                reversed(pyramid), self.projections, self.refine, ((6, 8), (12, 16), (24, 32), (48, 64)), strict=True)):
             level = F.interpolate(project(patch), size, mode='bilinear', align_corners=False)
             if fused is not None:
                 level = level + F.interpolate(fused, size, mode='bilinear', align_corners=False)
             fused = level + refine(level)
+            if adapter is not None and index >= 2:
+                fused = fused + adapter(bands, index - 2, size)
         shallow = self.appearance(appearance)
         fused = shallow + F.interpolate(fused, appearance.shape[-2:], mode='bilinear', align_corners=False)
+        if adapter is not None:
+            fused = fused + adapter(bands, 2, appearance.shape[-2:])
         dense = F.gelu(fused)
         color_map, color0, source_k = None, None, None
         if self.per_pixel_color:
@@ -158,6 +248,15 @@ class VoxelGaussianHead(nn.Module):
                 source_k[:, 0, 2] = (base[:, 0, 2] + .5) * sx - .5
                 source_k[:, 1, 1] *= sy
                 source_k[:, 1, 2] = (base[:, 1, 2] + .5) * sy - .5
+        displacements = [None] * len(points)
+        candidate_colors = [None] * len(points)
+        if self.subpixel is not None:
+            with torch.autocast(points.device.type, enabled=False):
+                intrinsic, pose, depth, _ = view_geometry
+                dense, grid, offset = self.subpixel(dense.float(), intrinsic, pose, depth)
+                displacements = offset.reshape_as(points)
+                candidate_colors = F.grid_sample(color, grid, padding_mode='border',
+                                                align_corners=False).reshape(len(points), -1)
         dense = dense.permute(0, 2, 3, 1).reshape(points.shape[0], -1, dense.shape[1])
         if self.octree:
             views = torch.arange(appearance.shape[0] // points.shape[0], device=points.device)
@@ -175,7 +274,9 @@ class VoxelGaussianHead(nn.Module):
                                    event_leaf_ranking, matched_leaf_budget,
                                    None if color_map is None else color_map[index][mask],
                                    None if color0 is None else color0[index],
-                                   None if source_k is None else source_k[index], visibility[index])
+                                   None if source_k is None else source_k[index], visibility[index],
+                                   None if displacements[index] is None else displacements[index][mask],
+                                   None if candidate_colors[index] is None else candidate_colors[index][mask])
                 for index, (xyz, features, mask, conf, score) in enumerate(zip(
                     points, dense, valid, confidence, boundaries, strict=True))
             ]
@@ -205,7 +306,7 @@ class VoxelGaussianHead(nn.Module):
 
     def decode_octree(self, points, features, views, confidence, boundary=None,
                       event_leaf_ranking=True, matched_leaf_budget=False, colors=None,
-                      color0=None, source_k=None, view_appearance=None):
+                      color0=None, source_k=None, view_appearance=None, offsets=None, sampled_colors=None):
         from vggt.utils.octdensify import max_view_counts, select_leaves
 
         if not len(points):
@@ -254,6 +355,11 @@ class VoxelGaussianHead(nn.Module):
             features_by_cell = features.new_zeros(count, features.shape[-1]).index_add_(
                 0, ids, features) / support[:, None]
             rendered_center = center
+            if offsets is not None:
+                delta = points.new_zeros(count, 3).index_add_(0, ids, offsets * confidence[:, None])
+                mean_delta = points.new_zeros(count, 3).index_add_(0, ids, offsets) / support[:, None]
+                rendered_center = center + torch.where(sums[:, None] > 0, delta / sums[:, None].clamp_min(1e-12),
+                                                       mean_delta)
             if member_weight is not None:
                 # Heatmap expectation over fixed leaf members in world coordinates.
                 # Preserve the original mean when all confidences in a leaf vanish.
@@ -266,7 +372,8 @@ class VoxelGaussianHead(nn.Module):
             fused.append(features_by_cell[selected])
             widths.append(points.new_full((len(selected), 1), self.voxel_size_m * factor))
             if colors is not None:
-                color_by_cell = colors.new_zeros(count).index_add_(0, ids, colors) / support
+                values = sampled_colors if sampled_colors is not None else colors
+                color_by_cell = values.new_zeros(count).index_add_(0, ids, values) / support
                 base = color_by_cell[selected]
                 if color0 is not None and source_k is not None:
                     uvz = center[selected] @ source_k.transpose(0, 1)
