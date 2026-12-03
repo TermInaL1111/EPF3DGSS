@@ -40,7 +40,7 @@ def optimize(upstream, path, seed):
     torch.cuda.synchronize()
     duration = perf_counter() - start
     frames = sorted(slam.est_c2w_data)
-    source_count = config['data']['training_end_index']
+    source_count = len(slam.dataset) + 1
     if set(range(1, source_count)) - set(frames):
         raise ValueError('The optimizer did not return every fitted frame pose')
     result = dict(
