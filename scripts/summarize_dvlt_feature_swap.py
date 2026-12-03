@@ -31,7 +31,7 @@ def hashes(file):
             for value, path in (line.split(None, 1) for line in file.read_text().splitlines())}
 
 
-def summarize(work, results, phase):
+def summarize(work, results, phase, qk_donor=None):
     validation = phase == 'validation'
     config = read_json(work / 'short/config.json')
     if config['steps'] != 0 or bool(config.get('validation_only')) != validation or not config['known_source_intrinsics']:
@@ -41,7 +41,8 @@ def summarize(work, results, phase):
     manifest_path = results / 'dsec_wide_nvs/cameras.json'
     if any(wide[key] != prior[key] for key in ('weights_sha256', 'camera_manifest_sha256')):
         raise ValueError('Wide baseline weights or camera manifest changed')
-    if wide['camera_manifest_sha256'] != digest(manifest_path) or wide['feature_swap_sha256'] != prior['geometry_swap_sha256']:
+    donor_hash = qk_donor['scene_sha256'] if qk_donor is not None else prior['geometry_swap_sha256']
+    if wide['camera_manifest_sha256'] != digest(manifest_path) or wide['feature_swap_sha256'] != donor_hash:
         raise ValueError('Wide manifest or feature donor differs from the archived one')
     short_hashes, wide_hashes = (hashes(work / f'{name}.sha256') for name in ('short', 'wide'))
     for key, expected in (('init_head', wide['weights_sha256']), ('feature_swap', wide['feature_swap_sha256'])):
@@ -80,7 +81,7 @@ def summarize(work, results, phase):
                              ('extrapolation', lambda key: key[-1] > 50)):
         group_scores = {key: row for key, row in wide_scores.items() if condition(key)}
         wide_summary[group] = pair(group_scores, 'epf_predicted', 'epf_zero')
-        if validation:
+        if validation and qk_donor is None:
             wide_summary[group]['table56_feature_delta_given_pose_depth'] = fmean(
                 wide_baseline[key]['epf_warm_pose_depth_features']['psnr']
                 - wide_baseline[key]['epf_warm_pose_depth']['psnr'] for key in group_scores)
@@ -117,9 +118,12 @@ def summarize(work, results, phase):
     selected = (all(row['delta']['matched']['psnr'] >= -SHORT_PSNR_TOLERANCE for row in short_summary.values())
                 and wide_summary['all']['delta']['epf_predicted']['psnr'] >= WIDE_PSNR_MIN_GAIN
                 and wide_summary['extrapolation']['delta']['epf_predicted']['psnr'] >= 0)
-    return dict(phase=phase, selected=selected, rule=rule, short=short_summary, wide=wide_summary,
+    report = dict(phase=phase, selected=selected, rule=rule, short=short_summary, wide=wide_summary,
                 short_hashes=short_hashes, wide_hashes=wide_hashes,
                 short_max_replay_psnr_error=short_replay, wide_max_replay_psnr_error=wide_replay)
+    if qk_donor is not None:
+        report['qk_donor'] = qk_donor
+    return report
 
 
 if __name__ == '__main__':
@@ -127,8 +131,18 @@ if __name__ == '__main__':
     parser.add_argument('phase', choices=('validation', 'holdout'))
     for arg in ('work', 'results', 'output'):
         parser.add_argument(arg, type=Path)
+    parser.add_argument('--qk-audit', type=Path)
+    parser.add_argument('--qk-band', choices=('highpass', 'lowpass'))
     args = parser.parse_args()
-    result = summarize(args.work, args.results, args.phase)
+    if bool(args.qk_audit) != bool(args.qk_band):
+        parser.error('A Q/K donor requires both its training audit and band')
+    donor = None
+    if args.qk_audit:
+        audit = read_json(args.qk_audit)
+        if audit['steps'] != 12000:
+            raise ValueError('Expected the matched Q/K 12k training audit')
+        donor = {'band': args.qk_band, **audit['arms'][args.qk_band]}
+    result = summarize(args.work, args.results, args.phase, donor)
     with args.output.open('x') as stream:
         json.dump(result, stream, indent=2, allow_nan=False)
         stream.write('\n')

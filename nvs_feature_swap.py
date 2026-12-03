@@ -33,7 +33,14 @@ def feature_swap(model, donor, baseline, voxel, field, options):
 
     swapped = model(voxel, field, **options, return_geometry=True, gaussian_features=replace)
     audit = audit_frozen_geometry(baseline, swapped)
-    if not all(value > 0 for value in feature_delta):
+    if donor.qk_adapter is not None and model.qk_adapter is None:
+        steps = options['steps']
+        taps = [round(steps * fraction / 4) for fraction in (1, 2, 3, 4)]
+        real_events = bool(voxel.any())
+        expected = [tap > steps // 2 and real_events for tap in taps]
+        if [delta > 0 for delta in feature_delta] != expected:
+            raise ValueError('Q/K should change only the late taps of a real-event feature donor')
+    elif not all(value > 0 for value in feature_delta):
         raise ValueError('Expected changes at all four projected DVLT taps')
     return swapped, dict(projected_tap_mean_abs_delta=feature_delta, **audit)
 

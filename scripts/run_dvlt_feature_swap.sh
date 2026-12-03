@@ -5,7 +5,7 @@ source scripts/server_env.sh
 run=/data/userwj/epf-runs
 deps=/data/userwj/projects/epf-deps
 base="$run/weight_backups/2026-12-02_photometric_sweep"
-donor="$run/warm_geometry_refinement_20261202/depth_pose/frozen_scene.pt"
+donor="${EPF_FEATURE_SWAP_DONOR:-$run/warm_geometry_refinement_20261202/depth_pose/frozen_scene.pt}"
 cameras="$run/dsec_wide_nvs/cameras.json"
 mode="${1:?Specify short or wide}"
 phase="${2:?Specify smoke, validation, or holdout}"
@@ -15,11 +15,21 @@ case "$mode" in
     wide) export CUDA_VISIBLE_DEVICES=1 ;;
     *) exit 2 ;;
 esac
+case "${EPF_FEATURE_SWAP_GPU:-$CUDA_VISIBLE_DEVICES}" in
+    0|1) export CUDA_VISIBLE_DEVICES="${EPF_FEATURE_SWAP_GPU:-$CUDA_VISIBLE_DEVICES}" ;;
+    *) exit 2 ;;
+esac
 export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
 export TORCH_EXTENSIONS_DIR="$run/epf_render_attribute_extensions"
 out="$out/$phase"
 mkdir -p "$out"
-exec 9>"$run/epf-gpu$CUDA_VISIBLE_DEVICES.lock"
+lock="$run/epf-gpu$CUDA_VISIBLE_DEVICES.lock"
+if [[ "$phase" == smoke && "${EPF_FEATURE_SWAP_SMOKE_SHARE:-0}" == 1 ]]; then
+    available=$(nvidia-smi --id="$CUDA_VISIBLE_DEVICES" --query-gpu=memory.free --format=csv,noheader,nounits)
+    (( available >= 24000 ))
+    lock="$run/epf-gpu$CUDA_VISIBLE_DEVICES-qk-feature-smoke.lock"
+fi
+exec 9>"$lock"
 flock 9
 sha256sum -c "$base/input_sha256.txt"
 weights=("$base/event_dvlt_realm_20k.pt" "$base/octree_visibility_12k.pt" "$donor")

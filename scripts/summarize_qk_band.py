@@ -52,11 +52,10 @@ def validation_geometry(work, trained):
     return reports
 
 
-def summarize(work, results):
+def validation_renders(work, results):
     trained = read_json(work / 'train_audit.json')
     if trained['steps'] != 12000:
         raise ValueError('Formal Q/K selection requires 12,000 matched updates')
-    geometry = validation_geometry(work, trained)
     cameras = results / 'dsec_wide_nvs/cameras.json'
     camera_hash = digest(cameras)
     manifest = read_json(cameras)
@@ -99,22 +98,32 @@ def summarize(work, results):
                        for d in DOMAINS}
         wide_delta = {g: wide[g]['nvs']['epf_predicted']['psnr'] - base['wide'][g]['nvs']['epf_predicted']['psnr']
                       for g in wide}
-        geometry_delta = {domain: {metric: row['arms'][arm][metric] - row['arms']['original'][metric]
-                                   for metric in ('absrel', 'unscaled_absrel', 'point_absrel', 'ate_m', 'pose_auc20')}
-                          for domain, row in geometry.items()}
-        passes = (
-            all(value <= DEPTH_EPSILON for value in depth_delta.values())
-            and all(row['absrel'] <= DEPTH_EPSILON and row['ate_m'] <=
-                    ATE_REGRESSION * geometry[domain]['arms']['original']['ate_m']
-                    for domain, row in geometry_delta.items())
-            and any(row['ate_m'] < 0 for row in geometry_delta.values())
-            and all(value >= -SHORT_PSNR_TOLERANCE for value in short_delta.values())
-            and wide_delta['all'] >= WIDE_PSNR_MIN_GAIN and wide_delta['extrapolation'] >= 0
-        )
         readouts[arm] = dict(short=short, wide=wide, depth_delta=depth_delta, short_psnr_delta=short_delta,
-                             wide_psnr_delta=wide_delta, geometry_delta=geometry_delta, passes=passes)
-    return dict(training=trained, geometry=geometry, baseline=base, arms=readouts, cameras_sha256=camera_hash,
-                selected=[arm for arm, row in readouts.items() if row['passes']])
+                             wide_psnr_delta=wide_delta)
+    return dict(training=trained, baseline=base, arms=readouts, cameras_sha256=camera_hash)
+
+
+def summarize(work, results):
+    renders = validation_renders(work, results)
+    geometry = validation_geometry(work, renders['training'])
+    for arm, row in renders['arms'].items():
+        geometry_delta = {domain: {metric: report['arms'][arm][metric] - report['arms']['original'][metric]
+                                   for metric in ('absrel', 'unscaled_absrel', 'point_absrel', 'ate_m', 'pose_auc20')}
+                          for domain, report in geometry.items()}
+        passes = (
+            all(value <= DEPTH_EPSILON for value in row['depth_delta'].values())
+            and all(delta['absrel'] <= DEPTH_EPSILON and delta['ate_m'] <=
+                    ATE_REGRESSION * geometry[domain]['arms']['original']['ate_m']
+                    for domain, delta in geometry_delta.items())
+            and any(delta['ate_m'] < 0 for delta in geometry_delta.values())
+            and all(value >= -SHORT_PSNR_TOLERANCE for value in row['short_psnr_delta'].values())
+            and row['wide_psnr_delta']['all'] >= WIDE_PSNR_MIN_GAIN
+            and row['wide_psnr_delta']['extrapolation'] >= 0
+        )
+        row.update(geometry_delta=geometry_delta, passes=passes)
+    return dict(training=renders['training'], geometry=geometry, baseline=renders['baseline'],
+                arms=renders['arms'], cameras_sha256=renders['cameras_sha256'],
+                selected=[arm for arm, row in renders['arms'].items() if row['passes']])
 
 
 def held_out(work, results):
@@ -189,9 +198,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('work', 'results', 'out'):
         parser.add_argument(name, type=Path)
-    parser.add_argument('--holdout', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--holdout', action='store_true')
+    mode.add_argument('--render-only', action='store_true')
     args = parser.parse_args()
-    report = (held_out if args.holdout else summarize)(args.work, args.results)
+    summarizer = held_out if args.holdout else validation_renders if args.render_only else summarize
+    report = summarizer(args.work, args.results)
     with args.out.open('x') as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write('\n')
