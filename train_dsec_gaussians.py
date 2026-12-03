@@ -158,6 +158,7 @@ def rgb_appearance_loss(teacher, source_gray, source_rgb):
 
 def run(args, data, checkpoint, test):
     model = EventDVLT(args.assets).cuda().eval()
+    feature_donor = None
     weights = checkpoint['model']
     geometry_names = {n for n,p in model.named_parameters() if p.requires_grad
                       and not n.startswith(('gs_head.', 'field_features.', 'geometry_features.'))
@@ -170,6 +171,10 @@ def run(args, data, checkpoint, test):
     model.configure_head(args.head)
     if args.init_head:
         previous = torch.load(args.init_head,map_location='cpu',weights_only=True)
+        if args.feature_swap:
+            from nvs_feature_swap import feature_swap, load_swap_model
+
+            feature_donor = load_swap_model(args.assets, previous, args.feature_swap, (16, use_field))
         shared_pixel_head = previous.get('head') == 'octree_pixel' and args.head in VISIBILITY_HEADS
         adapter = {FREQUENCY_HEAD: 'gs_head.color_frequency.',
                    FREQUENCY_RESIDUAL_HEAD: 'gs_head.color_residual.',
@@ -297,7 +302,7 @@ def run(args, data, checkpoint, test):
         return torch.stack([event_bins(source.packet(view, index), (480,640)) for view in (0,1)])
 
     def predict(item, empty=False, training=False, source_control=None, zero_appearance=False,
-                geometry_check=None, refinement=None, render_controls=None):
+                geometry_check=None, refinement=None, render_controls=None, feature_control=None):
         voxel,field,detail,depth,ki,poses,query,k,gray = (x[None].cuda() for x in sample(*item))
         if empty:
             voxel,field,detail = torch.zeros_like(voxel),torch.zeros_like(field),torch.zeros_like(detail)
@@ -315,12 +320,16 @@ def run(args, data, checkpoint, test):
                   if boundary else refinement)
         appearance = (torch.zeros_like(voxel), torch.zeros_like(detail)) if zero_appearance else None
         with torch.autocast('cuda',dtype=torch.bfloat16):
-            cloud = model(voxel.float(),field.float(),detail_field=detail.float(),
-                          steps=16,calibrated_geometry=calibrated,
-                          source_cameras=cameras, depth_refinement=refine, appearance_inputs=appearance,
-                          return_geometry=args.source_depth_control and source_control == 'both' and not empty,
+            options = dict(detail_field=detail.float(), steps=16, source_cameras=cameras)
+            cloud = model(voxel.float(), field.float(), **options, calibrated_geometry=calibrated,
+                          depth_refinement=refine, appearance_inputs=appearance,
+                          return_geometry=feature_control is not None or (
+                              args.source_depth_control and source_control == 'both' and not empty),
                           reference_metric_depth=depth if source_control == 'reference_depth' else None,
                           event_leaf_ranking=args.event_leaves, matched_leaf_budget=bool(boundary))
+            if feature_control is not None:
+                swapped, audit = feature_swap(model, feature_donor, cloud, voxel.float(), field.float(), options)
+                feature_control.update(cloud=swapped, audit=audit)
         if geometry_check is not None:
             if zero_appearance:
                 for key, reference in geometry_check.items():
@@ -354,6 +363,8 @@ def run(args, data, checkpoint, test):
                 coverage.update(geometry_audit(cloud,depth,ki,poses,query,k))
         else:
             image = render(cloud,query,render_k)
+        if feature_control is not None:
+            feature_control['image'] = render(feature_control.pop('cloud'), query, render_k)
         if render_controls is not None:
             render_controls.update(render_attribute_controls(cloud,query,render_k,gray/255))
             if args.render_source_color:
@@ -440,8 +451,15 @@ def run(args, data, checkpoint, test):
     @torch.no_grad()
     def evaluate(windows, label, native=False):
         rows = []
+        previewed = set()
         for index,item in enumerate(windows):
             row = dict(sequence=item[0], frame=item[1])
+            domain = 'eventscape' if item[0].startswith('Town') else 'dsec'
+            feature_preview = feature_donor is not None and domain not in previewed
+            if feature_donor is not None:
+                sequence = data[item[0]]
+                row.update(sources=[item[1] + offset for offset in sequence.source_offsets],
+                           target=item[1] + sequence.target_offset)
             preview = []
             mask = overlap(*item)
             row["overlap_fraction"] = float(mask.float().mean())
@@ -476,10 +494,11 @@ def run(args, data, checkpoint, test):
                 variants += [(key,False,None) for key in refinements]
             for key,empty,source_control in variants:
                 render_controls = {} if args.render_attribute_controls and key == 'matched' else None
+                feature_control = {} if feature_donor is not None else None
                 image,gray,count,_,coverage,_,_ = predict(
                     item,empty,source_control=source_control,zero_appearance=key == 'zero_appearance',
                     geometry_check=geometry_check if key in ('matched','zero_appearance') else None,
-                    refinement=refinements.get(key),render_controls=render_controls)
+                    refinement=refinements.get(key),render_controls=render_controls,feature_control=feature_control)
                 if coverage is not None:
                     row.update({f'{key}_{metric}':value for metric,value in coverage.items()})
                 if count is not None:
@@ -510,14 +529,25 @@ def run(args, data, checkpoint, test):
                         panel = torch.cat(control_preview,dim=1).clamp(0,1).mul(255).round().byte().cpu().numpy()
                         if not cv2.imwrite(str(args.out/f'attribute_controls_{label}.png'),panel):
                             raise OSError('Could not save rendering control preview')
-                if index == 0:
+                if index == 0 or feature_preview:
                     if not preview:
                         preview.append(gray[0])
                     preview.append(image[0])
+                if feature_control is not None:
+                    swapped = feature_control['image']
+                    if native:
+                        swapped = F.interpolate(swapped[:, None], size=(256, 512), mode='area')[:, 0]
+                    psnr, ssim = gray_metrics(swapped, gray)
+                    row[f'{key}_features'] = dict(psnr=float(psnr[0]), ssim=float(ssim[0]),
+                                                  **perceptual(swapped, gray), **feature_control['audit'])
+                    if feature_preview:
+                        preview.append(swapped[0])
             if preview:
                 comparison = torch.cat(preview,dim=1).clamp(0,1).mul(255).round().byte().cpu().numpy()
-                if not cv2.imwrite(str(args.out/f'preview_{label}.png'),comparison):
+                suffix = f'{label}_{domain}' if feature_preview else label
+                if not cv2.imwrite(str(args.out/f'preview_{suffix}.png'),comparison):
                     raise OSError('Could not save the validation preview')
+                previewed.add(domain)
             rows.append(row)
         (args.out/f'val_{label}.json').write_text(json.dumps(rows,indent=2,allow_nan=False)+'\n')
         print('evaluation',label,{k:sum(r[k] for r in rows)/len(rows)
@@ -624,6 +654,12 @@ def run(args, data, checkpoint, test):
 
 def main(args):
     frozen_validation = args.validation_only and args.steps == 0
+    if args.feature_swap and not (
+            args.init_head and args.steps == 0 and args.known_source_intrinsics and args.lpips
+            and args.dsec_temporal_cameras and args.eventscape_cameras and args.target_offset == 4
+            and args.head == 'octree_pixel_visibility_only'
+            and not any((args.appearance_control, args.metric_boundary_comparison, args.render_attribute_controls))):
+        raise ValueError('Feature swap requires the fixed mixed temporal evaluation with LPIPS and original frozen head')
     if frozen_validation and not (args.init_head and (args.dsec_temporal_cameras or args.eventscape_cameras)
                                   and args.known_source_intrinsics):
         raise ValueError('Frozen validation requires a trained head, temporal cameras and known source intrinsics')
@@ -770,6 +806,8 @@ def main(args):
         config.pop('preserve_boundary_scale')
     if not args.init_head:
         config.pop('init_head')
+    if not args.feature_swap:
+        config.pop('feature_swap')
     if not args.lpips_weight:
         config.pop('lpips_weight')
     for key in ('mse_weight','gradient_weight','color_head_only','leaf_color_weight','leaf_position_only'):
@@ -895,6 +933,7 @@ if __name__=='__main__':
     parser.add_argument('--lpips',action='store_true',help='Report VGG and AlexNet LPIPS during validation')
     parser.add_argument('--lpips-weight',type=float,default=0.,help='Train with additional VGG LPIPS supervision')
     parser.add_argument('--init-head',type=Path,help='Start from a trained head with identical frozen geometry')
+    parser.add_argument('--feature-swap',type=Path,help='Diagnose recurrent DVLT Gaussian features from this donor scene')
     parser.add_argument('--source-view-weight',type=float,default=0.,
                         help='Weight of the mean photometric loss on the two source RGB views')
     parser.add_argument('--color-head-only', action='store_true',

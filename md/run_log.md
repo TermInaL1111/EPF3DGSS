@@ -285,3 +285,11 @@
 
 - 使用 GPU 0、1 在原 Event-DVLT 与联合续训之间插值适配器，固定 12k 高斯头和尺度。对 144 个短验证窗与 72 个长查询复算。DSEC 长窗随插值提升，对齐深度同时退步。无候选满足预设规则，保留原 12k 主模型。 [表 57](nextplan/1203.md) · [分数、权重哈希与同窗图](../results/warm_geometry_interpolation/)
 - 修改作者精简的 12.03 学术版 PPT。补充路线比较、假设、实验设计、合并的 NVS 三线表及建图计时。用原配置复跑两域最高 PSNR 留出查询，和归档的逐项分数差小于 0.00002。使用官方 DSEC 左事件单独推理 `interlaken_00_b` 第 685 帧，将 EPF 深度加入 Déjà-Events 图 4，并额外生成有真值的 Thun 深度对照。 [学术版 PPT](nextplan/1203_EPF3DGSS_academic.pptx) · [图与记录](../results/academic_1203/) · [彩色深度入口](../scripts/render_academic_depth.py)
+
+## 2026-12-03 纯 DVLT 特征替换
+
+- 在正式验证之前复算表 56 和 57，两个 JSON 与仓库归档逐字节一致。核对原 20k、12k 权重备份和联合续训 donor 的 SHA-256。配对替换只修改原高斯头所读的四级 DVLT 投影特征。逐窗检查源相机、深度、置信度、米制倍率与高斯数，并保存真实事件、全零事件和同窗渲染。
+- 预先沿用表 57 的筛选规则。DSEC 27 和 EventScape 117 个短窗各自允许至多下降 0.02 dB，对齐 AbsRel 保持或改善。Zurich 72 个长查询要求至少增加 0.05 dB，18 个外推查询均值不得下降。通过后再评 DSEC 21 窗、EventScape 463 窗与 Thun 12 查询。冒烟只取验证窗。 [运行入口](../scripts/run_dvlt_feature_swap.sh)
+- GPU 0 完成 DSEC、EventScape 短窗冒烟和 144 窗全量验证。GPU 1 完成 Zurich 四查询冒烟和 72 查询全量验证。正式评测分别耗时 117.1 s 和 38.9 s。归档独立复算逐字节一致，基线 PSNR 最大逐窗重放误差小于 0.00014 dB。纯替换真实事件在 DSEC 短窗、Zurich 长窗与外推分别提高 0.325、0.078、0.380 dB，EventScape 短窗下降 0.065 dB。预设筛选未通过，未运行本组留出。 [表 58 和等预算方案](nextplan/1203.md) · [归档](../results/dvlt_feature_swap/)
+- 从四片段原始事件流、锁定清单、IncEventGS 检查点与标定重新核对 52 个事件区间、16 个共同查询和原始目标像素。直接灰度逐帧均值及官方校正程序的复算一致。现有 Replica 五场景、TUM-VIE 两条同轨迹 ATE 和定性 NVS 延续各自协议。 [配对输入与时间边界](../results/inceventgs_local/common_inputs_audit.json)
+- 学术 PPT 加入表 58 的验证页，更新末页，已渲染复核。Draftpaper 为这轮验证另建 80 条证据预览 `binding-packet-e496080eb0af4971ad9a5156292b61af`，对应候选哈希 `4bf5d64ffddd201f42b66fc39cdd58bd777d789b8aaaf7840f09d5cc334f0afb`，待该批作者确认。登记状态仍为 731 条结果、8 份回执。

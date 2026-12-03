@@ -1,0 +1,274 @@
+{
+  "phase": "validation",
+  "selected": false,
+  "rule": {
+    "max_short_psnr_regression": 0.02,
+    "minimum_wide_psnr_gain": 0.05,
+    "require_fixed_geometry": true,
+    "require_nonworse_wide_extrapolation": true
+  },
+  "short": {
+    "dsec": {
+      "queries": 27,
+      "means": {
+        "matched": {
+          "psnr": 17.14538715503834,
+          "ssim": 0.6784985418672915,
+          "lpips_vgg": 0.6566907719329551,
+          "lpips_alex": 0.6757246918148465
+        },
+        "matched_features": {
+          "psnr": 17.47037661517108,
+          "ssim": 0.6788386967447069,
+          "lpips_vgg": 0.6559224150798939,
+          "lpips_alex": 0.6700529257456461
+        },
+        "zero": {
+          "psnr": 10.114768452114529,
+          "ssim": 0.511431219401183,
+          "lpips_vgg": 0.6879797423327411,
+          "lpips_alex": 0.8243802079447994
+        },
+        "zero_features": {
+          "psnr": 10.583399454752604,
+          "ssim": 0.5330154023788594,
+          "lpips_vgg": 0.6968467721232662,
+          "lpips_alex": 0.8269662305160805
+        }
+      },
+      "delta": {
+        "matched": {
+          "psnr": 0.3249894601327412,
+          "ssim": 0.000340154877415344,
+          "lpips_vgg": -0.0007683568530612028,
+          "lpips_alex": -0.00567176606920039
+        },
+        "zero": {
+          "psnr": 0.4686310026380749,
+          "ssim": 0.02158418297767639,
+          "lpips_vgg": 0.008867029790525116,
+          "lpips_alex": 0.0025860225712811546
+        }
+      },
+      "improved_real_psnr": 18,
+      "fixed_depth": {
+        "source_depth_absrel": 0.19662262747685114,
+        "source_depth_delta1": 0.7167274554570516,
+        "source_depth_metric_absrel": 0.2636452824981124
+      }
+    },
+    "eventscape": {
+      "queries": 117,
+      "means": {
+        "matched": {
+          "psnr": 18.431314134190224,
+          "ssim": 0.6874022756376837,
+          "lpips_vgg": 0.5178813480923319,
+          "lpips_alex": 0.5089393851594028
+        },
+        "matched_features": {
+          "psnr": 18.36614999200544,
+          "ssim": 0.6856730277212257,
+          "lpips_vgg": 0.5181627760076115,
+          "lpips_alex": 0.5084013144175211
+        },
+        "zero": {
+          "psnr": 11.029727454878326,
+          "ssim": 0.4668714844772958,
+          "lpips_vgg": 0.5856215857033037,
+          "lpips_alex": 0.797896640932458
+        },
+        "zero_features": {
+          "psnr": 10.554603764134594,
+          "ssim": 0.4608094348357274,
+          "lpips_vgg": 0.5963100383424351,
+          "lpips_alex": 0.8168289926317003
+        }
+      },
+      "delta": {
+        "matched": {
+          "psnr": -0.06516414218478417,
+          "ssim": -0.00172924791645801,
+          "lpips_vgg": 0.0002814279152796306,
+          "lpips_alex": -0.0005380707418817243
+        },
+        "zero": {
+          "psnr": -0.4751236907437324,
+          "ssim": -0.006062049641568423,
+          "lpips_vgg": 0.01068845263913143,
+          "lpips_alex": 0.018932351699242234
+        }
+      },
+      "improved_real_psnr": 54,
+      "fixed_depth": {
+        "source_depth_absrel": 0.17512645203078914,
+        "source_depth_delta1": 0.758011331415584,
+        "source_depth_metric_absrel": 0.239733564420643
+      }
+    }
+  },
+  "wide": {
+    "all": {
+      "queries": 72,
+      "means": {
+        "epf_predicted": {
+          "psnr": 14.320686976114908,
+          "ssim": 0.6075053620669577,
+          "lpips_vgg": 0.6845002878043387,
+          "lpips_alex": 0.7678185163272752
+        },
+        "epf_predicted_features": {
+          "psnr": 14.399109919865927,
+          "ssim": 0.6064587140248882,
+          "lpips_vgg": 0.6835215282109048,
+          "lpips_alex": 0.7644249921043714
+        },
+        "epf_zero": {
+          "psnr": 8.547614806228214,
+          "ssim": 0.2511383047240088,
+          "lpips_vgg": 0.6798091232776642,
+          "lpips_alex": 0.8540988796287112
+        },
+        "epf_zero_features": {
+          "psnr": 8.63967039850023,
+          "ssim": 0.25321211836772917,
+          "lpips_vgg": 0.6816910968886482,
+          "lpips_alex": 0.8551321253180504
+        }
+      },
+      "delta": {
+        "epf_predicted": {
+          "psnr": 0.07842294375101844,
+          "ssim": -0.0010466480420695534,
+          "lpips_vgg": -0.0009787595934338533,
+          "lpips_alex": -0.003393524222903732
+        },
+        "epf_zero": {
+          "psnr": 0.09205559227201654,
+          "ssim": 0.0020738136437203902,
+          "lpips_vgg": 0.0018819736109839669,
+          "lpips_alex": 0.0010332456893391573
+        }
+      },
+      "improved_real_psnr": 42,
+      "table56_feature_delta_given_pose_depth": 0.2966942919625176
+    },
+    "interpolation": {
+      "queries": 54,
+      "means": {
+        "epf_predicted": {
+          "psnr": 14.972419138307925,
+          "ssim": 0.6250252547087493,
+          "lpips_vgg": 0.6812526373951523,
+          "lpips_alex": 0.7568247649404738
+        },
+        "epf_predicted_features": {
+          "psnr": 14.950276922296595,
+          "ssim": 0.6220700762890004,
+          "lpips_vgg": 0.680141419172287,
+          "lpips_alex": 0.7537891677132359
+        },
+        "epf_zero": {
+          "psnr": 8.862987774389762,
+          "ssim": 0.32355954126385905,
+          "lpips_vgg": 0.6749346366635075,
+          "lpips_alex": 0.847048188801165
+        },
+        "epf_zero_features": {
+          "psnr": 8.984813654864276,
+          "ssim": 0.32643187253873934,
+          "lpips_vgg": 0.6772870035083206,
+          "lpips_alex": 0.8484845889939202
+        }
+      },
+      "delta": {
+        "epf_predicted": {
+          "psnr": -0.022142216011330262,
+          "ssim": -0.002955178419748905,
+          "lpips_vgg": -0.0011112182228653067,
+          "lpips_alex": -0.003035597227237896
+        },
+        "epf_zero": {
+          "psnr": 0.12182588047451404,
+          "ssim": 0.002872331274880291,
+          "lpips_vgg": 0.002352366844813103,
+          "lpips_alex": 0.0014364001927552605
+        }
+      },
+      "improved_real_psnr": 28,
+      "table56_feature_delta_given_pose_depth": 0.24961762958102757
+    },
+    "extrapolation": {
+      "queries": 18,
+      "means": {
+        "epf_predicted": {
+          "psnr": 12.365490489535862,
+          "ssim": 0.554945684141583,
+          "lpips_vgg": 0.6942432390318977,
+          "lpips_alex": 0.8007997704876794
+        },
+        "epf_predicted_features": {
+          "psnr": 12.745608912573921,
+          "ssim": 0.5596246272325516,
+          "lpips_vgg": 0.6936618553267585,
+          "lpips_alex": 0.7963324652777778
+        },
+        "epf_zero": {
+          "psnr": 7.601495901743571,
+          "ssim": 0.03387459510445802,
+          "lpips_vgg": 0.6944325831201341,
+          "lpips_alex": 0.8752509521113502
+        },
+        "epf_zero_features": {
+          "psnr": 7.604240629408094,
+          "ssim": 0.03355285585469877,
+          "lpips_vgg": 0.6949033770296309,
+          "lpips_alex": 0.8750747342904409
+        }
+      },
+      "delta": {
+        "epf_predicted": {
+          "psnr": 0.3801184230380592,
+          "ssim": 0.0046789430909686125,
+          "lpips_vgg": -0.0005813837051391602,
+          "lpips_alex": -0.004467305209901573
+        },
+        "epf_zero": {
+          "psnr": 0.002744727664523161,
+          "ssim": -0.00032173924975924945,
+          "lpips_vgg": 0.00047079390949678057,
+          "lpips_alex": -0.00017621782090926352
+        }
+      },
+      "improved_real_psnr": 14,
+      "table56_feature_delta_given_pose_depth": 0.43792427910698783
+    }
+  },
+  "short_hashes": {
+    "2026-12-02_photometric_sweep/event_dvlt_realm_20k.pt": "8e866eecf4466c15eead4eb1a4b751270cf5c79dc826842bac34b61947e55de2",
+    "2026-12-02_photometric_sweep/octree_visibility_12k.pt": "3d0f2bb98996d133b87d72ab10612ee0f6f6734dd2bd3fe7d1c42ab7e7f4058c",
+    "depth_pose/frozen_scene.pt": "3e6ea9398129e734f8e89ef40531a474be5dbf1da7aaa2ad0bbdc76fad77cbf5",
+    "dsec_temporal_cameras/val.json": "b8a5daaeb8155ee3382350f3599758ef7bd3e0c39479589fad49fdd19632904d",
+    "eventscape_rgbd_cameras/val.json": "27df30b7830f8d4a9a4e361ab83132b587756c9e98056181d357daf4be637b3f"
+  },
+  "wide_hashes": {
+    "2026-12-02_photometric_sweep/event_dvlt_realm_20k.pt": "8e866eecf4466c15eead4eb1a4b751270cf5c79dc826842bac34b61947e55de2",
+    "2026-12-02_photometric_sweep/octree_visibility_12k.pt": "3d0f2bb98996d133b87d72ab10612ee0f6f6734dd2bd3fe7d1c42ab7e7f4058c",
+    "depth_pose/frozen_scene.pt": "3e6ea9398129e734f8e89ef40531a474be5dbf1da7aaa2ad0bbdc76fad77cbf5",
+    "dsec_wide_nvs/cameras.json": "5f0911c21e03848e8288bf5ec51a2c1ece4c4c6d8add8f55619434add0007d72"
+  },
+  "short_max_replay_psnr_error": {
+    "dsec": {
+      "matched": 5.7220458984375e-06,
+      "zero": 4.76837158203125e-05
+    },
+    "eventscape": {
+      "matched": 3.4332275390625e-05,
+      "zero": 0.0001373291015625
+    }
+  },
+  "wide_max_replay_psnr_error": {
+    "epf_predicted": 3.814697265625e-06,
+    "epf_zero": 1.049041748046875e-05
+  }
+}

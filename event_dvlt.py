@@ -188,7 +188,7 @@ class EventDVLT(nn.Module):
     def forward(self,voxel,field,steps=12,mask_fraction=0.,return_geometry=False, calibrated_geometry=None,
                 source_cameras=None, depth_refinement=None, event_leaf_ranking=False, matched_leaf_budget=False,
                 appearance_inputs=None, depth_readout=None, reference_metric_depth=None,
-                detail_field=None, metric_readout=None):
+                detail_field=None, metric_readout=None, gaussian_features=None):
         b,s = voxel.shape[:2]
         if metric_readout is not None and (s != 2 or calibrated_geometry is not None
                                            or (source_cameras is not None and source_cameras[1] is not None)
@@ -209,6 +209,8 @@ class EventDVLT(nn.Module):
         use_voxels = self.head_type in ('voxel', 'octree', 'octree_pixel', *VISIBILITY_HEADS, 'octree_pixel_center', 'octree_pixel_fine', 'octree_pixel_deep', 'vg2gt', 'vg2gt_pixel', 'vg2gt_octree')
         if use_voxels and (steps < 4 or calibrated_geometry is not None):
             raise ValueError('The voxel head requires predicted depth and at least four recurrent steps')
+        if gaussian_features is not None and not use_voxels:
+            raise ValueError('Gaussian feature replacement requires a voxel head')
         feature_states = [] if use_voxels else None
         tokens,pos,hidden = self.geometry(voxel,field,steps,mask_fraction,feature_states=feature_states)
         n = self.backbone
@@ -311,7 +313,10 @@ class EventDVLT(nn.Module):
                     support = support.reshape(b,s,480,640)
                 view_args['view_geometry'] = (intrinsic.float(), pose, depth.reshape(b,s,480,640),
                                               support)
-            result = self.gs_head([self.geometry_features(patch_grid(state)) for state in feature_states],
+            projected = [self.geometry_features(patch_grid(state)) for state in feature_states]
+            if gaussian_features is not None:
+                projected = gaussian_features(projected, patch_grid)
+            result = self.gs_head(projected,
                                   appearance, points, valid, confidence=confidence, boundary=leaf_scores,
                                   event_leaf_ranking=event_leaf_ranking, matched_leaf_budget=matched_leaf_budget,
                                   source_intrinsics=intrinsic if self.head_type == 'octree_pixel_center' else None, **view_args)
