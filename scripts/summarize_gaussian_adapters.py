@@ -89,6 +89,36 @@ def means(rows, labels):
             for label in labels}
 
 
+def milestone(root, results, step):
+    expected = indexed(read_json(results / 'warm_geometry_interpolation/original/val_000000.json'),
+                       'sequence', 'frame')
+    arms, first = {}, None
+    for arm in ('subpixel', 'multiscale'):
+        folder = root / f'{arm}_train'
+        checkpoint = folder / f'step_{step:06}.pt'
+        weights = torch.load(checkpoint, map_location='cpu', weights_only=True)
+        if weights['step'] != step or weights['head'] != ARMS[arm][0]:
+            raise ValueError(f'{arm}: checkpoint step or head changed')
+        validation_step = {4000: 4034, 8000: 8068}[step]
+        log = (folder / 'train.jsonl').read_text().splitlines()[:validation_step]
+        batch = [json.loads(line) for line in log]
+        order = [(row['step'], row['sequence'], row['frame']) for row in batch]
+        if [row[0] for row in order] != list(range(1, validation_step + 1)) or (first is not None and first != order):
+            raise ValueError(f'{arm}: partial schedules do not match')
+        first = order
+        file = folder / f'val_{validation_step:06}.json'
+        rows = indexed(read_json(file), 'sequence', 'frame')
+        if rows.keys() != expected.keys():
+            raise ValueError(f'{arm}: milestone validation cohort changed')
+        domains = {domain: [row for (name, _), row in rows.items()
+                            if name.startswith('Town') == (domain == 'eventscape')]
+                   for domain in ('dsec', 'eventscape')}
+        arms[arm] = dict(weight_sha256=digest(checkpoint), val_sha256=digest(file),
+                         training_seconds=batch[-1]['elapsed_seconds'],
+                         metrics={domain: means(group, ('matched', 'zero')) for domain, group in domains.items()})
+    return dict(snapshot_step=step, validation_step=validation_step, arms=arms)
+
+
 def select(root, results):
     audited, config = audit_training(root, 'train', results)
     manifest = results / 'dsec_wide_nvs/cameras.json'
@@ -184,6 +214,7 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--smoke', action='store_true')
     mode.add_argument('--holdout', action='store_true')
+    mode.add_argument('--milestone', type=int, choices=(4000, 8000))
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
     if args.smoke:
@@ -191,7 +222,10 @@ if __name__ == '__main__':
         print(json.dumps({arm: {key: value for key, value in info.items() if key != 'short'}
                           for arm, info in results.items()}, indent=2))
     else:
-        result = (held_out if args.holdout else select)(args.work, args.results)
+        if args.milestone:
+            result = milestone(args.work, args.results, args.milestone)
+        else:
+            result = (held_out if args.holdout else select)(args.work, args.results)
         with args.out.open('x') as stream:
             json.dump(result, stream, indent=2, allow_nan=False)
             stream.write('\n')
