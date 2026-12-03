@@ -24,6 +24,7 @@ def load_scene_weights(model, checkpoint):
     """Load a complete event-only Gaussian scene model and return (steps, use_f3)."""
     expected = {name for name,p in model.named_parameters() if p.requires_grad}
     gauge = checkpoint.get('depth_gauge')
+    exposure = checkpoint.get('gaussian_exposure')
     model.configure_qk_band(checkpoint.get('qk_band'))
     steps, use_f3 = 12, True
     if isinstance(checkpoint.get('geometry'), str):
@@ -39,6 +40,7 @@ def load_scene_weights(model, checkpoint):
         raise ValueError('Checkpoint must contain the complete geometry adapters and Gaussian head')
     model.load_state_dict(checkpoint,strict=False)
     model.depth_gauge = None
+    model.gaussian_exposure = None
     if gauge is not None:
         from depth_gauge import DepthGauge
 
@@ -47,6 +49,14 @@ def load_scene_weights(model, checkpoint):
         model.depth_gauge = DepthGauge(gauge['arm']).to(model.log_metric_scale.device)
         model.depth_gauge.load_state_dict(gauge['model'])
         model.depth_gauge.requires_grad_(False)
+    if exposure is not None:
+        from gaussian_exposure import GaussianExposure
+
+        if model.head_type != 'octree_pixel_visibility_only' or use_f3 or gauge is not None:
+            raise ValueError('Exposure requires the original frozen visibility scene')
+        model.gaussian_exposure = GaussianExposure().to(model.log_metric_scale.device)
+        model.gaussian_exposure.load_state_dict(exposure)
+        model.gaussian_exposure.requires_grad_(False)
     return steps,use_f3
 
 
@@ -118,6 +128,7 @@ class EventDVLT(nn.Module):
         nn.init.zeros_(self.gs_head[-1].bias)
         self.log_metric_scale = nn.Parameter(torch.tensor(-.7))
         self.depth_gauge = None
+        self.gaussian_exposure = None
         self.qk_adapter = None
         self.backbone.eval()
         self.head_type = 'legacy'
@@ -366,6 +377,8 @@ class EventDVLT(nn.Module):
                                   appearance, points, valid, confidence=confidence, boundary=leaf_scores,
                                   event_leaf_ranking=event_leaf_ranking, matched_leaf_budget=matched_leaf_budget,
                                   source_intrinsics=intrinsic if self.head_type == 'octree_pixel_center' else None, **view_args)
+            if self.gaussian_exposure is not None:
+                result['gray'] = self.gaussian_exposure(result['gray'], appearance_voxel, result['gaussian_count'])
             result.update(tokens=tokens,masked=hidden,source_depth=depth.reshape(b,s,480,640),
                           rotation=relative[:,1,:3,:3],translation=relative[:,1,:3,3]*translation_scale)
             if return_geometry:

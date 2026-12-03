@@ -389,3 +389,13 @@
 
 - 仅学习同窗共同的尺度倍率，保留现有米制 log-depth 损失和原冻结场景。对同一灰度查询加入 L1/SSIM。在前两个训练步，未加权渲染梯度范数为 0.060／0.070，纯深度对照为 7.054／7.471。将渲染权重锁定为 32，使这两个训练步上的渲染梯度约为深度梯度的 27%／30%。正式训练沿用原 4,034 窗、同序和 12k 预算。
 - 24 步冒烟更新耗时 10.56 秒，两种损失均向尺度头反传。短窗真实／全零及 Zurich 四长查询已重载，原模型张量逐项相同。原深度尺度对照的既有正式汇总重算逐字节一致。新组排在 GPU 1 的短源匹配训练后，再按原固定验证门槛验收。 [梯度、权重哈希与配对渲染](../results/depth_gauge/scale_render_smoke_1204/) · [训练](../scripts/run_depth_gauge.sh) · [验收](../scripts/evaluate_depth_gauge.sh)
+
+## 2026-12-04 事件覆盖与曝光
+
+- 对固定 144 个短窗及 Zurich 72 个长查询，复算 EPF 源事件输入网格的非空像素。DSEC 的中、高覆盖中，AdaptSplat 多级高频相对等预算颜色续训提升 0.129、0.125 dB，低覆盖为 0.014 dB。EventScape 三组均在 0.007 dB 内。覆盖分组由源事件确定，按源帧对分组后再统计长查询。 [覆盖统计与配对复算](../results/academic_1203/validation_event_support.json)
+- 冻结原模型重渲染 144 短窗。以目标拟合单独亮度偏移，DSEC／EventScape 的真实事件 PSNR 分别从 17.145／18.431 升至 17.620／19.253 dB。再拟合非负对比度后为 17.933／19.850 dB。这是有目标参与的诊断，仅供确定外观研究方向。 [逐窗与冻结重放](../results/render_photometric_oracle/validation_1204/)
+- 接入一个事件单输入的全场景曝光读出，校正高斯颜色，各查询共用同一亮度与对比度。零初始化，原预测骨干及高斯头逐张量冻结。两域短窗真实／全零、Zurich 四长查询及 24 步后重载已通过。样本与已有颜色对照同序，正式仍跑 12k，排在 GPU 0 的 TUM-VIE 作业后。 [版本、梯度与渲染](../results/event_exposure/smoke_1204/) · [训练与复算](../scripts/run_event_exposure.sh)
+
+## 2026-12-04 变跨度组 4k 重放
+
+- 第 4,000 步权重独立重放 144 短窗与 Zurich 72 长查询。DSEC／EventScape 短窗真实 PSNR 为 17.178／18.496 dB，全零为 10.209／11.040 dB。Zurich 长窗和外推真实 PSNR 为 14.497／12.664 dB，全零为 8.579／7.604 dB。前 4k 命中 635 个新增源跨度样本，核验四级残差外的张量冻结及两组查询与深度支持。中期只保留冻结原模型参考；正式选型使用同预算短源对照。 [4k 权重哈希、逐窗和渲染](../results/span_feature_readout/milestone_4000/varying/) · [重放](../scripts/replay_span_feature_milestone.sh) · [核验](../scripts/audit_span_feature_milestone.py)

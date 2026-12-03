@@ -20,7 +20,7 @@ from event_depth_boundary import (METRIC_ARMS, event_bins, load_temporal_boundar
                                   metric_boundary_refinements, temporal_corrector)
 from event_dvlt import EventDVLT, load_rgb, load_scene_weights, render, voxelize
 from event_field import EventField
-from image_metrics import PerceptualMetrics, gray_metrics
+from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle
 from octree_allocation import ALLOCATION_MODES
 from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_HEAD, VISIBILITY_HEADS)
@@ -230,6 +230,15 @@ def run(args, data, checkpoint, test):
         params = dict(model.depth_gauge.named_parameters())
         with args.init_head.open('rb') as stream:
             gauge_base_hash = file_digest(stream, 'sha256').hexdigest()
+    if args.exposure_only:
+        from gaussian_exposure import GaussianExposure
+
+        if model.gaussian_exposure is not None or model.depth_gauge is not None or use_field or model.qk_adapter:
+            raise ValueError('Exposure training requires the original no-F³ scene')
+        model.requires_grad_(False)
+        model.gaussian_exposure = GaussianExposure().cuda()
+        params = dict(model.gaussian_exposure.named_parameters())
+    audit_updates = args.gaussian_adapter_only or gauge_training or args.feature_readout_only or args.exposure_only
     perceptual = PerceptualMetrics("cuda") if args.lpips or args.lpips_weight else None
     appearance_teacher = load_rgb(args.assets) if args.rgb_teacher_weight else None
     event_intensity = {}
@@ -558,6 +567,10 @@ def run(args, data, checkpoint, test):
                     gray = native_gray
                 psnr,ssim = gray_metrics(image,gray)
                 row[key+'_psnr'],row[key+'_ssim'] = float(psnr[0]),float(ssim[0])
+                if args.photometric_oracle and key in ('matched', 'zero'):
+                    row[f'{key}_photometric_oracle'] = {
+                        metric: float(value[0]) for metric, value in gray_photometric_oracle(image, gray).items()
+                    }
                 row[key+"_ssim_evggs"] = float(gray_metrics(image,gray,padded=True)[1][0])
                 if args.lpips:
                     row.update({f"{key}_{metric}":value for metric,value in perceptual(image,gray).items()})
@@ -668,10 +681,9 @@ def run(args, data, checkpoint, test):
                         row['render_loss'] = float(gauge_render_loss.detach())
                         if step in (1, 2):
                             row['render_grad_norm'] = render_grad_norm
-                if args.gaussian_adapter_only or gauge_training or args.feature_readout_only:
+                if audit_updates:
                     row['elapsed_seconds'] = round(perf_counter() - training_started, 3)
-                if (args.gaussian_adapter_only or gauge_training or args.feature_readout_only
-                        ) and step in (1, 2, args.steps):
+                if audit_updates and step in (1, 2, args.steps):
                     row['parameter_grad_norms'] = {
                         name: float(parameter.grad.norm()) for name, parameter in params.items()
                         if parameter.grad is not None
@@ -702,14 +714,17 @@ def run(args, data, checkpoint, test):
             tmp = args.out/'latest.pt.tmp'
             starting_weights = previous['model'] if (
                 args.color_head_only or args.leaf_position_only or args.gaussian_adapter_only or gauge_training
-                or args.feature_readout_only) else weights
-            state = dict(starting_weights) if gauge_training else starting_weights | {n:p.detach().cpu() for n,p in params.items()}
+                or args.feature_readout_only or args.exposure_only) else weights
+            trained_weights = {name: parameter.detach().cpu() for name, parameter in params.items()}
+            state = dict(starting_weights) if gauge_training or args.exposure_only else starting_weights | trained_weights
             if args.head != 'legacy':
                 state['log_metric_scale'] = model.log_metric_scale.detach().cpu()
             payload = dict(model=state, step=step, geometry=args.geometry, f3=use_field, head=args.head)
             if gauge_training:
                 payload['depth_gauge'] = dict(arm=gauge_training, base_sha256=gauge_base_hash,
-                                              model={n: p.detach().cpu() for n, p in params.items()})
+                                              model=trained_weights)
+            if args.exposure_only:
+                payload['gaussian_exposure'] = trained_weights
             if boundary:
                 payload.update(boundary={key: p.detach().cpu() for key,p in boundary.state_dict().items()},
                                event_leaves=args.event_leaves,
@@ -748,6 +763,8 @@ def run(args, data, checkpoint, test):
 
 def main(args):
     frozen_validation = args.validation_only and args.steps == 0
+    if args.photometric_oracle and not (frozen_validation and args.report_source_depth and args.init_head):
+        raise ValueError('The target-fitted photometric diagnostic requires frozen fixed-window validation')
     if args.feature_swap and not (
             args.init_head and args.steps == 0 and args.known_source_intrinsics and args.lpips
             and args.dsec_temporal_cameras and args.eventscape_cameras and args.target_offset == 4
@@ -797,6 +814,14 @@ def main(args):
             or args.head != FEATURE_READOUT_HEAD or args.gaussian_adapter_only or args.color_head_only
             or args.leaf_position_only or args.boundary):
         raise ValueError('Feature-only training requires the initialized mixed temporal feature readout')
+    if args.exposure_only and (
+            not args.init_head or not args.steps or not args.validation_only or not args.known_source_intrinsics
+            or not args.dsec_temporal_cameras or not args.eventscape_root or args.target_offset != 4
+            or args.head != 'octree_pixel_visibility_only' or args.depth_gauge_training or args.gaussian_adapter_only
+            or args.color_head_only or args.leaf_position_only or args.feature_readout_only or args.boundary
+            or any((args.event_weight, args.source_view_weight, args.leaf_color_weight, args.lpips_weight,
+                    args.mse_weight, args.gradient_weight))):
+        raise ValueError('Exposure training requires the frozen mixed temporal visibility head')
     if bool(args.dsec_span_training) != bool(args.dsec_span_sources) or (
             args.dsec_span_training and not args.feature_readout_only):
         raise ValueError('DSEC span supervision requires feature-only training and an explicit source policy')
@@ -942,10 +967,12 @@ def main(args):
         config.pop('depth_gauge_render_weight')
     if not args.feature_swap:
         config.pop('feature_swap')
+    if not args.photometric_oracle:
+        config.pop('photometric_oracle')
     if not args.lpips_weight:
         config.pop('lpips_weight')
     for key in ('mse_weight','gradient_weight','color_head_only','leaf_color_weight','leaf_position_only',
-                'gaussian_adapter_only','feature_readout_only'):
+                'gaussian_adapter_only','feature_readout_only','exposure_only'):
         if not config[key]:
             config.pop(key)
     if not args.source_view_weight:
@@ -1080,6 +1107,8 @@ if __name__=='__main__':
     parser.add_argument('--lpips-weight',type=float,default=0.,help='Train with additional VGG LPIPS supervision')
     parser.add_argument('--init-head',type=Path,help='Start from a trained head with identical frozen geometry')
     parser.add_argument('--feature-swap',type=Path,help='Diagnose recurrent DVLT Gaussian features from this donor scene')
+    parser.add_argument('--photometric-oracle', action='store_true',
+                        help='Measure target-fitted grayscale correction on frozen validation only')
     parser.add_argument('--source-view-weight',type=float,default=0.,
                         help='Weight of the mean photometric loss on the two source RGB views')
     parser.add_argument('--color-head-only', action='store_true',
@@ -1090,6 +1119,8 @@ if __name__=='__main__':
                         help='Train the color head and optional subpixel or multiscale adapter')
     parser.add_argument('--feature-readout-only', action='store_true',
                         help='Train only the residuals on the four Gaussian DVLT taps')
+    parser.add_argument('--exposure-only', action='store_true',
+                        help='Train only the query-independent exposure from the event-built scene')
     parser.add_argument('--depth-gauge-training', choices=DEPTH_GAUGE_ARMS,
                         help='Train only an event-conditioned relative-depth field or shared metric multiplier')
     parser.add_argument('--depth-gauge-render-weight', type=float, default=0.,

@@ -28,6 +28,25 @@ def gray_metrics(prediction, target, *, padded=False):
     return psnr,ssim.mean((1,2,3))
 
 
+def gray_photometric_oracle(prediction, target):
+    """Measure the effect of using each target to fit offset and nonnegative contrast."""
+    if prediction.shape != target.shape or prediction.ndim != 3:
+        raise ValueError('Expected matching [N,H,W] grayscale images')
+    prediction, target = prediction.float(), target.float()
+    dims = (-2, -1)
+    pred_mean = prediction.mean(dims, keepdim=True)
+    target_mean = target.mean(dims, keepdim=True)
+    centered = prediction - pred_mean
+    covariance = (centered * (target - target_mean)).mean(dims, keepdim=True)
+    slope = (covariance / centered.square().mean(dims, keepdim=True).clamp_min(1e-12)).clamp_min(0)
+    adjusted = (target_mean + centered).clamp(0, 1)
+    affine = (target_mean + slope * centered).clamp(0, 1)
+    return dict(offset_psnr=-10 * (adjusted - target).square().mean(dims).clamp_min(1e-12).log10(),
+                affine_psnr=-10 * (affine - target).square().mean(dims).clamp_min(1e-12).log10(),
+                offset=(target_mean - pred_mean).flatten(), contrast=slope.flatten(),
+                prediction_mean=pred_mean.flatten(), target_mean=target_mean.flatten())
+
+
 class PerceptualMetrics:
     """Compute the two LPIPS backbones used by the upstream evaluation code."""
 
