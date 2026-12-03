@@ -1,0 +1,73 @@
+{
+  "upstream_script_sha256": "b2e138dd50acb30b53c741558c9b251674ce1873c1cf255c904c2f826a091d62",
+  "clips": {
+    "dsec_zurich_01_b_2_holdout14": {
+      "dataset": "dsec",
+      "queries": 4,
+      "fit_events": 11925645,
+      "frame_ids": [
+        30,
+        32,
+        34,
+        36
+      ],
+      "dimensions": [
+        640,
+        480
+      ],
+      "methods": {
+        "inceventgs": {
+          "direct_frame_mean_psnr": 5.170720084858495,
+          "aligned_frame_mean_psnr": 12.584934690772705,
+          "official_aligned_pooled_psnr": 12.584423981203233,
+          "stored_aligned_pooled_psnr": 12.584423981186898
+        },
+        "epf": {
+          "direct_frame_mean_psnr": 13.095310253907762,
+          "aligned_frame_mean_psnr": 13.607445372726954,
+          "official_aligned_pooled_psnr": 13.606490721678172,
+          "stored_aligned_pooled_psnr": 13.60649072167724
+        }
+      }
+    },
+    "eventscape_town05_seq105_0_holdout14": {
+      "dataset": "eventscape",
+      "queries": 4,
+      "fit_events": 241105,
+      "frame_ids": [
+        14,
+        15,
+        16,
+        17
+      ],
+      "dimensions": [
+        512,
+        256
+      ],
+      "methods": {
+        "inceventgs": {
+          "direct_frame_mean_psnr": 4.9527514381182085,
+          "aligned_frame_mean_psnr": 14.498145628994163,
+          "official_aligned_pooled_psnr": 14.49800385665637,
+          "stored_aligned_pooled_psnr": 14.498003826342622
+        },
+        "epf": {
+          "direct_frame_mean_psnr": 8.457445441329389,
+          "aligned_frame_mean_psnr": 12.775889426677917,
+          "official_aligned_pooled_psnr": 12.775878812759448,
+          "stored_aligned_pooled_psnr": 12.775878792841384
+        }
+      }
+    }
+  },
+  "mean_scene_pooled_psnr": {
+    "dsec": {
+      "inceventgs": 12.584423981203233,
+      "epf": 13.606490721678172
+    },
+    "eventscape": {
+      "inceventgs": 14.49800385665637,
+      "epf": 12.775878812759448
+    }
+  }
+}

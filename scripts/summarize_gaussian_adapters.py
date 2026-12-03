@@ -17,6 +17,7 @@ ARMS = {
     'multiscale': ('octree_pixel_visibility_multiscale_frequency', 'gs_head.multiscale_frequency.'),
 }
 RUN_FIELDS = ('head', 'out')
+INITIALIZATION_TOLERANCE = .002
 
 
 def audit_training(root, phase, results):
@@ -65,9 +66,18 @@ def audit_training(root, phase, results):
             raise ValueError(f'{arm}: validation windows changed')
         if short_reference is None:
             short_reference = start
-        if max(abs(start[key][cond+'_psnr'] - short_reference[key][cond+'_psnr'])
-               for key in start for cond in ('matched', 'zero')) > .002:
+        replay = [
+            (abs(start[key][cond+'_psnr'] - short_reference[key][cond+'_psnr']), key, cond)
+            for key in start for cond in ('matched', 'zero')
+        ]
+        peak, frame, condition = max(replay)
+        if smoke and peak > INITIALIZATION_TOLERANCE:
             raise ValueError(f'{arm}: initialized head differs from control')
+        initialization = dict(max_psnr_error=peak, passes=peak <= INITIALIZATION_TOLERANCE,
+                              failures=sum(error > INITIALIZATION_TOLERANCE for error, _, _ in replay),
+                              worst_case=dict(sequence=frame[0], frame=frame[1], condition=condition,
+                                              arm_psnr=start[frame][condition+'_psnr'],
+                                              control_psnr=short_reference[frame][condition+'_psnr']))
         for key, row in finish.items():
             if any(row[cond + '_gaussian_count'] != short_reference[key][cond + '_gaussian_count']
                    for cond in ('matched', 'zero')):
@@ -77,10 +87,8 @@ def audit_training(root, phase, results):
             for key, value in camera_hashes.items():
                 if digest(results / 'source_view_supervision/camera_manifests' / key) != value:
                     raise ValueError(f'{arm}: camera manifest changed for {key}')
-        arms[arm] = dict(short=finish, weights=weight_hashes,
-                         update_seconds=chain[-1].get('elapsed_seconds'),
-                         initial_max_psnr_error=max(abs(start[key][cond+'_psnr'] - short_reference[key][cond+'_psnr'])
-                                                    for key in start for cond in ('matched', 'zero')))
+        arms[arm] = dict(short=finish, weights=weight_hashes, update_seconds=chain[-1].get('elapsed_seconds'),
+                         initialization=initialization)
     return arms, config_reference
 
 
@@ -193,7 +201,7 @@ def select(root, results):
             raise ValueError('Short validation domain counts changed')
         summaries[arm] = dict(
             weights=info['weights'], update_seconds=info['update_seconds'],
-            initial_max_psnr_error=info['initial_max_psnr_error'],
+            initialization=info['initialization'],
             short={domain: means(rows, ('matched', 'zero')) for domain, rows in short_domains.items()},
             wide={'all': means(list(wide.values()), ('epf_predicted', 'epf_zero')),
                   'extrapolation': means([row for key, row in wide.items() if key[-1] > 50],
@@ -205,9 +213,12 @@ def select(root, results):
                        for key, row in report['short'].items()}
         wide_delta = {key: row['epf_predicted']['psnr'] - control['wide'][key]['epf_predicted']['psnr']
                       for key, row in report['wide'].items()}
-        passes = (all(value >= -SHORT_PSNR_TOLERANCE for value in short_delta.values())
-                  and wide_delta['all'] >= WIDE_PSNR_MIN_GAIN and wide_delta['extrapolation'] >= 0)
-        gates[arm] = dict(short_delta=short_delta, wide_delta=wide_delta, passes=passes)
+        rendering_passes = (all(value >= -SHORT_PSNR_TOLERANCE for value in short_delta.values())
+                            and wide_delta['all'] >= WIDE_PSNR_MIN_GAIN and wide_delta['extrapolation'] >= 0)
+        initialization_passes = report['initialization']['passes']
+        gates[arm] = dict(short_delta=short_delta, wide_delta=wide_delta, rendering_passes=rendering_passes,
+                          initialization_passes=initialization_passes,
+                          passes=rendering_passes and initialization_passes)
     passing = [key for key in ARMS if gates[key]['passes']]
     winner = max(passing, key=lambda key: gates[key]['wide_delta']['all'], default=None)
     return dict(summaries=summaries, camera_sha256=camera_hash, config=config, gates=gates, selected=winner)

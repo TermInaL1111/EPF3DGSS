@@ -343,3 +343,10 @@
 ## 2026-12-03 OTG / 多级高频 8k 精确快照
 
 - 两组跑完 8,068 步的固定短窗验证，前缀训练样本及顺序逐步匹配。另从第 8,000 步保存权重独立复放 144 窗，核对权重 SHA-256、源帧、目标帧和真实／全零的高斯数。OTG / 多级高频的 DSEC 真实 PSNR 为 17.255 / 17.330 dB，EventScape 为 18.492 / 18.491 dB。全零 PSNR 相对原初始化增幅 0.320–0.345 dB。两种评分各自归档，不能用 8,000 步权重标识 8,068 步评分。 [逐窗、同窗图与哈希](../results/gaussian_adapters/milestone_8000/) · [精确快照复放](../scripts/replay_gaussian_adapter_milestone.sh)
+
+## 2026-12-04 12k 独立对照验收和 IncEventGS 六片段
+
+- OTG 和多级高频的原验收在 OTG 唯一初始异常窗 `zurich_city_01_e/778` 停止，该窗相对颜色对照的 PSNR 复现差为 0.002764 dB。修正汇总器，使正式报告保留原 0.002 dB 门槛及逐组初始化、渲染判定。两个分支按原长窗门槛均未通过。OTG / 多级高频相对颜色续训的长窗增量分别为 +0.00445 / −0.00053 dB。正式组合按原门槛未触发。 [三组逐窗与快照哈希](../results/gaussian_adapters/validation_1203/) · [组合准入](../results/gaussian_factorial/validation_1203/)
+- 形状、尺度和特征残差均从原 20k/12k 完成 12k，并重新执行原锁定汇总。共享尺度使两域原尺度 AbsRel 改善，Zurich 外推 +0.931 dB，DSEC 短窗 −0.548 dB。四级特征使两域短窗 +0.060 / +0.047 dB，长窗 +0.035 dB。三个分支均未进入严格留出。 [两种深度读出](../results/depth_gauge/validation_1203/) · [四级特征](../results/feature_readout/validation_1203/)
+- Zurich 01b 和 Town05/sequence_105 已完成 IncEventGS 同窗复现。重新计算共同输入审核及上游光度评分，两类复算均与服务器存档逐字节一致。与原四片段按场景等权合并后，校正逐查询 PSNR 的 EPF / IncEventGS 在 DSEC 为 12.940 / 10.825 dB，在 EventScape 为 14.859 / 15.540 dB。Thun 仍单列。 [两段像素工件和审计](../results/inceventgs_local/independent_1203/) · [六片段汇总](../results/inceventgs_local/benchmark_six_scenes_1203.json)
+- 12k 验证与六片段结果已加入学术 PPT。Draftpaper 已生成 64 条独立证据预览 `binding-packet-2cb2a4a2d3d149c2904890a093d7de1a`，候选 SHA-256 为 `86aa844f412071ebec2bbe6af892486d4f57756687a9eb30184fd4b6b5b96989`，待该批作者确认。
