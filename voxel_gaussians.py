@@ -10,10 +10,11 @@ FREQUENCY_RESIDUAL_HEAD = 'octree_pixel_visibility_frequency_residual'
 LEAF_POSITION_HEAD = 'octree_pixel_visibility_leaf_position'
 SUBPIXEL_HEAD = 'octree_pixel_visibility_subpixel'
 MULTISCALE_FREQUENCY_HEAD = 'octree_pixel_visibility_multiscale_frequency'
+SUBPIXEL_FREQUENCY_HEAD = 'octree_pixel_visibility_subpixel_frequency'
 FEATURE_READOUT_HEAD = 'octree_pixel_visibility_feature_readout'
 VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility',
                     FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
-                    SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD, FEATURE_READOUT_HEAD)
+                    SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD, FEATURE_READOUT_HEAD)
 
 
 def haar_high_bands(events):

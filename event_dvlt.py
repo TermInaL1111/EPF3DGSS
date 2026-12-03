@@ -11,7 +11,7 @@ from dvlt.common.rotation import mat_to_quat
 from gsplat import rasterization
 from qk_band_adapter import QKBandAdapter, global_attention
 from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
-                             MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_HEAD, VISIBILITY_HEADS)
+                             MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD, SUBPIXEL_HEAD, VISIBILITY_HEADS)
 
 
 def load_rgb(assets, device='cuda'):
@@ -157,8 +157,8 @@ class EventDVLT(nn.Module):
             head = VoxelGaussianHead(octree=True, per_pixel_color=True, color_frequency=kind == FREQUENCY_HEAD,
                                      color_residual=kind == FREQUENCY_RESIDUAL_HEAD,
                                      leaf_position=kind == LEAF_POSITION_HEAD,
-                                     subpixel=kind == SUBPIXEL_HEAD,
-                                     multiscale_frequency=kind == MULTISCALE_FREQUENCY_HEAD,
+                                     subpixel=kind in (SUBPIXEL_HEAD, SUBPIXEL_FREQUENCY_HEAD),
+                                     multiscale_frequency=kind in (MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD),
                                      feature_readout=kind == FEATURE_READOUT_HEAD)
         elif kind == 'octree_pixel_center':
             from voxel_gaussians import VoxelGaussianHead
