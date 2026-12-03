@@ -350,3 +350,8 @@
 - 形状、尺度和特征残差均从原 20k/12k 完成 12k，并重新执行原锁定汇总。共享尺度使两域原尺度 AbsRel 改善，Zurich 外推 +0.931 dB，DSEC 短窗 −0.548 dB。四级特征使两域短窗 +0.060 / +0.047 dB，长窗 +0.035 dB。三个分支均未进入严格留出。 [两种深度读出](../results/depth_gauge/validation_1203/) · [四级特征](../results/feature_readout/validation_1203/)
 - Zurich 01b 和 Town05/sequence_105 已完成 IncEventGS 同窗复现。重新计算共同输入审核及上游光度评分，两类复算均与服务器存档逐字节一致。与原四片段按场景等权合并后，校正逐查询 PSNR 的 EPF / IncEventGS 在 DSEC 为 12.940 / 10.825 dB，在 EventScape 为 14.859 / 15.540 dB。Thun 仍单列。 [两段像素工件和审计](../results/inceventgs_local/independent_1203/) · [六片段汇总](../results/inceventgs_local/benchmark_six_scenes_1203.json)
 - 12k 验证与六片段结果已加入学术 PPT。Draftpaper 已生成 64 条独立证据预览 `binding-packet-2cb2a4a2d3d149c2904890a093d7de1a`，候选 SHA-256 为 `86aa844f412071ebec2bbe6af892486d4f57756687a9eb30184fd4b6b5b96989`，待该批作者确认。
+
+## 2026-12-04 固定验证窗的事件增益复算
+
+- 在 144 个短窗与 72 个 Zurich 长查询上，逐窗计算真实、全零及二者的 PSNR 增益差。OTG 和多级高频相对颜色续训，其余相对原模型。按 Zurich 六个序列重采样，绝对 PSNR 增益与差值均保留。全过程只取既有验证逐窗，未新增留出评估。
+- 尺度与四级高斯特征在 18 个外推查询上，真实相对全零的增益差分别为 +0.934 和 +0.172 dB。DSEC 短窗尺度组 −0.481 dB，四级特征在 Zurich +10 查询为 −0.172 dB。AdaptSplat 多级高频在 DSEC 短窗 +0.088 dB，在 +60 外推为 −0.015 dB。纯 DVLT 特征替换在 EventScape 短窗 +0.410 dB，同时真实 PSNR −0.065 dB。保留原准入结果。 [表 59](nextplan/1203.md) · [逐序列与哈希](../results/academic_1203/validation_event_gain.json) · [复算](../scripts/audit_validation_event_gain.py)
