@@ -648,6 +648,8 @@ def run(args, data, checkpoint, test):
             with (args.out/'train.jsonl').open('a') as stream:
                 row = dict(step=step, sequence=item[0], frame=item[1],
                            loss=float(loss.detach()), grad_norm=float(norm))
+                if args.dsec_span_training and item[0].startswith('DSEC-span/'):
+                    row['sources'], row['target'] = data[item[0]].sample_frames(item[1])
                 if gauge_training:
                     row['depth_pixels'] = supervised_pixels
                 if args.gaussian_adapter_only or gauge_training or args.feature_readout_only:
@@ -773,6 +775,9 @@ def main(args):
             or args.head != FEATURE_READOUT_HEAD or args.gaussian_adapter_only or args.color_head_only
             or args.leaf_position_only or args.boundary):
         raise ValueError('Feature-only training requires the initialized mixed temporal feature readout')
+    if bool(args.dsec_span_training) != bool(args.dsec_span_sources) or (
+            args.dsec_span_training and not args.feature_readout_only):
+        raise ValueError('DSEC span supervision requires feature-only training and an explicit source policy')
     if args.report_source_depth and not (args.dsec_temporal_cameras and args.eventscape_root and args.init_head):
         raise ValueError('Source depth reporting requires frozen mixed temporal evaluation')
     if args.leaf_allocation_study and (
@@ -893,6 +898,12 @@ def main(args):
     for key in ('eventscape_cameras','dsec_temporal_cameras','eventscape_root'):
         if config[key] is None:
             config.pop(key)
+    for key in ('dsec_span_training', 'dsec_span_sources'):
+        if config[key] is None:
+            config.pop(key)
+    if args.dsec_span_training:
+        with args.dsec_span_training.open('rb') as stream:
+            config['dsec_span_training_sha256'] = file_digest(stream, 'sha256').hexdigest()
     if not args.event_weight:
         config.pop('event_weight')
         config.pop('event_threshold')
@@ -986,6 +997,17 @@ def main(args):
                                 raise
                             continue
                         data[sequence] = stack.enter_context(closing(source))
+                if args.dsec_span_training:
+                    from dsec_span_gaussian_data import DSECSpanGaussianSequence, load_span_training
+
+                    cohorts, variants, offsets = load_span_training(
+                        args.dsec_span_training, args.dsec_temporal_cameras, dsec_splits['train'])
+                    for sequence, cohort in cohorts.items():
+                        alias = f'DSEC-span/{sequence}'
+                        source = DSECSpanGaussianSequence(args.root, sequence, cohort['anchors'], variants,
+                                                          offsets, args.dsec_span_sources == 'varying')
+                        data[alias] = stack.enter_context(closing(source))
+                        args.train.append(alias)
             if test:
                 present = set(data)
                 args.train = [name for name in args.train if name in present]
@@ -1075,6 +1097,10 @@ if __name__=='__main__':
     parser.add_argument('--eventscape-root',type=Path,help='EventScape archive root in mixed training')
     dataset.add_argument('--dsec-temporal-cameras',type=Path,
                          help='Train from DSEC temporal RGB-D camera manifests (train/val/test.json)')
+    parser.add_argument('--dsec-span-training', type=Path,
+                         help='Add matched, training-only DSEC anchors with paired source spans')
+    parser.add_argument('--dsec-span-sources', choices=('short', 'varying'),
+                         help='Second-event source policy for the matched anchors')
     parser.add_argument('--event-weight',type=float,default=0.,
                         help='Weight for target-side native-pixel event supervision during MVSEC voxel-head training')
     parser.add_argument('--event-threshold',type=float,default=.1,

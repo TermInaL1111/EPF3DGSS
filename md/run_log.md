@@ -355,3 +355,8 @@
 
 - 在 144 个短窗与 72 个 Zurich 长查询上，逐窗计算真实、全零及二者的 PSNR 增益差。OTG 和多级高频相对颜色续训，其余相对原模型。按 Zurich 六个序列重采样，绝对 PSNR 增益与差值均保留。全过程只取既有验证逐窗，未新增留出评估。
 - 尺度与四级高斯特征在 18 个外推查询上，真实相对全零的增益差分别为 +0.934 和 +0.172 dB。DSEC 短窗尺度组 −0.481 dB，四级特征在 Zurich +10 查询为 −0.172 dB。AdaptSplat 多级高频在 DSEC 短窗 +0.088 dB，在 +60 外推为 −0.015 dB。纯 DVLT 特征替换在 EventScape 短窗 +0.410 dB，同时真实 PSNR −0.065 dB。保留原准入结果。 [表 59](nextplan/1203.md) · [逐序列与哈希](../results/academic_1203/validation_event_gain.json) · [复算](../scripts/audit_validation_event_gain.py)
+
+## 2026-12-04 四级特征的匹配源跨度
+
+- 保留原 4,034 窗，增加来自六条原 DSEC 训练序列的 765 个锚点，固定 50 ms 左事件包与锚点查询。两组各 12,000 步，比较第二源偏移 2 与 12／24／50。新增锚点共用首帧、目标灰度、标定和查询相机。室外相机由原训练驱动的 Velodyne 轨迹独立生成，排除验证和留出驱动。 [相机清单与输入哈希](../results/span_feature_readout/protocol/)
+- CPU 检查覆盖 48 个锚点及全部跨度／目标组合。两组各 24 步 GPU 冒烟，同序命中三个新增锚点，训练更新耗时 10.85／11.64 s。核验四个投影残差的梯度、其余参数冻结、真实／全零及短长窗渲染，归档重载权重哈希。两组正式预算均为 12k，按 4k、8k、12k 保存，每组预计约 95 分钟训练更新，再完成固定验证渲染。变跨度组排在 GPU 0 的 Q/K 低频组后，短源组排在 GPU 1 的 Q/K 正式验证后。定时验收检查两组权重及配对训练顺序。 [冒烟归档](../results/span_feature_readout/smoke/) · [训练入口](../scripts/run_span_feature_readout.sh) · [验收入口](../scripts/summarize_span_feature_readout.py)
