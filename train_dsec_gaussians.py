@@ -21,6 +21,7 @@ from event_depth_boundary import (METRIC_ARMS, event_bins, load_temporal_boundar
 from event_dvlt import EventDVLT, load_rgb, load_scene_weights, render, voxelize
 from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics
+from octree_allocation import ALLOCATION_MODES
 from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_HEAD, VISIBILITY_HEADS)
 
@@ -334,7 +335,8 @@ def run(args, data, checkpoint, test):
         return torch.stack([event_bins(source.packet(view, index), (480,640)) for view in (0,1)])
 
     def predict(item, empty=False, training=False, source_control=None, zero_appearance=False,
-                geometry_check=None, refinement=None, render_controls=None, feature_control=None):
+                geometry_check=None, refinement=None, render_controls=None, feature_control=None,
+                leaf_allocation=None):
         voxel,field,detail,depth,ki,poses,query,k,gray = (x[None].cuda() for x in sample(*item))
         if empty:
             voxel,field,detail = torch.zeros_like(voxel),torch.zeros_like(field),torch.zeros_like(detail)
@@ -358,6 +360,7 @@ def run(args, data, checkpoint, test):
                           return_geometry=feature_control is not None or (
                               args.source_depth_control and source_control == 'both' and not empty),
                           reference_metric_depth=depth if source_control == 'reference_depth' else None,
+                          leaf_allocation=leaf_allocation,
                           event_leaf_ranking=args.event_leaves, matched_leaf_budget=bool(boundary))
             if feature_control is not None:
                 swapped, audit = feature_swap(model, feature_donor, cloud, voxel.float(), field.float(), options)
@@ -381,6 +384,10 @@ def run(args, data, checkpoint, test):
                     raise ValueError(f'Invalid source depth predictions in {item}')
                 coverage.update({f'source_depth_{key}': value for key, value in depth_scores(estimate, truth).items()})
                 coverage['source_depth_metric_absrel'] = float(((estimate-truth).abs()/truth).mean())
+        if leaf_allocation is not None:
+            if coverage is None:
+                coverage = {}
+            coverage['leaf_exchanges'] = cloud['leaf_exchanges'][0].tolist()
         render_k = k
         if args.target_pixel_centers:
             # Camera manifests use integer pixel indices. gsplat evaluates at
@@ -510,6 +517,13 @@ def run(args, data, checkpoint, test):
                 psnr,ssim = gray_metrics(source,target)
                 row.update(source_copy_psnr=float(psnr[0]),source_copy_ssim=float(ssim[0]))
             variants = [('matched',False,None),('zero',True,None)]
+            allocation_modes = {}
+            if args.leaf_allocation_study:
+                for mode in ALLOCATION_MODES:
+                    for condition, empty in (('matched', False), ('zero', True)):
+                        key = f'{condition}_{mode}'
+                        variants.append((key, empty, None))
+                        allocation_modes[key] = mode
             geometry_check = None
             if args.appearance_control:
                 variants.append(('zero_appearance',False,None))
@@ -531,7 +545,8 @@ def run(args, data, checkpoint, test):
                 image,gray,count,_,coverage,_,_ = predict(
                     item,empty,source_control=source_control,zero_appearance=key == 'zero_appearance',
                     geometry_check=geometry_check if key in ('matched','zero_appearance') else None,
-                    refinement=refinements.get(key),render_controls=render_controls,feature_control=feature_control)
+                    refinement=refinements.get(key),render_controls=render_controls,feature_control=feature_control,
+                    leaf_allocation=allocation_modes.get(key))
                 if coverage is not None:
                     row.update({f'{key}_{metric}':value for metric,value in coverage.items()})
                 if count is not None:
@@ -760,6 +775,10 @@ def main(args):
         raise ValueError('Feature-only training requires the initialized mixed temporal feature readout')
     if args.report_source_depth and not (args.dsec_temporal_cameras and args.eventscape_root and args.init_head):
         raise ValueError('Source depth reporting requires frozen mixed temporal evaluation')
+    if args.leaf_allocation_study and (
+            not args.init_head or args.steps or not args.known_source_intrinsics or args.head not in VISIBILITY_HEADS
+            or args.feature_swap or args.metric_boundary_comparison or not args.report_source_depth):
+        raise ValueError('Leaf allocation study requires a frozen temporal visibility head and depth reporting')
     if args.leaf_color_weight and (not args.color_head_only or args.source_view_weight
                                     or not (args.dsec_temporal_cameras or args.eventscape_cameras
                                             or args.mvsec_calibration)):
@@ -914,7 +933,7 @@ def main(args):
     if args.test_window is None:
         config.pop('test_window')
     for key in ('appearance_control','validation_only','render_attribute_controls','render_source_color',
-                'event_detail_control','report_source_depth'):
+                'event_detail_control','report_source_depth','leaf_allocation_study'):
         if not config[key]:
             config.pop(key)
     if args.lr == 3e-4:
@@ -1029,6 +1048,8 @@ if __name__=='__main__':
                         help='Train only an event-conditioned relative-depth field or shared metric multiplier')
     parser.add_argument('--report-source-depth',action='store_true',
                         help='Include source depth metrics and explicit camera frame IDs in temporal evaluation')
+    parser.add_argument('--leaf-allocation-study', action='store_true',
+                        help='Compare budget-matched activity and temporal-entropy leaf allocation')
     parser.add_argument('--leaf-color-weight',type=float,default=0.,
                         help='Supervise visible leaf gray using the calibrated source frames')
     parser.add_argument('--rgb-teacher-weight',type=float,default=0.,

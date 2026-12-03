@@ -217,7 +217,7 @@ class VoxelGaussianHead(nn.Module):
 
     def forward(self, pyramid, appearance, points, valid, confidence=None, boundary=None,
                 event_leaf_ranking=False, matched_leaf_budget=False, source_intrinsics=None,
-                view_geometry=None):
+                view_geometry=None, allocation_detail=None):
         fused = None
         adapter = self.multiscale_frequency
         bands = adapter.bands(appearance[:, -5:]) if adapter is not None else None
@@ -269,6 +269,8 @@ class VoxelGaussianHead(nn.Module):
                                                 align_corners=False).reshape(len(points), -1)
         dense = dense.permute(0, 2, 3, 1).reshape(points.shape[0], -1, dense.shape[1])
         if self.octree:
+            exchanges = []
+            detail = [None] * len(points) if allocation_detail is None else allocation_detail
             views = torch.arange(appearance.shape[0] // points.shape[0], device=points.device)
             views = views.repeat_interleave(appearance.shape[-2] * appearance.shape[-1])
             boundaries = [None] * len(points) if boundary is None else boundary
@@ -286,7 +288,8 @@ class VoxelGaussianHead(nn.Module):
                                    None if color0 is None else color0[index],
                                    None if source_k is None else source_k[index], visibility[index],
                                    None if displacements[index] is None else displacements[index][mask],
-                                   None if candidate_colors[index] is None else candidate_colors[index][mask])
+                                   None if candidate_colors[index] is None else candidate_colors[index][mask],
+                                   None if detail[index] is None else detail[index][mask], exchanges)
                 for index, (xyz, features, mask, conf, score) in enumerate(zip(
                     points, dense, valid, confidence, boundaries, strict=True))
             ]
@@ -301,6 +304,8 @@ class VoxelGaussianHead(nn.Module):
         cloud['quats'] = torch.where(padding[..., None], identity, cloud['quats'])
         cloud['scales'] = cloud['scales'].masked_fill(padding[..., None], self.voxel_size_m / 2)
         cloud['gaussian_count'] = counts
+        if allocation_detail is not None:
+            cloud['leaf_exchanges'] = torch.tensor(exchanges, device=points.device)
         return cloud
 
     def decode_scene(self, points, features):
@@ -316,7 +321,8 @@ class VoxelGaussianHead(nn.Module):
 
     def decode_octree(self, points, features, views, confidence, boundary=None,
                       event_leaf_ranking=True, matched_leaf_budget=False, colors=None,
-                      color0=None, source_k=None, view_appearance=None, offsets=None, sampled_colors=None):
+                      color0=None, source_k=None, view_appearance=None, offsets=None, sampled_colors=None,
+                      allocation_detail=None, exchanges=None):
         from vggt.utils.octdensify import max_view_counts, select_leaves
 
         if not len(points):
@@ -355,6 +361,12 @@ class VoxelGaussianHead(nn.Module):
                 leaves = event_leaves
             if matched_leaf_budget:
                 budget = min(sum(len(ids) for ids in selection) for selection in (geometric_leaves, event_leaves))
+        if allocation_detail is not None:
+            from octree_allocation import cell_scores, exchange_leaves
+
+            priorities = cell_scores(memberships, counts, views, confidence, allocation_detail)
+            leaves, moves = exchange_leaves(coords, leaves, priorities)
+            exchanges.append(moves)
         centers, fused, widths, base_colors = [], [], [], []
         for factor, ids, support, selected in zip((4, 2, 1), memberships, counts, leaves, strict=True):
             count = len(support)

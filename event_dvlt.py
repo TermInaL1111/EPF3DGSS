@@ -219,8 +219,11 @@ class EventDVLT(nn.Module):
     def forward(self,voxel,field,steps=12,mask_fraction=0.,return_geometry=False, calibrated_geometry=None,
                 source_cameras=None, depth_refinement=None, event_leaf_ranking=False, matched_leaf_budget=False,
                 appearance_inputs=None, depth_readout=None, reference_metric_depth=None,
-                detail_field=None, metric_readout=None, gaussian_features=None):
+                detail_field=None, metric_readout=None, gaussian_features=None, leaf_allocation=None):
         b,s = voxel.shape[:2]
+        if leaf_allocation is not None and (self.head_type not in VISIBILITY_HEADS
+                                            or event_leaf_ranking or matched_leaf_budget):
+            raise ValueError('Leaf reallocation requires a visibility octree with its original budget')
         if self.depth_gauge is not None:
             if metric_readout is not None:
                 raise ValueError('An external correction cannot be stacked on a saved depth gauge')
@@ -349,6 +352,10 @@ class EventDVLT(nn.Module):
                     support = support.reshape(b,s,480,640)
                 view_args['view_geometry'] = (intrinsic.float(), pose, depth.reshape(b,s,480,640),
                                               support)
+                if leaf_allocation is not None:
+                    from octree_allocation import event_detail
+
+                    view_args['allocation_detail'] = event_detail(voxel, depth, leaf_allocation)
             projected = [self.geometry_features(patch_grid(state)) for state in feature_states]
             if gaussian_features is not None:
                 projected = gaussian_features(projected, patch_grid)

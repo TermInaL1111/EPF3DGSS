@@ -121,6 +121,7 @@ def swap_predicted_geometry(model, refined, baseline, inputs, intrinsics, steps)
 def epf_renderer(args):
     from event_dvlt import EventDVLT, load_scene_weights, render, voxelize
     from event_field import EventField
+    from octree_allocation import ALLOCATION_MODES
     from voxel_gaussians import FEATURE_READOUT_HEAD
 
     model = EventDVLT(args.assets).cuda().eval()
@@ -146,7 +147,7 @@ def epf_renderer(args):
         del refined_weights
     del baseline_weights
     audit_readout = args.report_source_geometry and model.head_type == FEATURE_READOUT_HEAD
-    if audit_readout:
+    if audit_readout or args.leaf_allocation_study:
         from nvs_feature_swap import audit_frozen_geometry
     fields = [EventField(args.repository, args.assets / 'f3.pth', stride) for stride in (4, 8)] if use_f3 else []
     readouts = {}
@@ -185,9 +186,10 @@ def epf_renderer(args):
             with torch.autocast('cuda', dtype=torch.bfloat16):
                 should_swap = feature_donor is not None and label != 'epf_reference'
                 should_audit = audit_readout and label != 'epf_reference'
+                should_reallocate = args.leaf_allocation_study and label != 'epf_reference'
                 options = dict(detail_field=detail_f.float(), steps=steps, source_cameras=(intrinsics, reference))
                 clouds[label] = model(x.float(), f.float(), **options,
-                                      return_geometry=should_swap or should_audit or (
+                                      return_geometry=should_swap or should_audit or should_reallocate or (
                                           (args.geometry_controls or refined is not None) and label == 'epf_predicted'))
                 if should_swap:
                     swapped, audit = feature_swap(model, feature_donor, clouds[label], x.float(), f.float(), options)
@@ -198,6 +200,15 @@ def epf_renderer(args):
                                      gaussian_features=lambda features, _: features)
                     metadata.setdefault('feature_readout_audit', {})[label] = audit_frozen_geometry(
                         original, clouds[label])
+                if should_reallocate:
+                    for mode in ALLOCATION_MODES:
+                        candidate = model(x.float(), f.float(), **options, return_geometry=True,
+                                          leaf_allocation=mode)
+                        name = f'{label}_{mode}'
+                        audit = audit_frozen_geometry(clouds[label], candidate, preserve_centers=label == 'epf_zero')
+                        audit['exchanges'] = candidate['leaf_exchanges'][0].tolist()
+                        metadata.setdefault('allocation', {})[name] = audit
+                        clouds[name] = candidate
         if feature_donor is not None:
             metadata.update(metric_readout_scores(
                 {label: clouds[label] for label in ('epf_predicted', 'epf_predicted_features')},
@@ -452,6 +463,8 @@ if __name__ == '__main__':
                           help='Swap event-only pose and depth from a second frozen scene checkpoint')
     readouts.add_argument('--feature-swap', type=Path,
                           help='Replace only the recurrent DVLT features consumed by the frozen Gaussian head')
+    readouts.add_argument('--leaf-allocation-study', action='store_true',
+                          help='Compare budget-matched activity and temporal-entropy leaf allocation')
     readouts.add_argument('--pose-chain',type=Path,help='Use six-input direct and chained poses')
     parser.add_argument('--chain-split',choices=('validation','strict_holdout'),default='validation')
     parser.add_argument('--chain-speed',type=Path,help='Use the same training-only speed readout for both six-input arms')
@@ -459,7 +472,8 @@ if __name__ == '__main__':
     if args.method == 'epf' and args.assets is None:
         parser.error('EPF requires --assets')
     if (args.geometry_controls or args.metric_readouts or args.direction_readouts or args.pose_chain
-            or args.geometry_swap or args.feature_swap or args.report_source_geometry) and args.method != 'epf':
+            or args.geometry_swap or args.feature_swap or args.report_source_geometry
+            or args.leaf_allocation_study) and args.method != 'epf':
         parser.error('Geometry controls apply to EPF only')
     if (args.chain_speed is None) != (args.pose_chain is None):
         parser.error('--pose-chain and --chain-speed must be used together')
