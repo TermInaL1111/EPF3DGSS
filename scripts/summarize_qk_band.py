@@ -160,11 +160,27 @@ def held_out(work, results):
         renders[arm] = dict(short=short, wide=wide_metrics(list(pairs.values())))
     expected_geometry = {'original': trained['original_geometry_sha256']}
     expected_geometry.update({arm: trained['arms'][arm]['snapshots']['12000'] for arm in BANDS})
+    protocol = read_json(work / 'geometry_protocol.json')
     geometry = {}
-    for domain, count, key in (('dsec', 207, 'scores'), ('eventscape', 948, 'summary')):
+    for domain, count, key in (('dsec', 6, 'scores'), ('eventscape', 948, 'summary')):
         report = read_json(work / f'{domain}_18_holdout.json')
         if report['windows'] != count or report['checkpoint_sha256'] != expected_geometry:
             raise ValueError(f'{domain}: held-out 18-frame coverage or geometry weights changed')
+        if domain == 'dsec':
+            reference = read_json(work / 'dsec_geometry_holdout_clips.json')
+            expected = {(name, tuple(clip)) for name, row in reference['sequences'].items() for clip in row['windows']}
+            actual = {(row['sequence'], tuple(row['frames'])) for row in report['rows']}
+            if actual != expected or {name for name, _ in actual} != {'thun_00_a'}:
+                raise ValueError('The strict DSEC geometry evaluation must contain only locked Thun frames')
+        else:
+            source, = (Path(path) for path in protocol['inputs'] if path.endswith('/geometry_test.json'))
+            if digest(source) != protocol['inputs'][str(source)]:
+                raise ValueError('The EventScape held-out geometry manifest changed')
+            reference = read_json(source)['sequences']
+            expected = {(name, int(start)) for name, clips in reference.items() for start in clips}
+            actual = set(indexed(report['rows'], 'sequence', 'start'))
+            if actual != expected:
+                raise ValueError('The strict EventScape geometry frame IDs changed')
         geometry[domain] = dict(windows=count, arms=report[key])
     return dict(selected=selected, selection_sha256=digest(selection_path), renders=renders, geometry=geometry)
 

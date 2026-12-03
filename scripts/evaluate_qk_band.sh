@@ -32,6 +32,7 @@ case "$phase" in
         stage=train; step=012000; short=(--val-limit 144)
         wide=(--sequences zurich_city_01_{a,b,c,d,e,f}); geometry_limit=()
         eventscape_geometry="$out/eventscape_geometry_validation.json"
+        sha256sum -c "$out/geometry_inputs.sha256"
         for arm in lowpass highpass; do
             (cd "$run/weight_backups/2026-12-03_qk_band/$arm" && sha256sum -c SHA256SUMS)
         done
@@ -91,7 +92,7 @@ for arm in original "${selected[@]}"; do
             --sequences thun_00_a --preview "$folder/wide_holdout.png"
     fi
 done
-python -u evaluate_dsec_temporal_geometry.py "$EPF_DSEC" "$EPF_ASSETS" "$run/dsec_temporal_geometry_clips.json" \
+python -u evaluate_dsec_temporal_geometry.py "$EPF_DSEC" "$EPF_ASSETS" "$out/dsec_geometry_holdout_clips.json" \
     "$f3" "$out/dsec_18_holdout.json" "$geometry" "$low" "$high" --qk-band-study \
     --lidar-reference "$run/dsec_temporal_geometry_lidar.json"
 python -u evaluate_eventscape_geometry.py "$events/Town05_test.zip" "$EPF_ASSETS" \
