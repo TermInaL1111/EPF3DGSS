@@ -1,8 +1,10 @@
 """Validate a paired comparison report against its archived float renders on CPU."""
 
 import argparse
+from contextlib import redirect_stdout
 import json
 from pathlib import Path
+import sys
 
 import numpy as np
 import torch
@@ -39,4 +41,6 @@ if __name__ == '__main__':
     parser.add_argument('report', type=Path)
     parser.add_argument('--renders', type=Path)
     args = parser.parse_args()
-    print(json.dumps(recompute(args.report,args.renders or args.report.with_suffix('.npz')),indent=2))
+    with redirect_stdout(sys.stderr):
+        result = recompute(args.report, args.renders or args.report.with_suffix('.npz'))
+    print(json.dumps(result, indent=2))

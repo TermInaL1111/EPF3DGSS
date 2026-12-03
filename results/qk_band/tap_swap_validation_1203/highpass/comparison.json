@@ -1,0 +1,571 @@
+{
+  "phase": "validation",
+  "selected": false,
+  "rule": {
+    "max_short_psnr_regression": 0.02,
+    "minimum_wide_psnr_gain": 0.05,
+    "require_fixed_geometry": true,
+    "require_nonworse_wide_extrapolation": true
+  },
+  "short": {
+    "dsec": {
+      "queries": 27,
+      "means": {
+        "matched": {
+          "psnr": 17.145387720178675,
+          "ssim": 0.6784985639430858,
+          "lpips_vgg": 0.6566910809940762,
+          "lpips_alex": 0.6757244246977346
+        },
+        "matched_features": {
+          "psnr": 17.153640782391584,
+          "ssim": 0.6786737486168191,
+          "lpips_vgg": 0.656749963760376,
+          "lpips_alex": 0.6756946775648329
+        },
+        "zero": {
+          "psnr": 10.114766050268102,
+          "ssim": 0.511431121163898,
+          "lpips_vgg": 0.68797970701147,
+          "lpips_alex": 0.8243801836614255
+        },
+        "zero_features": {
+          "psnr": 10.114769511752659,
+          "ssim": 0.5114311940140195,
+          "lpips_vgg": 0.6879801198288247,
+          "lpips_alex": 0.8243800887355098
+        }
+      },
+      "delta": {
+        "matched": {
+          "psnr": 0.008253062212908446,
+          "ssim": 0.00017518467373323077,
+          "lpips_vgg": 5.888276629972822e-05,
+          "lpips_alex": -2.9747132901714046e-05
+        },
+        "zero": {
+          "psnr": 3.4614845567659813e-06,
+          "ssim": 7.285012149083059e-08,
+          "lpips_vgg": 4.1281735463361e-07,
+          "lpips_alex": -9.492591568349695e-08
+        }
+      },
+      "improved_real_psnr": 16,
+      "fixed_depth": {
+        "source_depth_absrel": 0.19662262747685114,
+        "source_depth_delta1": 0.7167274554570516,
+        "source_depth_metric_absrel": 0.2636452824981124
+      }
+    },
+    "eventscape": {
+      "queries": 117,
+      "means": {
+        "matched": {
+          "psnr": 18.431314036377476,
+          "ssim": 0.6874022669771798,
+          "lpips_vgg": 0.5178813134503161,
+          "lpips_alex": 0.5089393691119984
+        },
+        "matched_features": {
+          "psnr": 18.430575118105637,
+          "ssim": 0.6873954435189565,
+          "lpips_vgg": 0.5179006602519598,
+          "lpips_alex": 0.5089659008205446
+        },
+        "zero": {
+          "psnr": 11.029727332612389,
+          "ssim": 0.4668715000152588,
+          "lpips_vgg": 0.585621475154518,
+          "lpips_alex": 0.7978965064399263
+        },
+        "zero_features": {
+          "psnr": 11.029726321880634,
+          "ssim": 0.4668714391370105,
+          "lpips_vgg": 0.5856216300247062,
+          "lpips_alex": 0.7978967249902904
+        }
+      },
+      "delta": {
+        "matched": {
+          "psnr": -0.0007389182718391396,
+          "ssim": -6.823458223226275e-06,
+          "lpips_vgg": 1.934680164372704e-05,
+          "lpips_alex": 2.653170854616249e-05
+        },
+        "zero": {
+          "psnr": -1.0107317542917826e-06,
+          "ssim": -6.087824827583077e-08,
+          "lpips_vgg": 1.5487018822923915e-07,
+          "lpips_alex": 2.1855036413942486e-07
+        }
+      },
+      "improved_real_psnr": 54,
+      "fixed_depth": {
+        "source_depth_absrel": 0.17512645203078914,
+        "source_depth_delta1": 0.758011331415584,
+        "source_depth_metric_absrel": 0.239733564420643
+      }
+    }
+  },
+  "wide": {
+    "all": {
+      "queries": 72,
+      "means": {
+        "epf_predicted": {
+          "psnr": 14.32068677743276,
+          "ssim": 0.6075053769681189,
+          "lpips_vgg": 0.6845003780391481,
+          "lpips_alex": 0.7678185221221712
+        },
+        "epf_predicted_features": {
+          "psnr": 14.325342098871866,
+          "ssim": 0.6075986689991422,
+          "lpips_vgg": 0.684502463373873,
+          "lpips_alex": 0.7677526631289058
+        },
+        "epf_zero": {
+          "psnr": 8.547614905569288,
+          "ssim": 0.25113829147853217,
+          "lpips_vgg": 0.6798091696368324,
+          "lpips_alex": 0.8540988307860162
+        },
+        "epf_zero_features": {
+          "psnr": 8.547614812850952,
+          "ssim": 0.25113835025533465,
+          "lpips_vgg": 0.6798091812266244,
+          "lpips_alex": 0.854098898669084
+        }
+      },
+      "delta": {
+        "epf_predicted": {
+          "psnr": 0.004655321439106075,
+          "ssim": 9.329203102326211e-05,
+          "lpips_vgg": 2.085334724899468e-06,
+          "lpips_alex": -6.585899326538858e-05
+        },
+        "epf_zero": {
+          "psnr": -9.271833611990132e-08,
+          "ssim": 5.877680248067563e-08,
+          "lpips_vgg": 1.1589792014987665e-08,
+          "lpips_alex": 6.78830677225406e-08
+        }
+      },
+      "improved_real_psnr": 45
+    },
+    "interpolation": {
+      "queries": 54,
+      "means": {
+        "epf_predicted": {
+          "psnr": 14.972418908719662,
+          "ssim": 0.6250252657466464,
+          "lpips_vgg": 0.6812527477741241,
+          "lpips_alex": 0.7568247671480532
+        },
+        "epf_predicted_features": {
+          "psnr": 14.97573490496035,
+          "ssim": 0.6249922977553474,
+          "lpips_vgg": 0.6812723875045776,
+          "lpips_alex": 0.756771558964694
+        },
+        "epf_zero": {
+          "psnr": 8.862987853862622,
+          "ssim": 0.3235595147729058,
+          "lpips_vgg": 0.6749347150325775,
+          "lpips_alex": 0.8470481601026323
+        },
+        "epf_zero_features": {
+          "psnr": 8.862987747898808,
+          "ssim": 0.32355959590145006,
+          "lpips_vgg": 0.6749347117212083,
+          "lpips_alex": 0.8470482075655902
+        }
+      },
+      "delta": {
+        "epf_predicted": {
+          "psnr": 0.0033159962406870136,
+          "ssim": -3.296799129903771e-05,
+          "lpips_vgg": 1.963973045349121e-05,
+          "lpips_alex": -5.3208183359299e-05
+        },
+        "epf_zero": {
+          "psnr": -1.059638137235197e-07,
+          "ssim": 8.112854427144711e-08,
+          "lpips_vgg": -3.311369178859991e-09,
+          "lpips_alex": 4.746295789725963e-08
+        }
+      },
+      "improved_real_psnr": 32
+    },
+    "extrapolation": {
+      "queries": 18,
+      "means": {
+        "epf_predicted": {
+          "psnr": 12.365490383572048,
+          "ssim": 0.5549457106325362,
+          "lpips_vgg": 0.69424326883422,
+          "lpips_alex": 0.8007997870445251
+        },
+        "epf_predicted_features": {
+          "psnr": 12.374163680606419,
+          "ssim": 0.5554177827305264,
+          "lpips_vgg": 0.694192690981759,
+          "lpips_alex": 0.8006959756215414
+        },
+        "epf_zero": {
+          "psnr": 7.60149606068929,
+          "ssim": 0.03387462159541125,
+          "lpips_vgg": 0.6944325334495969,
+          "lpips_alex": 0.875250842836168
+        },
+        "epf_zero_features": {
+          "psnr": 7.601496007707384,
+          "ssim": 0.033874613316988364,
+          "lpips_vgg": 0.6944325897428725,
+          "lpips_alex": 0.8752509719795651
+        }
+      },
+      "delta": {
+        "epf_predicted": {
+          "psnr": 0.008673297034370364,
+          "ssim": 0.0004720720979902726,
+          "lpips_vgg": -5.0577852461097805e-05,
+          "lpips_alex": -0.00010381142298376833
+        },
+        "epf_zero": {
+          "psnr": -5.2981905973581433e-08,
+          "ssim": -8.278422884699932e-09,
+          "lpips_vgg": 5.6293275596530634e-08,
+          "lpips_alex": 1.2914339708736122e-07
+        }
+      },
+      "improved_real_psnr": 13
+    }
+  },
+  "short_hashes": {
+    "2026-12-02_photometric_sweep/event_dvlt_realm_20k.pt": "8e866eecf4466c15eead4eb1a4b751270cf5c79dc826842bac34b61947e55de2",
+    "2026-12-02_photometric_sweep/octree_visibility_12k.pt": "3d0f2bb98996d133b87d72ab10612ee0f6f6734dd2bd3fe7d1c42ab7e7f4058c",
+    "highpass_train/frozen_scene.pt": "c27aa7ea2d69423f9645cf260d957cd39210bc2f5b42ba2c41f73e59d7d7b5b4",
+    "dsec_temporal_cameras/val.json": "b8a5daaeb8155ee3382350f3599758ef7bd3e0c39479589fad49fdd19632904d",
+    "eventscape_rgbd_cameras/val.json": "27df30b7830f8d4a9a4e361ab83132b587756c9e98056181d357daf4be637b3f"
+  },
+  "wide_hashes": {
+    "2026-12-02_photometric_sweep/event_dvlt_realm_20k.pt": "8e866eecf4466c15eead4eb1a4b751270cf5c79dc826842bac34b61947e55de2",
+    "2026-12-02_photometric_sweep/octree_visibility_12k.pt": "3d0f2bb98996d133b87d72ab10612ee0f6f6734dd2bd3fe7d1c42ab7e7f4058c",
+    "highpass_train/frozen_scene.pt": "c27aa7ea2d69423f9645cf260d957cd39210bc2f5b42ba2c41f73e59d7d7b5b4",
+    "dsec_wide_nvs/cameras.json": "5f0911c21e03848e8288bf5ec51a2c1ece4c4c6d8add8f55619434add0007d72"
+  },
+  "short_max_replay_psnr_error": {
+    "dsec": {
+      "matched": 1.1444091796875e-05,
+      "zero": 6.008148193359375e-05
+    },
+    "eventscape": {
+      "matched": 3.4332275390625e-05,
+      "zero": 9.632110595703125e-05
+    }
+  },
+  "wide_max_replay_psnr_error": {
+    "epf_predicted": 9.5367431640625e-06,
+    "epf_zero": 1.9073486328125e-05
+  },
+  "qk_donor": {
+    "band": "highpass",
+    "snapshots": {
+      "4000": "f93934a9552eeacaea14e94a826e5743232f81d8df6ffbcb101216459c942d6f",
+      "8000": "dd32703d9532379b2b609524adca096b07f8eaf353b07953630f1212b0b3d54d",
+      "12000": "891039cc1da1dae475345018debed0e86777a8a4e21716859ce116b6c36253ef"
+    },
+    "scene_sha256": "c27aa7ea2d69423f9645cf260d957cd39210bc2f5b42ba2c41f73e59d7d7b5b4",
+    "initial_adapter_sha256": "ee5d7109f4d06ccad93852428b5a24ead8d468a7809bfe395f337adedead8d9a",
+    "matched_initial_validation": [
+      {
+        "seq": "Town05/sequence_102",
+        "frames": [
+          0,
+          1
+        ],
+        "matched": 0.14799822866916656,
+        "empty": 0.5676710605621338
+      },
+      {
+        "seq": "Town05/sequence_118",
+        "frames": [
+          77,
+          78
+        ],
+        "matched": 0.08537445962429047,
+        "empty": 0.5466164350509644
+      },
+      {
+        "seq": "Town05/sequence_131",
+        "frames": [
+          9,
+          10
+        ],
+        "matched": 0.29566580057144165,
+        "empty": 0.7080957889556885
+      },
+      {
+        "seq": "Town05/sequence_135",
+        "frames": [
+          233,
+          234
+        ],
+        "matched": 0.1461702138185501,
+        "empty": 0.7483136057853699
+      },
+      {
+        "seq": "Town05/sequence_141",
+        "frames": [
+          232,
+          233
+        ],
+        "matched": 0.14970968663692474,
+        "empty": 0.7507969737052917
+      },
+      {
+        "seq": "Town05/sequence_149",
+        "frames": [
+          141,
+          142
+        ],
+        "matched": 0.18550755083560944,
+        "empty": 0.8424983024597168
+      },
+      {
+        "seq": "Town05/sequence_159",
+        "frames": [
+          231,
+          232
+        ],
+        "matched": 0.1133815124630928,
+        "empty": 0.6830368638038635
+      },
+      {
+        "seq": "Town05/sequence_163",
+        "frames": [
+          207,
+          208
+        ],
+        "matched": 0.1609424501657486,
+        "empty": 0.7087553143501282
+      },
+      {
+        "seq": "Town05/sequence_169",
+        "frames": [
+          224,
+          225
+        ],
+        "matched": 0.18374894559383392,
+        "empty": 0.6893028616905212
+      },
+      {
+        "seq": "Town05/sequence_178",
+        "frames": [
+          199,
+          200
+        ],
+        "matched": 0.07715969532728195,
+        "empty": 0.6706305146217346
+      },
+      {
+        "seq": "Town05/sequence_189",
+        "frames": [
+          175,
+          176
+        ],
+        "matched": 0.07932503521442413,
+        "empty": 0.5906147360801697
+      },
+      {
+        "seq": "Town05/sequence_204",
+        "frames": [
+          150,
+          151
+        ],
+        "matched": 0.08751901984214783,
+        "empty": 0.5946321487426758
+      },
+      {
+        "seq": "Town05/sequence_208",
+        "frames": [
+          125,
+          126
+        ],
+        "matched": 0.11196523159742355,
+        "empty": 0.5440711975097656
+      },
+      {
+        "seq": "Town05/sequence_211",
+        "frames": [
+          101,
+          102
+        ],
+        "matched": 0.12633726000785828,
+        "empty": 0.7965406775474548
+      },
+      {
+        "seq": "Town05/sequence_215",
+        "frames": [
+          24,
+          25
+        ],
+        "matched": 0.0819852203130722,
+        "empty": 0.638782799243927
+      },
+      {
+        "seq": "Town05/sequence_220",
+        "frames": [
+          7,
+          8
+        ],
+        "matched": 0.11477690935134888,
+        "empty": 0.51859450340271
+      },
+      {
+        "seq": "Town05/sequence_222",
+        "frames": [
+          232,
+          233
+        ],
+        "matched": 0.06547921150922775,
+        "empty": 0.4705348014831543
+      },
+      {
+        "seq": "Town05/sequence_232",
+        "frames": [
+          39,
+          40
+        ],
+        "matched": 0.2594486474990845,
+        "empty": 0.41567128896713257
+      },
+      {
+        "seq": "Town05/sequence_235",
+        "frames": [
+          14,
+          15
+        ],
+        "matched": 0.07748851925134659,
+        "empty": 0.6390345692634583
+      },
+      {
+        "seq": "Town05/sequence_237",
+        "frames": [
+          239,
+          240
+        ],
+        "matched": 0.11203507333993912,
+        "empty": 0.5695183277130127
+      },
+      {
+        "seq": "Town05/sequence_244",
+        "frames": [
+          102,
+          103
+        ],
+        "matched": 0.43639281392097473,
+        "empty": 0.5416677594184875
+      },
+      {
+        "seq": "Town05/sequence_250",
+        "frames": [
+          110,
+          111
+        ],
+        "matched": 0.0851602554321289,
+        "empty": 0.5871604084968567
+      },
+      {
+        "seq": "Town05/sequence_273",
+        "frames": [
+          113,
+          114
+        ],
+        "matched": 0.16925688087940216,
+        "empty": 0.6863789558410645
+      },
+      {
+        "seq": "Town05/sequence_289",
+        "frames": [
+          164,
+          165
+        ],
+        "matched": 0.05963576212525368,
+        "empty": 0.573373556137085
+      },
+      {
+        "seq": "Town05/sequence_292",
+        "frames": [
+          139,
+          140
+        ],
+        "matched": 0.13660797476768494,
+        "empty": 0.8125446438789368
+      },
+      {
+        "seq": "Town05/sequence_296",
+        "frames": [
+          154,
+          155
+        ],
+        "matched": 0.11078948527574539,
+        "empty": 0.6042537093162537
+      },
+      {
+        "seq": "Town05/sequence_35",
+        "frames": [
+          173,
+          174
+        ],
+        "matched": 0.0844733789563179,
+        "empty": 0.7120106816291809
+      },
+      {
+        "seq": "Town05/sequence_39",
+        "frames": [
+          37,
+          38
+        ],
+        "matched": 0.10654382407665253,
+        "empty": 0.717869222164154
+      },
+      {
+        "seq": "Town05/sequence_51",
+        "frames": [
+          115,
+          116
+        ],
+        "matched": 0.1464524120092392,
+        "empty": 0.7664185166358948
+      },
+      {
+        "seq": "Town05/sequence_85",
+        "frames": [
+          16,
+          17
+        ],
+        "matched": 0.0832422599196434,
+        "empty": 0.6207040548324585
+      },
+      {
+        "seq": "Town05/sequence_9",
+        "frames": [
+          240,
+          241
+        ],
+        "matched": 0.09694894403219223,
+        "empty": 0.646868109703064
+      },
+      {
+        "seq": "Town05/sequence_98",
+        "frames": [
+          248,
+          249
+        ],
+        "matched": 0.08079192042350769,
+        "empty": 0.5963516235351562
+      }
+    ]
+  }
+}

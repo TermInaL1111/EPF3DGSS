@@ -29,6 +29,11 @@ if [[ "$phase" == smoke && "${EPF_FEATURE_SWAP_SMOKE_SHARE:-0}" == 1 ]]; then
     (( available >= 24000 ))
     lock="$run/epf-gpu$CUDA_VISIBLE_DEVICES-qk-feature-smoke.lock"
 fi
+if [[ "$phase" == validation && "${EPF_FEATURE_SWAP_VALIDATION_SHARE:-0}" == 1 ]]; then
+    available=$(nvidia-smi --id="$CUDA_VISIBLE_DEVICES" --query-gpu=memory.free --format=csv,noheader,nounits)
+    (( available >= 32000 ))
+    lock="$run/epf-gpu$CUDA_VISIBLE_DEVICES-qk-feature-validation.lock"
+fi
 exec 9>"$lock"
 flock 9
 sha256sum -c "$base/input_sha256.txt"

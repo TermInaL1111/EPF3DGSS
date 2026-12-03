@@ -10,7 +10,15 @@ case "$device" in 0|1) export CUDA_VISIBLE_DEVICES="$device" ;; *) exit 2 ;; esa
 run=/data/userwj/epf-runs
 deps=/data/userwj/projects/epf-deps
 base="$run/weight_backups/2026-12-02_photometric_sweep"
-out="${4:-$run/depth_gauge_20261203}"
+render_weight="${EPF_DEPTH_RENDER_WEIGHT:-}"
+study=depth_gauge_20261203
+backup_study=2026-12-03_depth_gauge
+if [[ -n "$render_weight" ]]; then
+    [[ "$arm" == scale && "$render_weight" == 32 ]]
+    study=scale_render_20261204
+    backup_study=2026-12-04_scale_render
+fi
+out="${4:-$run/$study}"
 export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
 export TORCH_EXTENSIONS_DIR="$run/epf_render_attribute_extensions"
 mkdir -p "$out"
@@ -35,6 +43,9 @@ case "$phase" in
         ;;
     *) exit 2 ;;
 esac
+if [[ -n "$render_weight" && "$phase" != reload ]]; then
+    adapter+=(--depth-gauge-render-weight "$render_weight")
+fi
 if [[ "${EPF_DEPTH_SMOKE_SHARE:-0}" == 1 && "$phase" != train ]]; then
     free=$(nvidia-smi --id="$device" --query-gpu=memory.free --format=csv,noheader,nounits)
     (( free >= 16000 ))
@@ -53,7 +64,7 @@ time python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-fea
     --init-head "$initial" --seed 11 --lpips --lr 1e-4 --validation-only --steps "$steps" \
     --val-limit "$limit" --save-every "$save" "${adapter[@]}"
 if [[ "$phase" == train ]]; then
-    stash="$run/weight_backups/2026-12-03_depth_gauge/$arm"
+    stash="$run/weight_backups/$backup_study/$arm"
     mkdir -p "$stash"
     cp --reflink=auto "$dest/config.json" "$dest"/step_*.pt "$stash/"
     (cd "$stash" && sha256sum config.json step_*.pt > SHA256SUMS && sha256sum -c SHA256SUMS)

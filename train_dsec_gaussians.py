@@ -614,6 +614,17 @@ def run(args, data, checkpoint, test):
             item = train[int(torch.randint(len(train),(1,)))]
         if gauge_training:
             loss, supervised_pixels = depth_gauge_loss(item)
+            gauge_depth_loss = loss
+            gauge_render_loss = None
+            if args.depth_gauge_render_weight:
+                image, gray, *_ = predict(item, training=True)
+                _, similarity = gray_metrics(image, gray)
+                gauge_render_loss = ((1 - args.ssim_weight) * (image - gray).abs().mean()
+                                     + args.ssim_weight * (1 - similarity.mean()))
+                if step in (1, 2):
+                    render_grads = torch.autograd.grad(gauge_render_loss, tuple(params.values()), retain_graph=True)
+                    render_grad_norm = float(torch.linalg.vector_norm(torch.stack([g.norm() for g in render_grads])))
+                loss = loss + args.depth_gauge_render_weight * gauge_render_loss
             l1 = ssim = event_loss = source_loss = teacher_loss = None
             perceptual_loss = squared_error = gradient_error = None
         else:
@@ -642,7 +653,7 @@ def run(args, data, checkpoint, test):
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         norm = torch.nn.utils.clip_grad_norm_(params.values(),1.,error_if_nonfinite=True)
-        if not gauge_training or supervised_pixels:
+        if not gauge_training or supervised_pixels or args.depth_gauge_render_weight:
             optimizer.step()
         if fixed_schedule:
             with (args.out/'train.jsonl').open('a') as stream:
@@ -652,6 +663,11 @@ def run(args, data, checkpoint, test):
                     row['sources'], row['target'] = data[item[0]].sample_frames(item[1])
                 if gauge_training:
                     row['depth_pixels'] = supervised_pixels
+                    if gauge_render_loss is not None:
+                        row['depth_loss'] = float(gauge_depth_loss.detach())
+                        row['render_loss'] = float(gauge_render_loss.detach())
+                        if step in (1, 2):
+                            row['render_grad_norm'] = render_grad_norm
                 if args.gaussian_adapter_only or gauge_training or args.feature_readout_only:
                     row['elapsed_seconds'] = round(perf_counter() - training_started, 3)
                 if (args.gaussian_adapter_only or gauge_training or args.feature_readout_only
@@ -673,8 +689,11 @@ def run(args, data, checkpoint, test):
                     row['gradient_loss'] = float(gradient_error.detach())
                 stream.write(json.dumps(row,allow_nan=False)+'\n')
         if gauge_training and (step == 1 or step % 20 == 0):
-            print('step', step, 'depth_loss', float(loss.detach()), 'pixels', supervised_pixels,
-                  'grad', float(norm), flush=True)
+            entries = ['step', step, 'depth_loss', float(gauge_depth_loss.detach()),
+                       'pixels', supervised_pixels, 'grad', float(norm)]
+            if gauge_render_loss is not None:
+                entries.extend(('render_loss', float(gauge_render_loss.detach())))
+            print(*entries, flush=True)
         elif step==1 or step%20==0:
             print('step',step,'loss',float(loss.detach()),'l1',float(l1.detach()),
                   'ssim',float(ssim.detach().mean()),'grad',float(norm),
@@ -769,6 +788,9 @@ def main(args):
             or any((args.source_view_weight, args.leaf_color_weight, args.event_weight, args.lpips_weight,
                     args.mse_weight, args.gradient_weight))):
         raise ValueError('Depth gauge training requires the frozen mixed temporal visibility head')
+    if (not np.isfinite(args.depth_gauge_render_weight) or args.depth_gauge_render_weight < 0
+            or args.depth_gauge_render_weight and args.depth_gauge_training != 'scale'):
+        raise ValueError('A nonnegative depth-gauge rendering weight requires shared-scale training')
     if args.feature_readout_only and (
             not args.init_head or not args.steps or not args.validation_only or not args.known_source_intrinsics
             or not args.dsec_temporal_cameras or not args.eventscape_root or args.target_offset != 4
@@ -916,6 +938,8 @@ def main(args):
         config.pop('init_head')
     if not args.depth_gauge_training:
         config.pop('depth_gauge_training')
+    if not args.depth_gauge_render_weight:
+        config.pop('depth_gauge_render_weight')
     if not args.feature_swap:
         config.pop('feature_swap')
     if not args.lpips_weight:
@@ -1068,6 +1092,8 @@ if __name__=='__main__':
                         help='Train only the residuals on the four Gaussian DVLT taps')
     parser.add_argument('--depth-gauge-training', choices=DEPTH_GAUGE_ARMS,
                         help='Train only an event-conditioned relative-depth field or shared metric multiplier')
+    parser.add_argument('--depth-gauge-render-weight', type=float, default=0.,
+                        help='Add query photometric supervision while training only the shared scale')
     parser.add_argument('--report-source-depth',action='store_true',
                         help='Include source depth metrics and explicit camera frame IDs in temporal evaluation')
     parser.add_argument('--leaf-allocation-study', action='store_true',

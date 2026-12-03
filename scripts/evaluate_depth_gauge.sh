@@ -8,7 +8,18 @@ case "$device" in 0|1) export CUDA_VISIBLE_DEVICES="$device" ;; *) exit 2 ;; esa
 run=/data/userwj/epf-runs
 deps=/data/userwj/projects/epf-deps
 base="$run/weight_backups/2026-12-02_photometric_sweep"
-out="${3:-$run/depth_gauge_20261203}"
+control="$run/depth_gauge_20261203"
+out="${3:-$control}"
+arms=(shape scale)
+summary=()
+backup_study=2026-12-03_depth_gauge
+if [[ -n "${EPF_DEPTH_RENDER_WEIGHT:-}" ]]; then
+    [[ "$EPF_DEPTH_RENDER_WEIGHT" == 32 ]]
+    out="${3:-$run/scale_render_20261204}"
+    arms=(scale)
+    summary=(--scale-control "$control")
+    backup_study=2026-12-04_scale_render
+fi
 cameras="$run/dsec_wide_nvs/cameras.json"
 export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
 export TORCH_EXTENSIONS_DIR="$run/epf_render_attribute_extensions"
@@ -24,16 +35,16 @@ case "$phase" in
         ;;
     validation)
         suffix=train; step=012000; options=(--sequences zurich_city_01_{a,b,c,d,e,f})
-        for arm in shape scale; do
+        for arm in "${arms[@]}"; do
             test -s "$out/${arm}_train/val_012000.json"
-            (cd "$run/weight_backups/2026-12-03_depth_gauge/$arm" && sha256sum -c SHA256SUMS)
+            (cd "$run/weight_backups/$backup_study/$arm" && sha256sum -c SHA256SUMS)
         done
         ;;
     *) exit 2 ;;
 esac
 exec 9>"$lock"
 flock 9
-for arm in shape scale; do
+for arm in "${arms[@]}"; do
     folder="$out/${arm}_$suffix"
     if [[ ! -s "$folder/wide_$phase.json" ]]; then
         python -u evaluate_dsec_wide_nvs.py epf "$EPF_DSEC" "$cameras" "$deps/fast-feature-fields" \
@@ -42,11 +53,11 @@ for arm in shape scale; do
     fi
 done
 if [[ "$phase" == smoke ]]; then
-    python scripts/summarize_depth_gauge.py "$out" results "$out/smoke_audit.json" --smoke
+    python scripts/summarize_depth_gauge.py "$out" results "$out/smoke_audit.json" --smoke "${summary[@]}"
     exit 0
 fi
 if [[ ! -s "$out/selection.json" ]]; then
-    python scripts/summarize_depth_gauge.py "$out" results "$out/selection.json"
+    python scripts/summarize_depth_gauge.py "$out" results "$out/selection.json" "${summary[@]}"
 fi
 mapfile -t selected < <(python -c 'import json,sys; print(*json.load(open(sys.argv[1]))["selected"], sep="\n", end="")' "$out/selection.json")
 if (( ${#selected[@]} == 0 )); then
@@ -54,7 +65,7 @@ if (( ${#selected[@]} == 0 )); then
 fi
 for arm in original "${selected[@]}"; do
     scene="$base/octree_visibility_12k.pt"
-    [[ "$arm" == original ]] || scene="$out/${arm}_train/step_012000.pt"
+    [[ "$arm" == original ]] || scene="$out/${arm%_render}_train/step_012000.pt"
     folder="$out/${arm}_holdout"
     python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fields" \
         "$base/event_dvlt_realm_20k.pt" "$folder" --eventscape-root /data/userwj/datasets/EventScape \

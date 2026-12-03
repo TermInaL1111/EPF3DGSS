@@ -49,8 +49,14 @@ def training_order(run, phase):
     if ([row[0] for row in schedule] != list(range(1, steps + 1))
             or not any(row['depth_pixels'] > 0 and row['grad_norm'] > 0 for row in rows[:24])):
         raise ValueError(f'{arm}: invalid training schedule or no supervised gradient')
-    return dict(schedule=schedule, weights=snapshots, base_hash=base_hash,
-                supervised=sum(row['depth_pixels'] > 0 for row in rows), elapsed_seconds=rows[-1]['elapsed_seconds'])
+    report = dict(schedule=schedule, weights=snapshots, base_hash=base_hash,
+                  supervised=sum(row['depth_pixels'] > 0 for row in rows), elapsed_seconds=rows[-1]['elapsed_seconds'])
+    if config.get('depth_gauge_render_weight'):
+        norms = [row['render_grad_norm'] for row in rows[:2]]
+        if max(norms) <= 0:
+            raise ValueError('No rendering gradient reached the scale head')
+        report['initial_render_grad_norms'] = norms
+    return report
 
 
 def short_metrics(rows):
@@ -66,16 +72,31 @@ def wide_metrics(rows):
                           for field in rows[0]['metric_geometry']['epf_predicted']})
 
 
-def compare(work, results, smoke):
+def compare(work, results, smoke, scale_control=None):
     phase = 'smoke' if smoke else 'train'
-    pairs = {arm: training_order(work / f'{arm}_{phase}', phase) for arm in ARMS}
-    if pairs['shape']['schedule'] != pairs['scale']['schedule']:
-        raise ValueError('Shape and scale training windows or label support differ')
+    roots = ({arm: work / arm for arm in ARMS} if scale_control is None else
+             {'scale': scale_control / 'scale', 'scale_render': work / 'scale'})
+
+    def path(arm, suffix):
+        return roots[arm].with_name(f'{roots[arm].name}_{suffix}')
+
+    pairs = {arm: training_order(path(arm, phase), phase) for arm in roots}
+    first, second = pairs.values()
+    if first['schedule'] != second['schedule']:
+        raise ValueError('Depth gauge training windows or label support differ')
+    if scale_control is not None:
+        control, proposed = (read_json(path(arm, phase) / 'config.json') for arm in roots)
+        if proposed.pop('depth_gauge_render_weight', None) != 32:
+            raise ValueError('Expected the locked weight for the rendered scale loss')
+        for config in (control, proposed):
+            config.pop('out')
+        if control != proposed:
+            raise ValueError('The scale comparator must differ only by the rendering objective')
     if smoke:
-        for arm in ARMS:
-            direct = indexed(read_json(work / f'{arm}_smoke/val_000024.json'), 'sequence', 'frame')
-            restored = indexed(read_json(work / f'{arm}_reload/val_000000.json'), 'sequence', 'frame')
-            baseline = indexed(read_json(work / f'{arm}_smoke/val_000000.json'), 'sequence', 'frame')
+        for arm in roots:
+            direct = indexed(read_json(path(arm, 'smoke') / 'val_000024.json'), 'sequence', 'frame')
+            restored = indexed(read_json(path(arm, 'reload') / 'val_000000.json'), 'sequence', 'frame')
+            baseline = indexed(read_json(path(arm, 'smoke') / 'val_000000.json'), 'sequence', 'frame')
             if direct.keys() != restored.keys() or direct.keys() != baseline.keys():
                 raise ValueError('Smoke query identities changed')
             for mode in ('matched', 'zero'):
@@ -96,10 +117,10 @@ def compare(work, results, smoke):
         raise ValueError('The fixed validation counts changed')
     report = {}
     for arm, audited in pairs.items():
-        path = work / f'{arm}_train'
-        short = indexed(read_json(path / 'val_012000.json'), 'sequence', 'frame')
-        initial = indexed(read_json(path / 'val_000000.json'), 'sequence', 'frame')
-        wide = read_json(path / 'wide_validation.json')
+        folder = path(arm, 'train')
+        short = indexed(read_json(folder / 'val_012000.json'), 'sequence', 'frame')
+        initial = indexed(read_json(folder / 'val_000000.json'), 'sequence', 'frame')
+        wide = read_json(folder / 'wide_validation.json')
         wide_rows = {frames(row): row for row in wide['results']}
         if (short.keys() != short_ref.keys() or initial.keys() != short.keys()
                 or wide_rows.keys() != wide_ref.keys() or len(wide['results']) != 72
@@ -107,7 +128,7 @@ def compare(work, results, smoke):
                 or audited['base_hash'] != baseline['weights_sha256']
                 or wide['camera_manifest_sha256'] != digest(camera_file)):
             raise ValueError(f'{arm}: checkpoint, common camera or window identity changed')
-        for file, checksum in hashes(work / f'{arm}_train.cameras.sha256').items():
+        for file, checksum in hashes(folder.with_suffix('.cameras.sha256')).items():
             if digest(results / 'source_view_supervision/camera_manifests' / file) != checksum:
                 raise ValueError(f'{arm}: short camera manifest changed: {file}')
         for key in short:
@@ -147,16 +168,26 @@ def compare(work, results, smoke):
                   and any(value[preferred] < -DEPTH_TOLERANCE for value in depth.values())
                   and wide['all'] >= WIDE_PSNR_MIN_GAIN and wide['extrapolation'] >= 0)
         row.update(depth_delta=depth, short_psnr_delta=short, wide_psnr_delta=wide, passes=passes)
+    selected = [arm for arm, row in report.items() if row['passes']]
+    if scale_control is not None:
+        row, depth_only = report['scale_render'], report['scale']
+        row['short_psnr_delta_vs_depth_only'] = {
+            domain: row['short_psnr_delta'][domain] - depth_only['short_psnr_delta'][domain] for domain in DOMAINS
+        }
+        row['wide_psnr_delta_vs_depth_only'] = {
+            group: row['wide_psnr_delta'][group] - depth_only['wide_psnr_delta'][group] for group in row['wide']
+        }
+        selected = [arm for arm in selected if arm == 'scale_render']
     return dict(phase='validation', original=control, original_sha256=baseline['weights_sha256'],
                 wide_camera_sha256=baseline['camera_manifest_sha256'], arms=report,
-                selected=[arm for arm, row in report.items() if row['passes']])
+                selected=selected)
 
 
 def held_out(work, results):
     selection_file = work / 'selection.json'
     selection = read_json(selection_file)
     selected = selection['selected']
-    if not selected or any(arm not in ARMS for arm in selected):
+    if not selected or any(arm not in (*ARMS, 'scale_render') for arm in selected):
         raise ValueError('Held-out evaluation requires a validation-selected readout')
     historical = results / 'visibility_fusion/test_visibility'
     prior = read_json(results / 'warm_geometry_swap/dsec.json')
@@ -204,8 +235,11 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--smoke', action='store_true')
     mode.add_argument('--holdout', action='store_true')
+    parser.add_argument('--scale-control', type=Path,
+                        help='Compare rendered scale against the prior matched depth-only scale study')
     args = parser.parse_args()
-    report = held_out(args.work, args.results) if args.holdout else compare(args.work, args.results, args.smoke)
+    report = (held_out(args.work, args.results) if args.holdout else
+              compare(args.work, args.results, args.smoke, args.scale_control))
     with args.output.open('x') as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write('\n')
