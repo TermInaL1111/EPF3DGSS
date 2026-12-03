@@ -32,6 +32,13 @@ def feature_swap(model, donor, baseline, voxel, field, options):
         return updated
 
     swapped = model(voxel, field, **options, return_geometry=True, gaussian_features=replace)
+    audit = audit_frozen_geometry(baseline, swapped)
+    if not all(value > 0 for value in feature_delta):
+        raise ValueError('Expected changes at all four projected DVLT taps')
+    return swapped, dict(projected_tap_mean_abs_delta=feature_delta, **audit)
+
+
+def audit_frozen_geometry(baseline, swapped):
     for key in ('source_depth', 'rotation', 'translation', 'metric_scale', 'fitted_c2w', 'fitted_intrinsics'):
         if not torch.equal(baseline[key], swapped[key]):
             raise ValueError(f'Feature swap changed {key}')
@@ -41,7 +48,5 @@ def feature_swap(model, donor, baseline, voxel, field, options):
     if (centers.shape != baseline['centers'].shape
             or not torch.allclose(centers, baseline['centers'], atol=1e-4, rtol=1e-4)):
         raise ValueError('Feature swap changed the Gaussian centers or count')
-    if not all(value > 0 for value in feature_delta):
-        raise ValueError('Expected changes at all four projected DVLT taps')
-    return swapped, dict(projected_tap_mean_abs_delta=feature_delta, gaussian_count=centers.shape[1],
-                         centers_max_abs_delta_m=float((centers - baseline['centers']).abs().max()))
+    return dict(gaussian_count=centers.shape[1],
+                centers_max_abs_delta_m=float((centers - baseline['centers']).abs().max()))

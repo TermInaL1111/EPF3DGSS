@@ -9,7 +9,7 @@ from dvlt.model.dvlt.model import DVLTModel, _slice_expand_flatten
 from dvlt.common.rays import rays_to_pose
 from dvlt.common.rotation import mat_to_quat
 from gsplat import rasterization
-from voxel_gaussians import (FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
+from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_HEAD, VISIBILITY_HEADS)
 
 
@@ -144,7 +144,8 @@ class EventDVLT(nn.Module):
                                      color_residual=kind == FREQUENCY_RESIDUAL_HEAD,
                                      leaf_position=kind == LEAF_POSITION_HEAD,
                                      subpixel=kind == SUBPIXEL_HEAD,
-                                     multiscale_frequency=kind == MULTISCALE_FREQUENCY_HEAD)
+                                     multiscale_frequency=kind == MULTISCALE_FREQUENCY_HEAD,
+                                     feature_readout=kind == FEATURE_READOUT_HEAD)
         elif kind == 'octree_pixel_center':
             from voxel_gaussians import VoxelGaussianHead
 
@@ -335,6 +336,9 @@ class EventDVLT(nn.Module):
             projected = [self.geometry_features(patch_grid(state)) for state in feature_states]
             if gaussian_features is not None:
                 projected = gaussian_features(projected, patch_grid)
+            elif self.head_type == FEATURE_READOUT_HEAD:
+                projected = [feature + residual(feature) for feature, residual in zip(
+                    projected, self.gs_head.feature_residual, strict=True)]
             result = self.gs_head(projected,
                                   appearance, points, valid, confidence=confidence, boundary=leaf_scores,
                                   event_leaf_ranking=event_leaf_ranking, matched_leaf_budget=matched_leaf_budget,

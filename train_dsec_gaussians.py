@@ -21,7 +21,7 @@ from event_depth_boundary import (METRIC_ARMS, event_bins, load_temporal_boundar
 from event_dvlt import EventDVLT, load_rgb, load_scene_weights, render, voxelize
 from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics
-from voxel_gaussians import (FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
+from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_HEAD, VISIBILITY_HEADS)
 
 
@@ -184,7 +184,8 @@ def run(args, data, checkpoint, test):
                    FREQUENCY_RESIDUAL_HEAD: 'gs_head.color_residual.',
                    LEAF_POSITION_HEAD: 'gs_head.leaf_position.',
                    SUBPIXEL_HEAD: 'gs_head.subpixel.',
-                   MULTISCALE_FREQUENCY_HEAD: 'gs_head.multiscale_frequency.'}.get(args.head)
+                   MULTISCALE_FREQUENCY_HEAD: 'gs_head.multiscale_frequency.',
+                   FEATURE_READOUT_HEAD: 'gs_head.feature_residual.'}.get(args.head)
         add_adapter = adapter is not None and previous.get('head') in ('octree_pixel', 'octree_pixel_visibility_only')
         if ((previous.get('head') != args.head and not (shared_pixel_head or add_adapter)) or previous.get('boundary') or
                 any(name not in previous['model'] or not torch.equal(tensor,previous['model'][name])
@@ -213,6 +214,8 @@ def run(args, data, checkpoint, test):
             trainable = name.startswith(('gs_head.color_head.', 'gs_head.color_frequency.', 'gs_head.color_residual.'))
         if args.gaussian_adapter_only:
             trainable = name.startswith(('gs_head.color_head.', 'gs_head.subpixel.', 'gs_head.multiscale_frequency.'))
+        if args.feature_readout_only:
+            trainable = name.startswith('gs_head.feature_residual.')
         if args.leaf_position_only:
             trainable = name.startswith('gs_head.leaf_position.')
         parameter.requires_grad_(trainable or (name == 'log_metric_scale' and args.geometry == 'predicted'
@@ -632,9 +635,10 @@ def run(args, data, checkpoint, test):
                            loss=float(loss.detach()), grad_norm=float(norm))
                 if gauge_training:
                     row['depth_pixels'] = supervised_pixels
-                if args.gaussian_adapter_only or gauge_training:
+                if args.gaussian_adapter_only or gauge_training or args.feature_readout_only:
                     row['elapsed_seconds'] = round(perf_counter() - training_started, 3)
-                if (args.gaussian_adapter_only or gauge_training) and step in (1, 2, args.steps):
+                if (args.gaussian_adapter_only or gauge_training or args.feature_readout_only
+                        ) and step in (1, 2, args.steps):
                     row['parameter_grad_norms'] = {
                         name: float(parameter.grad.norm()) for name, parameter in params.items()
                         if parameter.grad is not None
@@ -661,7 +665,8 @@ def run(args, data, checkpoint, test):
         if step==args.steps or step%100==0:
             tmp = args.out/'latest.pt.tmp'
             starting_weights = previous['model'] if (
-                args.color_head_only or args.leaf_position_only or args.gaussian_adapter_only or gauge_training) else weights
+                args.color_head_only or args.leaf_position_only or args.gaussian_adapter_only or gauge_training
+                or args.feature_readout_only) else weights
             state = dict(starting_weights) if gauge_training else starting_weights | {n:p.detach().cpu() for n,p in params.items()}
             if args.head != 'legacy':
                 state['log_metric_scale'] = model.log_metric_scale.detach().cpu()
@@ -747,6 +752,12 @@ def main(args):
             or any((args.source_view_weight, args.leaf_color_weight, args.event_weight, args.lpips_weight,
                     args.mse_weight, args.gradient_weight))):
         raise ValueError('Depth gauge training requires the frozen mixed temporal visibility head')
+    if args.feature_readout_only and (
+            not args.init_head or not args.steps or not args.validation_only or not args.known_source_intrinsics
+            or not args.dsec_temporal_cameras or not args.eventscape_root or args.target_offset != 4
+            or args.head != FEATURE_READOUT_HEAD or args.gaussian_adapter_only or args.color_head_only
+            or args.leaf_position_only or args.boundary):
+        raise ValueError('Feature-only training requires the initialized mixed temporal feature readout')
     if args.report_source_depth and not (args.dsec_temporal_cameras and args.eventscape_root and args.init_head):
         raise ValueError('Source depth reporting requires frozen mixed temporal evaluation')
     if args.leaf_color_weight and (not args.color_head_only or args.source_view_weight
@@ -880,7 +891,7 @@ def main(args):
     if not args.lpips_weight:
         config.pop('lpips_weight')
     for key in ('mse_weight','gradient_weight','color_head_only','leaf_color_weight','leaf_position_only',
-                'gaussian_adapter_only'):
+                'gaussian_adapter_only','feature_readout_only'):
         if not config[key]:
             config.pop(key)
     if not args.source_view_weight:
@@ -1012,6 +1023,8 @@ if __name__=='__main__':
                         help='Train the within-leaf position readout and freeze other Gaussian attributes')
     parser.add_argument('--gaussian-adapter-only', action='store_true',
                         help='Train the color head and optional subpixel or multiscale adapter')
+    parser.add_argument('--feature-readout-only', action='store_true',
+                        help='Train only the residuals on the four Gaussian DVLT taps')
     parser.add_argument('--depth-gauge-training', choices=DEPTH_GAUGE_ARMS,
                         help='Train only an event-conditioned relative-depth field or shared metric multiplier')
     parser.add_argument('--report-source-depth',action='store_true',

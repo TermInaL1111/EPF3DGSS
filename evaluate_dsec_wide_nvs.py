@@ -121,6 +121,7 @@ def swap_predicted_geometry(model, refined, baseline, inputs, intrinsics, steps)
 def epf_renderer(args):
     from event_dvlt import EventDVLT, load_scene_weights, render, voxelize
     from event_field import EventField
+    from voxel_gaussians import FEATURE_READOUT_HEAD
 
     model = EventDVLT(args.assets).cuda().eval()
     baseline_weights = torch.load(args.weights, map_location='cpu', weights_only=True)
@@ -144,6 +145,9 @@ def epf_renderer(args):
             raise ValueError('Geometry swap requires the same recurrence and event representation')
         del refined_weights
     del baseline_weights
+    audit_readout = args.report_source_geometry and model.head_type == FEATURE_READOUT_HEAD
+    if audit_readout:
+        from nvs_feature_swap import audit_frozen_geometry
     fields = [EventField(args.repository, args.assets / 'f3.pth', stride) for stride in (4, 8)] if use_f3 else []
     readouts = {}
     directions = {}
@@ -180,14 +184,20 @@ def epf_renderer(args):
             x, f, detail_f = inputs
             with torch.autocast('cuda', dtype=torch.bfloat16):
                 should_swap = feature_donor is not None and label != 'epf_reference'
+                should_audit = audit_readout and label != 'epf_reference'
                 options = dict(detail_field=detail_f.float(), steps=steps, source_cameras=(intrinsics, reference))
                 clouds[label] = model(x.float(), f.float(), **options,
-                                      return_geometry=should_swap or (
+                                      return_geometry=should_swap or should_audit or (
                                           (args.geometry_controls or refined is not None) and label == 'epf_predicted'))
                 if should_swap:
                     swapped, audit = feature_swap(model, feature_donor, clouds[label], x.float(), f.float(), options)
                     clouds[f'{label}_features'] = swapped
                     metadata.setdefault('feature_swap', {})[label] = audit
+                if should_audit:
+                    original = model(x.float(), f.float(), **options, return_geometry=True,
+                                     gaussian_features=lambda features, _: features)
+                    metadata.setdefault('feature_readout_audit', {})[label] = audit_frozen_geometry(
+                        original, clouds[label])
         if feature_donor is not None:
             metadata.update(metric_readout_scores(
                 {label: clouds[label] for label in ('epf_predicted', 'epf_predicted_features')},

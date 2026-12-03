@@ -10,9 +10,10 @@ FREQUENCY_RESIDUAL_HEAD = 'octree_pixel_visibility_frequency_residual'
 LEAF_POSITION_HEAD = 'octree_pixel_visibility_leaf_position'
 SUBPIXEL_HEAD = 'octree_pixel_visibility_subpixel'
 MULTISCALE_FREQUENCY_HEAD = 'octree_pixel_visibility_multiscale_frequency'
+FEATURE_READOUT_HEAD = 'octree_pixel_visibility_feature_readout'
 VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility',
                     FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
-                    SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD)
+                    SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD, FEATURE_READOUT_HEAD)
 
 
 def haar_high_bands(events):
@@ -140,7 +141,7 @@ class VoxelGaussianHead(nn.Module):
 
     def __init__(self, octree=False, per_pixel_color=False, center_color=False, voxel_size=None,
                  color_width=None, color_layers=1, color_frequency=False, color_residual=False,
-                 leaf_position=False, subpixel=False, multiscale_frequency=False):
+                 leaf_position=False, subpixel=False, multiscale_frequency=False, feature_readout=False):
         super().__init__()
         self.octree = octree
         self.per_pixel_color = per_pixel_color
@@ -159,6 +160,15 @@ class VoxelGaussianHead(nn.Module):
         self.leaf_position = nn.Linear(width, 1, bias=False) if leaf_position else None
         self.subpixel = SubpixelGaussianCandidates(width) if subpixel else None
         self.multiscale_frequency = MultiscaleFrequencyAdapter(width) if multiscale_frequency else None
+        self.feature_residual = None
+        if feature_readout:
+            self.feature_residual = nn.ModuleList(
+                nn.Sequential(nn.Conv2d(width, 12, 3, padding=1), nn.SiLU(), nn.Conv2d(12, width, 1))
+                for _ in self.projections
+            )
+            for block in self.feature_residual:
+                nn.init.zeros_(block[-1].weight)
+                nn.init.zeros_(block[-1].bias)
         if self.leaf_position is not None:
             nn.init.zeros_(self.leaf_position.weight)
         self.attributes = nn.Sequential(nn.Linear(width, 48), nn.GELU(), nn.Linear(48, 9))
