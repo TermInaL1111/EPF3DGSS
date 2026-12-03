@@ -119,6 +119,50 @@ def milestone(root, results, step):
     return dict(snapshot_step=step, validation_step=validation_step, arms=arms)
 
 
+def replay_milestone(root, results, step):
+    reference = indexed(read_json(results / 'warm_geometry_interpolation/original/val_000000.json'),
+                        'sequence', 'frame')
+    progress = milestone(root, results, step)
+    exact = {}
+    for arm in ('subpixel', 'multiscale'):
+        directory = root / f'{arm}_replay_{step}'
+        config = read_json(directory / 'config.json')
+        checkpoint_sha = progress['arms'][arm]['weight_sha256']
+        if (config['steps'] or not config['validation_only'] or not config['known_source_intrinsics']
+                or config['head'] != ARMS[arm][0] or digest(Path(config['init_head'])) != checkpoint_sha):
+            raise ValueError(f'{arm}: snapshot replay did not use the locked weights and camera protocol')
+        for field, dataset in (('dsec_temporal_cameras', 'dsec_temporal_cameras'),
+                               ('eventscape_cameras', 'eventscape_rgbd_cameras')):
+            installed = Path(config[field]) / 'val.json'
+            archived = results / 'source_view_supervision/camera_manifests' / dataset / 'val.json'
+            if digest(installed) != digest(archived):
+                raise ValueError(f'{arm}/{dataset}: the fixed validation camera manifest changed')
+        data = directory / 'val_000000.json'
+        rows = indexed(read_json(data), 'sequence', 'frame')
+        if rows.keys() != reference.keys():
+            raise ValueError(f'{arm}: checkpoint replay does not use the same 144 validation windows')
+        for key, row in rows.items():
+            if row['sources'] != [key[1], key[1]+2]:
+                raise ValueError(f'{arm}/{key}: original source cameras changed')
+            if (row['target'] != key[1]+4
+                    or any(row[f'{mode}_gaussian_count'] != reference[key][f'{mode}_gaussian_count']
+                           for mode in ('matched', 'zero'))):
+                raise ValueError(f'{arm}/{key}: target or Gaussian budget changed')
+        domains = {domain: [row for (scene, _), row in rows.items()
+                            if scene.startswith('Town') == (domain == 'eventscape')]
+                   for domain in ('dsec', 'eventscape')}
+        metrics = {domain: means(group, ('matched', 'zero')) for domain, group in domains.items()}
+        later = progress['arms'][arm]['metrics']
+        exact[arm] = dict(weight_sha256=checkpoint_sha, replay_sha256=digest(data), metrics=metrics,
+                          psnr_delta_vs_later={domain: {mode: metrics[domain][mode]['psnr']
+                                                       - later[domain][mode]['psnr']
+                                                       for mode in ('matched', 'zero')} for domain in domains})
+    baseline = {domain: means([row for (scene, _), row in reference.items()
+                               if scene.startswith('Town') == (domain == 'eventscape')], ('matched', 'zero'))
+                for domain in ('dsec', 'eventscape')}
+    return dict(snapshot_step=step, replay=exact, baseline=baseline, subsequent_training_validation=progress)
+
+
 def select(root, results):
     audited, config = audit_training(root, 'train', results)
     manifest = results / 'dsec_wide_nvs/cameras.json'
@@ -215,6 +259,7 @@ if __name__ == '__main__':
     mode.add_argument('--smoke', action='store_true')
     mode.add_argument('--holdout', action='store_true')
     mode.add_argument('--milestone', type=int, choices=(4000, 8000))
+    mode.add_argument('--replay-milestone', type=int, choices=(4000, 8000))
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
     if args.smoke:
@@ -224,6 +269,8 @@ if __name__ == '__main__':
     else:
         if args.milestone:
             result = milestone(args.work, args.results, args.milestone)
+        elif args.replay_milestone:
+            result = replay_milestone(args.work, args.results, args.replay_milestone)
         else:
             result = (held_out if args.holdout else select)(args.work, args.results)
         with args.out.open('x') as stream:

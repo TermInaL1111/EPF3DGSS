@@ -339,3 +339,7 @@
 - 24 步供体与原冻结颜色头已完成组合联调，四组在两域短窗与 Zurich 四查询上保持源几何和每窗高斯数。同一个原始高斯头与颜色张量可按清单重组。 [配对冒烟](../results/gaussian_factorial/smoke/)
 - 预先锁定门槛。先要求两个独立 12k 分支各自通过原双域短窗与长窗筛选，再打开四路组合验证。四路采用共同颜色头，要求组合相对每个验证组中的最佳单项在两域短窗跌幅至多 0.02 dB，Zurich 长窗整体至少增加 0.05 dB 且外推不退步。严格留出只在组合通过后打开。 [组合入口](../scripts/run_gaussian_factorial.sh) · [复算](../scripts/summarize_gaussian_factorial.py)
 - Q/K 的 18 帧相机清单已固定。DSEC 选型只读 Zurich 201 窗，严格几何留出只读 Thun 6 窗；原 207 窗汇总保留为既有协议参考。EventScape 的 Town05_val 有 98 序列、778 个合格验证窗，Town05_test 有 115 序列、948 个严格留出窗，两分区序列无交集。逐片段核对相机矩阵、无重叠时序窗和参考清单哈希。 [锁定清单](../results/qk_band/geometry_protocol/) · [复算入口](../scripts/lock_qk_geometry.py)
+
+## 2026-12-03 OTG / 多级高频 8k 精确快照
+
+- 两组跑完 8,068 步的固定短窗验证，前缀训练样本及顺序逐步匹配。另从第 8,000 步保存权重独立复放 144 窗，核对权重 SHA-256、源帧、目标帧和真实／全零的高斯数。OTG / 多级高频的 DSEC 真实 PSNR 为 17.255 / 17.330 dB，EventScape 为 18.492 / 18.491 dB。全零 PSNR 相对原初始化增幅 0.320–0.345 dB。两种评分各自归档，不能用 8,000 步权重标识 8,068 步评分。 [逐窗、同窗图与哈希](../results/gaussian_adapters/milestone_8000/) · [精确快照复放](../scripts/replay_gaussian_adapter_milestone.sh)
