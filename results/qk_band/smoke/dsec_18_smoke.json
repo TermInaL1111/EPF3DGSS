@@ -1,0 +1,158 @@
+{
+  "windows": 1,
+  "lidar_windows": 1,
+  "scores": {
+    "original": {
+      "absrel": 0.2317970097064972,
+      "delta1": 0.7260123491287231,
+      "unscaled_absrel": 0.8752671480178833,
+      "unscaled_delta1": 0.0,
+      "point_absrel": 0.22497087717056274,
+      "point_inlier25": 0.8066146373748779,
+      "ate_m": 0.09798042835109518,
+      "pose_auc3": 0.02777777777777778,
+      "pose_auc20": 0.8029878618113914,
+      "pose_auc30": 0.8678051865907653
+    },
+    "lowpass": {
+      "absrel": 0.2315695583820343,
+      "delta1": 0.7261843681335449,
+      "unscaled_absrel": 0.8752821087837219,
+      "unscaled_delta1": 0.0,
+      "point_absrel": 0.22492378950119019,
+      "point_inlier25": 0.806960940361023,
+      "ate_m": 0.09912053714542081,
+      "pose_auc3": 0.02777777777777778,
+      "pose_auc20": 0.8017429193899782,
+      "pose_auc30": 0.8669618384988405
+    },
+    "highpass": {
+      "absrel": 0.23180541396141052,
+      "delta1": 0.7259689569473267,
+      "unscaled_absrel": 0.8752665519714355,
+      "unscaled_delta1": 0.0,
+      "point_absrel": 0.22494268417358398,
+      "point_inlier25": 0.8067208528518677,
+      "ate_m": 0.09904628980044923,
+      "pose_auc3": 0.031045751633986932,
+      "pose_auc20": 0.8023653906006847,
+      "pose_auc30": 0.867383512544803
+    }
+  },
+  "improvement_pct": {
+    "lowpass_vs_original": {
+      "absrel": 0.09812521945425047,
+      "delta1": 0.02369367477401932,
+      "unscaled_absrel": -0.0017092799464144142,
+      "unscaled_delta1": null,
+      "point_absrel": 0.020930562197550063,
+      "point_inlier25": 0.042932891383183965,
+      "ate_m": -1.163608705853234,
+      "pose_auc3": 0.0,
+      "pose_auc20": -0.15503875968994033,
+      "pose_auc30": -0.0971817298347837
+    },
+    "highpass_vs_original": {
+      "absrel": -0.003625696001847305,
+      "delta1": -0.005976782825878747,
+      "unscaled_absrel": 6.80988026459926e-05,
+      "unscaled_delta1": null,
+      "point_absrel": 0.012531842936001495,
+      "point_inlier25": 0.013168057219420623,
+      "ate_m": -1.087830975319615,
+      "pose_auc3": 11.76470588235295,
+      "pose_auc20": -0.077519379844984,
+      "pose_auc30": -0.04859086491738545
+    },
+    "highpass_vs_lowpass": {
+      "absrel": -0.10185085683288107,
+      "delta1": -0.029663429243446303,
+      "unscaled_absrel": 0.001777348369201154,
+      "unscaled_delta1": null,
+      "point_absrel": -0.00840047752872261,
+      "point_inlier25": -0.029752060743839927,
+      "ate_m": 0.07490611644148933,
+      "pose_auc3": 11.76470588235295,
+      "pose_auc20": 0.07763975155279014,
+      "pose_auc30": 0.04863813229572256
+    }
+  },
+  "clip_views": 18,
+  "event_window_ms": 50,
+  "max_depth_m": 50,
+  "recurrent_steps": 16,
+  "depth_alignment": "median ratio and unscaled, same valid pixels for all models",
+  "pose_reference": "KISS-ICP pseudo ground truth from official Velodyne scans",
+  "rows": [
+    {
+      "sequence": "zurich_city_01_a",
+      "start": 2,
+      "frames": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36
+      ],
+      "labelled_pixels": 1336885,
+      "scored_pixels": 1336885,
+      "original": {
+        "absrel": 0.2317970097064972,
+        "delta1": 0.7260123491287231,
+        "scale": 8.940521240234375,
+        "unscaled_absrel": 0.8752671480178833,
+        "unscaled_delta1": 0.0,
+        "point_absrel": 0.22497087717056274,
+        "point_inlier25": 0.8066146373748779,
+        "ate_m": 0.09798042835109518,
+        "pose_auc3": 0.02777777777777778,
+        "pose_auc20": 0.8029878618113914,
+        "pose_auc30": 0.8678051865907653
+      },
+      "lowpass": {
+        "absrel": 0.2315695583820343,
+        "delta1": 0.7261843681335449,
+        "scale": 8.93940544128418,
+        "unscaled_absrel": 0.8752821087837219,
+        "unscaled_delta1": 0.0,
+        "point_absrel": 0.22492378950119019,
+        "point_inlier25": 0.806960940361023,
+        "ate_m": 0.09912053714542081,
+        "pose_auc3": 0.02777777777777778,
+        "pose_auc20": 0.8017429193899782,
+        "pose_auc30": 0.8669618384988405
+      },
+      "highpass": {
+        "absrel": 0.23180541396141052,
+        "delta1": 0.7259689569473267,
+        "scale": 8.941057205200195,
+        "unscaled_absrel": 0.8752665519714355,
+        "unscaled_delta1": 0.0,
+        "point_absrel": 0.22494268417358398,
+        "point_inlier25": 0.8067208528518677,
+        "ate_m": 0.09904628980044923,
+        "pose_auc3": 0.031045751633986932,
+        "pose_auc20": 0.8023653906006847,
+        "pose_auc30": 0.867383512544803
+      }
+    }
+  ],
+  "checkpoint_sha256": {
+    "original": "8e866eecf4466c15eead4eb1a4b751270cf5c79dc826842bac34b61947e55de2",
+    "lowpass": "17a20df26313f60c4af1784c792721c6e7d112cc044062d346c2c1cd3466e29e",
+    "highpass": "dea5072aa311794d06d26fecc19b79fe3e72caaebfa15d58e42ea4ebeb138770"
+  }
+}

@@ -9,6 +9,7 @@ from dvlt.model.dvlt.model import DVLTModel, _slice_expand_flatten
 from dvlt.common.rays import rays_to_pose
 from dvlt.common.rotation import mat_to_quat
 from gsplat import rasterization
+from qk_band_adapter import QKBandAdapter, global_attention
 from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_HEAD, VISIBILITY_HEADS)
 
@@ -23,6 +24,7 @@ def load_scene_weights(model, checkpoint):
     """Load a complete event-only Gaussian scene model and return (steps, use_f3)."""
     expected = {name for name,p in model.named_parameters() if p.requires_grad}
     gauge = checkpoint.get('depth_gauge')
+    model.configure_qk_band(checkpoint.get('qk_band'))
     steps, use_f3 = 12, True
     if isinstance(checkpoint.get('geometry'), str):
         if checkpoint['geometry'] != 'predicted':
@@ -74,13 +76,16 @@ class LowRankQKV(nn.Module):
         return self.base(x)+self.up(self.down(x))
 
 
-def gated_update(block, correction, x, interval, pos, density, special):
+def gated_update(block, correction, x, interval, pos, density, special, qk_residual=None):
     gates = block.depth_scale(interval)[:,None]
     step = torch.cat([block.depth_scale._sinusoidal(t) for t in interval.unbind(-1)],-1)
     conditions = torch.cat([density,step[:,None].expand(-1,x.shape[1],-1)],-1)
     ca,cm = (correction(conditions)*special).unbind(-1)
     attn,mlp,out = gates.chunk(3,-1)
-    x = x + (1+ca[...,None])*attn*block.ls1(block.attn(block.norm1(x),pos=pos))
+    inputs = block.norm1(x)
+    attended = (block.attn(inputs, pos=pos) if qk_residual is None else
+                global_attention(block.attn, inputs, qk_residual))
+    x = x + (1+ca[...,None])*attn*block.ls1(attended)
     x = x + (1+cm[...,None])*mlp*block.ls2(block.mlp(block.norm2(x)))
     return x*out
 
@@ -113,8 +118,17 @@ class EventDVLT(nn.Module):
         nn.init.zeros_(self.gs_head[-1].bias)
         self.log_metric_scale = nn.Parameter(torch.tensor(-.7))
         self.depth_gauge = None
+        self.qk_adapter = None
         self.backbone.eval()
         self.head_type = 'legacy'
+
+    def configure_qk_band(self, band):
+        if band is None:
+            self.qk_adapter = None
+        elif self.qk_adapter is None or self.qk_adapter.band != band:
+            global_attn = self.backbone.recurrent_blocks[0].global_attn.attn
+            width = global_attn.num_heads * global_attn.head_dim
+            self.qk_adapter = QKBandAdapter(band, width).to(self.log_metric_scale.device)
 
     def configure_head(self, kind):
         if kind == self.head_type:
@@ -190,12 +204,14 @@ class EventDVLT(nn.Module):
         spatial = F.pad(torch.ones_like(density[:,extra:]),(0,0,extra,0))
         pos = n._get_rope_positions(b*s,h,w,x.device)
         block = n.recurrent_blocks[0]
+        qk = None if self.qk_adapter is None else self.qk_adapter(voxel, (h//14, w//14), extra)
         taps = tuple(round(steps * fraction / 4) for fraction in (1, 2, 3, 4)) if feature_states is not None else ()
         for k in range(steps):
             pair = x.new_tensor([k/(steps-1),min(k+1,steps-1)/(steps-1)],dtype=torch.float32)
             x = gated_update(block.frame_attn,self.corrections[0],x,pair.expand(b*s,2),pos,density,spatial)
             x = gated_update(block.global_attn,self.corrections[1],x.reshape(b,-1,768),pair.expand(b,2),None,
-                             density.reshape(b,-1,1),spatial.reshape(b,-1,1)).reshape(b*s,-1,768)
+                             density.reshape(b,-1,1),spatial.reshape(b,-1,1),
+                             qk_residual=qk if k >= steps//2 else None).reshape(b*s,-1,768)
             if k+1 in taps:
                 feature_states.append(x)
         return x,pos,hidden

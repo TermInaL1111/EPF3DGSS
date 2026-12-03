@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import closing
+from hashlib import file_digest
 import json
 from pathlib import Path
 from statistics import fmean
@@ -20,6 +21,7 @@ from event_dvlt import EventDVLT, load_rgb, voxelize
 from eventscape_data import EventScapeArchive, EventScapeSequence
 from eventscape_gaussian_data import NATIVE_K
 from pointcloud_metrics import pointcloud_scores
+from qk_band_adapter import STUDY_ARMS as QK_ARMS, check_frozen_adapters
 
 
 def scores(raw, depth, reference_pose, reference_k, valid):
@@ -52,7 +54,7 @@ def scores(raw, depth, reference_pose, reference_k, valid):
 
 @torch.inference_mode()
 def evaluate(args, archive, manifest):
-    teacher = load_rgb(args.assets) if not (args.matched_depth_study or args.original_only) else None
+    teacher = load_rgb(args.assets) if not (args.matched_depth_study or args.original_only or args.qk_original) else None
     if teacher is not None:
         teacher.inference_steps = 16
     student = EventDVLT(args.assets).cuda().eval()
@@ -60,6 +62,8 @@ def evaluate(args, archive, manifest):
                    if args.matched_depth_study else {'direct':args.direct,'realm':args.realm})
     if args.original_only:
         checkpoints = {'realm': args.realm}
+    if args.qk_original:
+        checkpoints = dict(original=args.qk_original, lowpass=args.direct, highpass=args.realm)
     if args.saag is not None:
         checkpoints['saag'] = args.saag
     states = {arm:torch.load(path,map_location='cpu',weights_only=True)
@@ -67,10 +71,16 @@ def evaluate(args, archive, manifest):
     expected = {name for name,p in student.named_parameters() if p.requires_grad
                 and not name.startswith(('gs_head.','geometry_features.','field_features.','event_adapter.'))
                 and name != 'log_metric_scale'}
-    for state in states.values():
-        expected_steps = state['config']['schedule_steps'] if args.matched_depth_study else 20000
-        if state['config']['f3'] or set(state['model']) != expected or state['step'] != expected_steps:
+    for arm,state in states.items():
+        band = arm if args.qk_original and arm != 'original' else None
+        expected_steps = state['config']['schedule_steps'] if args.matched_depth_study or band else 20000
+        original_keys = {key for key in state['model'] if not key.startswith('qk_adapter.')}
+        if (state['config']['f3'] or original_keys != expected or state['step'] != expected_steps
+                or state['config'].get('qk_band') != band
+                or (band is None and set(state['model']) != expected)):
             raise ValueError('Unexpected adapters or incomplete EventScape geometry checkpoint')
+        if band is not None:
+            check_frozen_adapters(states['original']['model'], state['model'], band)
         if set(archive.sequences).intersection(state['config']['train']):
             raise ValueError('EventScape training and test sequences overlap')
     k = torch.as_tensor(resize_intrinsics(NATIVE_K,(512,256),(224,168)),
@@ -94,6 +104,7 @@ def evaluate(args, archive, manifest):
             with torch.autocast('cuda',dtype=torch.bfloat16):
                 raw = {'teacher':teacher.forward_inference(rgb)} if teacher else {}
                 for arm,state in states.items():
+                    student.configure_qk_band(state['config'].get('qk_band'))
                     student.load_state_dict(state['model'],strict=False)
                     tokens,pos,_ = student.geometry(voxels,field,steps=16)
                     raw[arm] = student.backbone._decode(tokens,168,224,1,18,pos)
@@ -117,7 +128,11 @@ def summarize(rows):
                      pose_auc3=1,pose_auc20=1,pose_auc30=1,cloud_accuracy_m=-1,
                      cloud_completeness_m=-1)
     study = 'depth_supervised' in rows[0]
-    if study:
+    qk_study = all(arm in rows[0] for arm in QK_ARMS)
+    if qk_study:
+        direction.update(unscaled_absrel=-1, unscaled_delta1=1)
+        arms = QK_ARMS
+    elif study:
         direction.update(unscaled_absrel=-1,unscaled_delta1=1)
         arms = ('depth_supervised','depth_with_rgb_teacher')
     else:
@@ -138,7 +153,10 @@ def summarize(rows):
         return changes
 
     report = dict(summary=summary,cloud_normal_windows=len(normal_rows))
-    if study:
+    if qk_study:
+        report['highpass_vs_lowpass_improvement_pct'] = relative('lowpass', 'highpass')
+        report['highpass_vs_original_improvement_pct'] = relative('original', 'highpass')
+    elif study:
         report['rgb_teacher_improvement_pct'] = relative(*arms)
     elif 'direct' in arms and 'realm' in arms:
         report['realm_vs_direct_improvement_pct'] = relative('direct','realm')
@@ -153,12 +171,14 @@ if __name__ == '__main__':
     for name in ('archive','assets','cameras','direct','realm','out'):
         parser.add_argument(name,type=Path)
     parser.add_argument('--saag',type=Path,help='Evaluate the SAAG-only checkpoint on the same support')
-    parser.add_argument('--matched-depth-study',action='store_true',help='Treat the two checkpoints as a paired depth-supervision ablation')
-    parser.add_argument('--original-only', action='store_true',
-                        help='Evaluate only the original REALM checkpoint, including unscaled depth')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--matched-depth-study',action='store_true',help='Treat the two checkpoints as a paired depth-supervision ablation')
+    mode.add_argument('--original-only', action='store_true',
+                      help='Evaluate only the original REALM checkpoint, including unscaled depth')
+    mode.add_argument('--qk-original', type=Path, help='Add original baseline when the two checkpoints are lowpass and highpass')
     parser.add_argument('--limit',type=int)
     args = parser.parse_args()
-    if args.matched_depth_study and args.saag:
+    if (args.matched_depth_study or args.qk_original) and args.saag:
         parser.error('The matched depth study expects exactly two student checkpoints')
     if args.original_only and (args.matched_depth_study or args.saag or args.direct != args.realm):
         parser.error('For the single-checkpoint evaluation, supply the same REALM checkpoint in both slots')
@@ -170,6 +190,11 @@ if __name__ == '__main__':
     report = dict(clip_views=18,recurrent_steps=16,max_depth_m=200,windows=len(rows),
                   candidate_windows=manifest['attempted'],camera_reference=manifest['reference'],
                   pointmap_grid=[224,168],**summarize(rows),rows=rows)
+    if args.qk_original:
+        report['checkpoint_sha256'] = {}
+        for arm, path in zip(QK_ARMS, (args.qk_original, args.direct, args.realm), strict=True):
+            with path.open('rb') as stream:
+                report['checkpoint_sha256'][arm] = file_digest(stream, 'sha256').hexdigest()
     temporary = args.out.with_suffix('.json.tmp')
     temporary.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     temporary.replace(args.out)

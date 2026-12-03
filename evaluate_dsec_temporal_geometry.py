@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import closing
+from hashlib import file_digest
 import json
 from pathlib import Path
 from statistics import fmean
@@ -19,6 +20,7 @@ from evaluate_dsec_geometry import align_pointmap, lift, native_intrinsics
 from evaluate_eventscape_depth import depth_scores
 from event_dvlt import EventDVLT, load_rgb, voxelize
 from event_field import EventField
+from qk_band_adapter import STUDY_ARMS as QK_ARMS, check_frozen_adapters
 
 
 ARM_NAMES = ('eventscape_direct','eventscape_saag','eventscape_realm','dsec_no_f3','dsec_f3')
@@ -30,19 +32,25 @@ GEOMETRY_METRICS = dict(point_absrel=-1,point_inlier25=1,ate_m=-1,
 
 def load_states(args, model, sequences):
     states = {}
-    arms = DEPTH_STUDY_ARMS if args.matched_depth_study else ARM_NAMES
+    arms = QK_ARMS if args.qk_band_study else DEPTH_STUDY_ARMS if args.matched_depth_study else ARM_NAMES
     for name,path in zip(arms,args.checkpoints,strict=True):
         state = torch.load(path,map_location='cpu',weights_only=True)
         use_field = name == 'dsec_f3'
-        expected_steps = (state['config']['schedule_steps'] if args.matched_depth_study else
+        band = name if args.qk_band_study and name != 'original' else None
+        expected_steps = (state['config']['schedule_steps'] if args.matched_depth_study or band else
                           22522 if name.startswith('dsec_') else 20000)
         expected = {key for key,p in model.named_parameters() if p.requires_grad
                     and not key.startswith(('gs_head.','geometry_features.','field_features.'))
                     and key != 'log_metric_scale' and (use_field or not key.startswith('event_adapter.'))}
+        original_keys = {key for key in state['model'] if not key.startswith('qk_adapter.')}
         if (bool(state['config']['f3']) != use_field or state['step'] != expected_steps
-                or set(state['model']) != expected or sequences.intersection(state['config']['train'])):
+                or original_keys != expected or sequences.intersection(state['config']['train'])
+                or state['config'].get('qk_band') != band
+                or (band is None and set(state['model']) != expected)):
             raise ValueError(f'Checkpoint mismatches the held-out evaluation for {name}')
-        states[name] = state['model']
+        if band is not None:
+            check_frozen_adapters(states['original'][0], state['model'], band)
+        states[name] = state['model'], band
     return states
 
 
@@ -137,7 +145,8 @@ def evaluate(args, manifest, poses):
                 labelled = (depth>=.1) & (depth<=manifest['depth_cap_m'])
                 valid = labelled.clone()
                 results = {}
-                for arm,state in states.items():
+                for arm,(state, band) in states.items():
+                    model.configure_qk_band(band)
                     model.load_state_dict(state,strict=False)
                     with torch.autocast('cuda',dtype=torch.bfloat16):
                         features = field if arm=='dsec_f3' else zero_field
@@ -178,10 +187,10 @@ def evaluate(args, manifest, poses):
     return rows
 
 
-def summarize(rows, study=False):
+def summarize(rows, study=False, qk_study=False):
     if not rows:
         raise ValueError('No DSEC windows scored')
-    arms = DEPTH_STUDY_ARMS if study else ARM_NAMES
+    arms = QK_ARMS if qk_study else DEPTH_STUDY_ARMS if study else ARM_NAMES
     lidar = [row for row in rows if 'ate_m' in row[arms[0]]]
     arms += ('teacher',) if 'teacher' in rows[0] else ()
     scores = {arm:{metric:fmean(row[arm][metric] for row in rows) for metric in DEPTH_METRICS}
@@ -193,6 +202,8 @@ def summarize(rows, study=False):
     pairs = ((DEPTH_STUDY_ARMS[1],DEPTH_STUDY_ARMS[0]),) if study else (
         ('eventscape_saag','eventscape_direct'),('eventscape_realm','eventscape_direct'),
         ('dsec_no_f3','eventscape_realm'),('dsec_f3','dsec_no_f3'))
+    if qk_study:
+        pairs = (('lowpass', 'original'), ('highpass', 'original'), ('highpass', 'lowpass'))
     for after,before in pairs:
         changes = {}
         for metric,sign in (DEPTH_METRICS | GEOMETRY_METRICS).items():
@@ -209,12 +220,14 @@ if __name__ == '__main__':
         parser.add_argument(name,type=Path)
     parser.add_argument('checkpoints',type=Path,nargs='+',metavar='CHECKPOINT',
                         help=', '.join(ARM_NAMES)+' in this order')
-    parser.add_argument('--matched-depth-study',action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--matched-depth-study',action='store_true')
+    mode.add_argument('--qk-band-study',action='store_true',help='Read original, lowpass and highpass in that order')
     parser.add_argument('--lidar-reference',type=Path)
     parser.add_argument('--rgb-teacher',action='store_true',help='Add frozen RGB DVLT with shared RGB-event scoring support')
     parser.add_argument('--limit',type=int)
     args = parser.parse_args()
-    required = DEPTH_STUDY_ARMS if args.matched_depth_study else ARM_NAMES
+    required = QK_ARMS if args.qk_band_study else DEPTH_STUDY_ARMS if args.matched_depth_study else ARM_NAMES
     if len(args.checkpoints)!=len(required):
         parser.error('Expected checkpoints for '+', '.join(required))
     manifest = json.loads(args.clips.read_text())
@@ -225,12 +238,17 @@ if __name__ == '__main__':
     expected = {(name,tuple(window)) for name,source in manifest['sequences'].items() for window in source['windows']}
     if args.limit is None and (len(rows)!=len(expected) or {(r['sequence'],tuple(r['frames'])) for r in rows}!=expected):
         raise ValueError('DSEC report differs from the fixed evaluation windows')
-    report = dict(**summarize(rows,args.matched_depth_study),clip_views=18,event_window_ms=50,max_depth_m=50,recurrent_steps=16,
+    report = dict(**summarize(rows,args.matched_depth_study,args.qk_band_study),clip_views=18,event_window_ms=50,max_depth_m=50,recurrent_steps=16,
                   depth_alignment='median ratio and unscaled, same valid pixels for all models',
                   pose_reference=lidar.get('reference'),rows=rows)
     if args.rgb_teacher:
         report['teacher_protocol'] = ('Left rectified RGB at the event endpoint. Rotation-only warp to the event grid, '
                                       'without depth labels. Score all arms on shared positive depth and RGB support.')
+    if args.qk_band_study:
+        report['checkpoint_sha256'] = {}
+        for arm, path in zip(QK_ARMS, args.checkpoints, strict=True):
+            with path.open('rb') as stream:
+                report['checkpoint_sha256'][arm] = file_digest(stream, 'sha256').hexdigest()
     temporary = args.out.with_suffix('.json.tmp')
     temporary.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     temporary.replace(args.out)

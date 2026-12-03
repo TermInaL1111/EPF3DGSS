@@ -21,6 +21,7 @@ from distillation import (deja_events_distance, realm_activity_mask,
 from dsec_data import DSECTemporalPairs
 from event_dvlt import EventDVLT, load_rgb, voxelize
 from event_field import EventField
+from qk_band_adapter import BANDS as QK_BANDS
 
 
 def depth_objective(raw, target, metric_weight=.1):
@@ -51,6 +52,8 @@ def main(args, stack):
         raise ValueError('--realm-progress-epochs requires --realm and a positive value')
     if args.refine_geometry and (not args.init_geometry or not args.supervised_depth or not args.distill_weight):
         raise ValueError('Geometry refinement uses initialized EventScape depth training with a frozen RGB teacher')
+    if args.qk_band and (args.refine_geometry != 'depth_pose' or not args.eventscape or args.f3):
+        raise ValueError('Q/K band training uses original EventScape depth and frozen RGB ray supervision')
     if args.supervised_depth and (not args.eventscape or (args.init_geometry and not args.refine_geometry)):
         raise ValueError('Matched supervision uses EventScape and the original student initialization')
     if not math.isfinite(args.distill_weight) or args.distill_weight<0 or (not args.supervised_depth and args.distill_weight!=1):
@@ -123,6 +126,8 @@ def main(args, stack):
         config.pop('distill_weight')
     if not args.refine_geometry:
         config.pop('refine_geometry')
+    if not args.qk_band:
+        config.pop('qk_band')
     config.update(train_pairs=len(train), val_pairs=len(val), schedule_steps=horizon, actual_epochs=last_epoch)
     if args.resume:
         recorded = json.loads((args.out/'config.json').read_text())
@@ -159,6 +164,11 @@ def main(args, stack):
             raise ValueError('Initial geometry checkpoint has a different adapter set')
         student.load_state_dict(initial['model'], strict=False)
         print('Initialized adapters from geometry step', initial['step'], flush=True)
+    if args.qk_band:
+        student.requires_grad_(False)
+        student.configure_qk_band(args.qk_band)
+        fast, slow = list(student.qk_adapter.parameters()), []
+        adapter_names.extend(f'qk_adapter.{name}' for name, _ in student.qk_adapter.named_parameters())
     if args.supervised_depth and not args.resume:
         digest = sha256()
         for name, parameter in sorted(student.named_parameters()):
@@ -341,6 +351,10 @@ def main(args, stack):
                            sequence=seq,frames=frames,curriculum_epoch=curriculum_epoch)
                 if args.supervised_depth:
                     row.update(supervised_depth=float(supervised.detach()),distill=float(distilled.detach()))
+                if args.qk_band and step in (1, 2, horizon):
+                    row['qk_grad_norms'] = {name: float(parameter.grad.norm())
+                                            for name, parameter in student.qk_adapter.named_parameters()
+                                            if parameter.grad is not None}
                 f.write(json.dumps(row,allow_nan=False)+'\n')
             if step == 1 or step % 20 == 0:
                 print('step', step, 'epoch', epoch, 'K', steps, 'loss', float(loss.detach()), flush=True)
@@ -370,6 +384,8 @@ if __name__ == '__main__':
     parser.add_argument('--supervised-depth',action='store_true',help='Use train-split EventScape depth for matched teacher ablations')
     parser.add_argument('--refine-geometry', choices=('depth', 'depth_pose'),
                         help='Warm-start shape supervision, optionally with RGB teacher ray geometry')
+    parser.add_argument('--qk-band', choices=QK_BANDS,
+                        help='Freeze original adapters and learn only a late global Q/K band residual')
     parser.add_argument('--distill-weight',type=float,default=1.,help='Weight of RGB token loss when supervising depth')
     parser.add_argument('--step-gating', choices=('frozen','unfrozen','saag'), default='saag',
                         help='Freeze DVLT gates, train DVLT gates alone, or also train patch corrections')
