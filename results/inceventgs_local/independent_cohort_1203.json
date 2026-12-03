@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-03",
+  "selection": "Use earliest 18-frame complete reference clip from the next unused sequence in each archive, with unchanged upstream loader preflight.",
+  "skipped": [
+    {
+      "sequence": "Town05/sequence_104",
+      "start": 0,
+      "reason": "The first fitted event batch is smaller than the unchanged initialization sampling window; no fitting or query scoring was run."
+    }
+  ],
+  "fit": "Common 14-frame prefix and 4 future camera queries",
+  "cohorts": [
+    {
+      "clip": "dsec_zurich_01_b_2",
+      "sequence": "zurich_city_01_b",
+      "dataset": "dsec",
+      "split": "sequence_validation",
+      "fitted_frames": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28
+      ],
+      "target_frames": [
+        30,
+        32,
+        34,
+        36
+      ],
+      "event_count": 11925645,
+      "event_span_seconds": 1.300009,
+      "event_sha256": "927a72e6e4890854fbd9ced9e173e7ef213bced9eb5c2ad3ee188b1e9b776394",
+      "config_sha256": "2cb6677eb71dd9730b51426d4df486e1ba77f9bad20ca918b72845644020b88a",
+      "reference": "KISS-ICP pseudo ground truth from official Velodyne scans",
+      "reference_sha256": "62c31f6299ddb4e8dd3f88878801d764821fd0b8e831833bad9434864b65f056"
+    },
+    {
+      "clip": "eventscape_town05_seq105_0",
+      "sequence": "Town05/sequence_105",
+      "dataset": "eventscape",
+      "split": "town05_test",
+      "fitted_frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "target_frames": [
+        14,
+        15,
+        16,
+        17
+      ],
+      "event_count": 241105,
+      "event_span_seconds": 0.520000025,
+      "event_sha256": "f2320068af55807b646f6ec5c5185de647e1d8e0e28eacd85d6e80bba89da2ec",
+      "config_sha256": "6814fb46e95a9cf448915dbdbf8dc71f97a0230296cf15585e64c5755170ae0c",
+      "reference": "first-frame RGB-D PnP, independently checked spatial tiles",
+      "reference_sha256": "7f15a1d6b1adabe3f849af03f9090fc60f60c075d6489133b280d0afb0fd46b6"
+    }
+  ]
+}
