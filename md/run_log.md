@@ -420,3 +420,7 @@
 
 - GPERT 表 1 报告在 TUM-VIE desk2 复跑 IncEventGS 为 10.050 dB，GPERT 自身为 14.200 dB。我们的 desk2 CPU 重放以四个查询共同拟合一组灰度校正参数，逐查询 PSNR 均值复现为 IncEventGS 11.522、EPF 11.332 dB。 [GPERT 表 1](https://arxiv.org/html/2512.18640v1#S3.T1) · [CPU 逐项重放](../results/tumvie/desk2_common_pair/cpu_replay.json)
 - Zurich `01_c` 和 Town05 `sequence_110` 各锁定 28 个拟合时刻与四个后续查询，共 31,849,408／382,874 条拟合事件。按 IncEventGS 上游与 EPF 共用的 float32 截点切成 27 段。EventScape 有一条事件从原始高精度边界的前段归入后段，两法均用同一划分。两域作业排在空间颜色验证及其后续评分之后。 [拟合配置、事件哈希与参考相机](../results/inceventgs_local/extended_1204/protocol/) · [运行与复算](../scripts/run_inceventgs_extended.sh)
+
+## 2026-12-04 源灰度到新视角的成对诊断
+
+- 在空间颜色组的相同验证窗检查源灰度改善是否传到查询。以仅查询组为对照，复用源像素掩码和事件覆盖三等分，记录源灰度、梯度和查询 PSNR 的变化、同时改善的窗口数及真实与全零的增量之差。24 步的两域冒烟均通过，4k 和 12k 已排在对应正式审计之后。 [冒烟复算](../results/source_raster_color/details_smoke_1204/transfer.json) · [诊断入口](../scripts/compare_source_raster_transfer.py)
