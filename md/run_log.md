@@ -476,3 +476,9 @@
 
 - 旧亚像素 12k 逐张量核对一致，只换采样计算。零偏移、跨深度断层、同深度插值与反向梯度合成检查均通过。初始化 288 项最大偏差 0.000088 dB，无超差。144 短窗真实和全零高斯数与对照一致，72 长查询相对原亚像素 −0.00106 dB，相对颜色续训 +0.00339 dB，止于验证。学术版第 39、40 页分别补充 Replica 源灰度诊断与本次复算。 [结果](../results/gaussian_adapters/surface_1204/selection.json)
 - 调用 `bash scripts/run_surface_subpixel.sh initial smoke 0` 与 `bash scripts/run_surface_subpixel.sh frozen smoke 1`，通过后将第二参数换为 `validation`。离线重算用 `source scripts/server_env.sh` 后执行 `PYTHONPATH="$PWD:$PYTHONPATH" python scripts/audit_surface_subpixel.py results/gaussian_adapters/surface_1204`。训练权重和派生权重的哈希分列，未读取严格留出。
+
+## 2026-12-04 零样本几何和室内事件贡献复核
+
+- Déjà-Events 表 I–III 采用 EventScape 训练、DSEC 零样本和预测内参。EPF 18 帧点图从预测射线恢复内参，源标定用于 3DGS。原生 RGB 504 的 900 个视角均值 0.06363，与 207 窗原档精确交集 35 窗。固定事件参考与有效像素后，Zurich 前两窗零样本学生 224／504 的深度 AbsRel 0.1755／0.1486，预测内参点图 0.1886／0.1321。两窗为联调结果。 [交集与哈希](../results/monocular_geometry/deja_audit_1204/) · [复算](../scripts/run_dsec_deja_audit.sh)
+- Replica 两组同序各 12k。颜色头 8k 在 room0 校正 PSNR 提高 0.00256 dB，room2 校正 PSNR 降 0.350 dB。适配后真实输入在 49 帧中仅 5 帧校正 PSNR 优于全零。完整高斯头在 room0 最高 13.8570 dB。五场景 EPF 与 IncEventGS 校正均值 15.037／23.009 dB，换源位姿和灰度后的剩余差距包含多项因素。 [逐帧及模型选择](../results/replica_epf/adaptation_1204/) · [核对](../scripts/compare_replica_appearance.py)
+- 复用 12k 颜色续训、OTG 亚像素与 AdaptSplat 高频权重，在同一颜色头上完成 144 个短窗和 72 个长查询的四组交互诊断。Zurich 长窗交互项 +0.00116 dB，序列重采样区间覆盖零。复算使用 `scripts/evaluate_gaussian_factorial.sh diagnostic all 0` 和 `scripts/summarize_gaussian_factorial.py diagnostic`。 [逐窗与同窗渲染](../results/gaussian_factorial/diagnostic_1204/)

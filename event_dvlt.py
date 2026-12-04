@@ -203,9 +203,10 @@ class EventDVLT(nn.Module):
         self.gs_head = head.to(device).train(self.training)
         self.head_type = kind
 
-    def geometry(self,voxel,field,steps=12,mask_fraction=0.,input_mask=None,feature_states=None):
+    def geometry(self,voxel,field,steps=12,mask_fraction=0.,input_mask=None,feature_states=None,
+                 image_size=(168,224)):
         b,s = voxel.shape[:2]
-        h,w = 168,224
+        h,w = image_size
         v = voxel.flatten(0,1)
         v = F.normalize(v.flatten(2),dim=2).reshape_as(v)
         channels = torch.stack([v.clamp_min(0).sum(1),v.abs().sum(1),(-v).clamp_min(0).sum(1)],1)

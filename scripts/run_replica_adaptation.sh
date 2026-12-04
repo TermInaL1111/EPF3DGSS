@@ -2,10 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/server_env.sh
-arm="${1:?Specify color or gaussian}"
+arm="${1:?Specify color, gaussian or contrast}"
 phase="${2:?Specify smoke or train}"
 gpu="${3:?Specify GPU 0 or 1}"
-case "$arm" in color|gaussian) ;; *) exit 2 ;; esac
+case "$arm" in color|gaussian|contrast) ;; *) exit 2 ;; esac
 case "$gpu" in 0|1) export CUDA_VISIBLE_DEVICES="$gpu" ;; *) exit 2 ;; esac
 run=/data/userwj/epf-runs
 deps=/data/userwj/projects/epf-deps
@@ -46,6 +46,18 @@ for snapshot in "${snapshots[@]}"; do
             "$out/$snapshot.pt" "$out/validation/$snapshot"
     fi
 done
+if [[ "$arm" == contrast ]]; then
+    for snapshot in "${snapshots[@]}"; do
+        if [[ ! -s "$out/zero/$snapshot/results.json" ]]; then
+            python -u evaluate_replica_epf.py "$data/room0" "$configs/replica_room0.yaml" "$EPF_ASSETS" \
+                "$out/$snapshot.pt" "$out/zero/$snapshot" --zero-events
+        fi
+    done
+    audit_phase=select
+    [[ "$phase" != smoke ]] || audit_phase=smoke
+    python scripts/audit_replica_adaptation.py "$audit_phase" "$out" "$split" "$out/validation_audit.json"
+    exit 0
+fi
 if [[ "$phase" == train ]]; then
     summary="$out/selection.json"
     python scripts/audit_replica_adaptation.py select "$out" "$split" "$summary"

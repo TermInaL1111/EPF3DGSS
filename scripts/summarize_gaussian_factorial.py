@@ -78,7 +78,7 @@ def wide_results(work, results, phase, scenes):
     camera_hash = digest(camera)
     expected = {frames(row) for row in prior['results'] if (row['sequence'] == 'thun_00_a') == (phase == 'holdout')}
     reports = {}
-    count = {'holdout': 12, 'smoke': 4, 'validation': 72}[phase]
+    count = {'holdout': 12, 'smoke': 4, 'validation': 72, 'diagnostic': 72}[phase]
     for arm in ARMS:
         report = read_json(work / arm / 'wide.json')
         rows = {frames(row): row for row in report['results']}
@@ -123,6 +123,8 @@ def summarize(root, results, phase):
     scene_source = validation if phase == 'holdout' else work
     manifest = scene_source / 'scenes.json'
     composition = read_json(manifest)
+    if composition.get('diagnostic_only', False) != (phase == 'diagnostic'):
+        raise ValueError('Diagnostic weights must use the diagnostic phase')
     if not composition['eligible']:
         return dict(phase=phase, selected=False, eligibility=composition)
     if phase == 'holdout' and not read_json(validation / 'comparison.json')['selected']:
@@ -136,7 +138,7 @@ def summarize(root, results, phase):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase', choices=('smoke','validation','holdout'))
+    parser.add_argument('phase', choices=('smoke','diagnostic','validation','holdout'))
     for key in ('root', 'results', 'out'):
         parser.add_argument(key, type=Path)
     args = parser.parse_args()

@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/server_env.sh
-phase="${1:?Specify smoke, validation or holdout}"
+phase="${1:?Specify smoke, diagnostic, validation or holdout}"
 scope="${2:?Specify short, wide or all}"
 device="${3:?Specify physical GPU 0 or 1}"
 case "$device" in 0|1) export CUDA_VISIBLE_DEVICES="$device" ;; *) exit 2 ;; esac
@@ -28,7 +28,12 @@ case "$phase" in
             lock="$run/epf-gpu$device-factorial.lock"
         fi
         ;;
-    validation)
+    diagnostic|validation)
+        if [[ "$phase" == diagnostic ]]; then
+            available=$(nvidia-smi --id="$device" --query-gpu=memory.free --format=csv,noheader,nounits)
+            (( available >= 32768 ))
+            lock="$run/epf-gpu$device-factorial.lock"
+        fi
         short=(--validation-only --val-limit 144)
         wide=(--sequences zurich_city_01_{a,b,c,d,e,f})
         ;;
@@ -49,6 +54,7 @@ if [[ ! -s "$scene_stage/scenes.json" ]]; then
     test "$phase" != holdout
     flag=()
     [[ "$phase" != smoke ]] || flag=(--smoke)
+    [[ "$phase" != diagnostic ]] || flag=(--diagnostic)
     python scripts/prepare_gaussian_factorial.py "$source_runs" "$base/octree_visibility_12k.pt" \
         "$scene_stage/scenes" "$scene_stage/scenes.json" "${flag[@]}"
 fi

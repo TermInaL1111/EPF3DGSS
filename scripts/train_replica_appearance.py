@@ -52,6 +52,21 @@ class ReplicaTrainingScene:
         return voxel, torch.as_tensor(query, device='cuda', dtype=torch.float32)[None], torch.from_numpy(gray).cuda() / 255
 
 
+def local_contrast_loss(prediction, target):
+    """Match signed local detail after log-intensity normalization at two scales."""
+    images = torch.stack((prediction.float(), target.float())).clamp_min(0)
+    log_gray = (images.pow(2.2) + .1).log()[:, None]
+    losses = []
+    for scale in (1, 4):
+        signal = torch.nn.functional.avg_pool2d(log_gray, scale)
+        local = torch.nn.functional.avg_pool2d(signal, 9, stride=1, padding=4, count_include_pad=False)
+        detail = signal - local
+        rms = (detail.square().mean(dim=(-2,-1), keepdim=True) + .02**2).sqrt()
+        pred, truth = (detail/rms).unbind()
+        losses.append((pred-truth).abs().mean())
+    return torch.stack(losses).mean()
+
+
 def train(args):
     split = json.loads(args.split.read_text())
     groups = [split[name] for name in ('train', 'validation', 'test')]
@@ -68,7 +83,7 @@ def train(args):
     if use_f3 or recurrence != 16:
         raise ValueError('Expected the 16-step event-only scene model')
     model.requires_grad_(False)
-    prefix = 'gs_head.color_head.' if args.arm == 'color' else 'gs_head.'
+    prefix = 'gs_head.color_head.' if args.arm in ('color', 'contrast') else 'gs_head.'
     mutable = {name: param.requires_grad_() for name, param in model.named_parameters() if name.startswith(prefix)}
     if not mutable or not mutable.keys() <= base['model'].keys():
         raise ValueError('The Gaussian head is absent from the archived model')
@@ -83,6 +98,8 @@ def train(args):
     config = dict(**record, steps=args.steps, recurrent_steps=recurrence,
                   train_windows_by_scene={name: len(scene.targets) for name, scene in scenes.items()},
                   trainable_parameters=list(mutable))
+    if args.arm == 'contrast':
+        config.update(detail_weight=.15, detail_scales=[1, 4], detail_window=9, detail_floor=.02)
     (args.output / 'run.json').write_text(json.dumps(config, indent=2) + '\n')
     started = perf_counter()
     with (args.output / 'train.jsonl').open('x', buffering=1) as log:
@@ -99,6 +116,8 @@ def train(args):
             _, ssim = gray_metrics(prediction[None], truth[None])
             l1 = (prediction - truth).abs().mean()
             loss = .85 * l1 + .15 * (1 - ssim.mean())
+            if args.arm == 'contrast':
+                loss = loss + config['detail_weight'] * local_contrast_loss(prediction, truth)
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             norm = torch.nn.utils.clip_grad_norm_(mutable.values(), 1., error_if_nonfinite=True)
@@ -119,7 +138,7 @@ def train(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('arm', choices=('color', 'gaussian'))
+    parser.add_argument('arm', choices=('color', 'gaussian', 'contrast'))
     parser.add_argument('steps', type=int, choices=(24, 12000))
     for name in ('data', 'configs', 'assets', 'base', 'split', 'output'):
         parser.add_argument(name, type=Path)

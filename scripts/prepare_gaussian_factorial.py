@@ -30,10 +30,10 @@ def donor_tensors(baseline, candidate, arm):
     return added
 
 
-def prepare(root, base, work, smoke):
+def prepare(root, base, work, smoke, diagnostic=False):
     if not smoke:
         selection = read_json(root / 'selection.json')
-        if not all(selection['gates'][arm]['passes'] for arm in DONORS):
+        if not diagnostic and not all(selection['gates'][arm]['passes'] for arm in DONORS):
             return dict(eligible=False, reason='The independent models did not both pass validation',
                         selection_sha256=digest(root / 'selection.json'))
     suffix = 'smoke' if smoke else 'train'
@@ -73,7 +73,7 @@ def prepare(root, base, work, smoke):
             torch.save(dict(control, head=HEADS[arm], model=weights), tmp)
             tmp.replace(path)
         scenes[arm] = dict(head=HEADS[arm], sha256=digest(path), enabled=flags)
-    return dict(eligible=True, donor_step=step, sources=hashes, scenes=scenes,
+    return dict(eligible=True, diagnostic_only=diagnostic, donor_step=step, sources=hashes, scenes=scenes,
                 color_source='original' if smoke else 'matched_color_control',
                 selection_sha256=None if smoke else digest(root / 'selection.json'))
 
@@ -84,9 +84,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('root', 'base', 'work', 'out'):
         parser.add_argument(name, type=Path)
-    parser.add_argument('--smoke', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--smoke', action='store_true')
+    mode.add_argument('--diagnostic', action='store_true')
     args = parser.parse_args()
-    result = prepare(args.root, args.base, args.work, args.smoke)
+    result = prepare(args.root, args.base, args.work, args.smoke, args.diagnostic)
     with args.out.open('x') as stream:
         json.dump(result, stream, indent=2, allow_nan=False)
         stream.write('\n')

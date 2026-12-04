@@ -85,7 +85,7 @@ def rgb_remap(calibration):
     return grid,valid
 
 
-def teacher_input(sequence, indices, grid):
+def teacher_input(sequence, indices, grid, size=(224,168)):
     images = []
     for index in indices:
         path = sequence.root/f'images/left/rectified/{index:06}.png'
@@ -93,7 +93,7 @@ def teacher_input(sequence, indices, grid):
         if image is None:
             raise FileNotFoundError(path)
         image = cv2.remap(image,grid,None,cv2.INTER_LINEAR)
-        image = cv2.resize(image,(224,168),interpolation=cv2.INTER_AREA)
+        image = cv2.resize(image,size,interpolation=cv2.INTER_AREA)
         images.append(cv2.cvtColor(image,cv2.COLOR_BGR2RGB))
     return torch.as_tensor(np.stack(images),device='cuda')[None].permute(0,1,4,2,3).float()/255
 

@@ -1,0 +1,41 @@
+{
+  "eligible": true,
+  "diagnostic_only": true,
+  "donor_step": 12000,
+  "sources": {
+    "control": "890b81317903b4ac0d87b82986c37c4ad6e0f4c11c3ca3946c109146e6479b72",
+    "subpixel": "7f45ac4779c0510c80d73556cc7d33c3319f4eff580a1deedb0cc3d71b7c9907",
+    "multiscale": "6f10a1130be7f86e3e5c348bd29eb2fa5ddf2e647d00a4b390d38450e8313a0c"
+  },
+  "scenes": {
+    "control": {
+      "head": "octree_pixel_visibility_only",
+      "sha256": "70597c5577bcd1e398e6f8f64deeea6551ff83e95df750dbc9d7af9f18418555",
+      "enabled": []
+    },
+    "subpixel": {
+      "head": "octree_pixel_visibility_subpixel",
+      "sha256": "86c7e151b25fbfa0eb88231f25bd15bbbbcb38332a62874690bab4065e7b70e2",
+      "enabled": [
+        "subpixel"
+      ]
+    },
+    "multiscale": {
+      "head": "octree_pixel_visibility_multiscale_frequency",
+      "sha256": "5b693a6f533ca4745c427d68498029c4973a0d58c1536c3be621291211d3a8c1",
+      "enabled": [
+        "multiscale"
+      ]
+    },
+    "combined": {
+      "head": "octree_pixel_visibility_subpixel_frequency",
+      "sha256": "cf9ae31eaacf8b17858fe35441654b1bfd5bd0a182745b6f9e93a51ffb90458f",
+      "enabled": [
+        "subpixel",
+        "multiscale"
+      ]
+    }
+  },
+  "color_source": "matched_color_control",
+  "selection_sha256": "58697383cb24f04e7b04f7c38b8379d66b6a0be38f2e97b4eab175e2bad2b565"
+}

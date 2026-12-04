@@ -37,7 +37,7 @@ def summaries(work, split_file, smoke):
     split, config = read(split_file), read(work / 'run.json')
     base = torch.load(BASE, map_location='cpu', weights_only=True)['model']
     expected = 24 if smoke else split['training_steps_per_arm']
-    prefix = 'gs_head.color_head.' if config['arm'] == 'color' else 'gs_head.'
+    prefix = 'gs_head.color_head.' if config['arm'] in ('color', 'contrast') else 'gs_head.'
     changed = {name for name in base if name.startswith(prefix)}
     if (config['steps'] != expected or config['split_sha256'] != digest(split_file)
             or digest(BASE) != split['source_checkpoint_sha256'] or config['base_sha256'] != split['source_checkpoint_sha256']
@@ -68,15 +68,28 @@ def summaries(work, split_file, smoke):
             raise ValueError('The rendered validation checkpoint differs')
         checkpoints[name] = dict(weights_sha256=weights_hash, scores=record['scores'])
 
+    if config['arm'] == 'contrast':
+        for name, item in checkpoints.items():
+            zero = read(work / 'zero' / name / 'results.json')
+            verify_views(zero, original)
+            if zero.get('input_events') != 'zero' or zero['weights_sha256'] != item['weights_sha256']:
+                raise ValueError('Expected all-zero events with the same snapshot')
+            item['zero'] = zero['scores']
+            item['real_minus_zero_db'] = {
+                key: item['scores'][key]['psnr'] - item['zero'][key]['psnr']
+                for key in ('direct_grayscale', 'log_affine_grayscale')}
     def psnr(record):
         return record['scores']['log_affine_grayscale']['psnr']
 
     top = max(checkpoints, key=lambda key: psnr(checkpoints[key]))
+    accepted = not smoke and psnr(checkpoints[top]) > psnr(original)
+    if config['arm'] == 'contrast':
+        accepted = accepted and min(checkpoints[top]['real_minus_zero_db'].values()) > 0
     return dict(arm=config['arm'], steps=expected, split_sha256=digest(split_file), validation_scene=validation,
                 order_sha256=sha256(json.dumps([(r['scene'], r['target']) for r in train]).encode()).hexdigest(),
                 train_seconds=train[-1]['elapsed_seconds'], validation=checkpoints,
                 original_scores=original['scores'], best_candidate=top,
-                selected=(top if not smoke and psnr(checkpoints[top]) > psnr(original) else None))
+                selected=(top if accepted else None))
 
 
 def test_report(work, split_file):
