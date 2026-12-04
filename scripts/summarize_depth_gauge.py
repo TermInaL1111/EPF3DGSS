@@ -54,8 +54,15 @@ def training_order(run, phase):
     if config.get('depth_gauge_render_weight'):
         norms = [row['render_grad_norm'] for row in rows[:2]]
         if max(norms) <= 0:
-            raise ValueError('No rendering gradient reached the scale head')
+            raise ValueError('No rendering gradient reached the depth readout')
         report['initial_render_grad_norms'] = norms
+    if config.get('depth_gauge_project_render_gradients'):
+        for row in rows[:2]:
+            original = row['render_depth_gradient_cosine']
+            corrected = row['projected_render_component_along_depth']
+            if abs(corrected - max(original, 0.)) > 1e-5 or row['render_conflicted'] != (original < 0):
+                raise ValueError('The projected rendering gradient retained a conflicting component')
+        report['render_conflicted_steps'] = sum(row['render_conflicted'] for row in rows)
     return report
 
 
@@ -72,10 +79,14 @@ def wide_metrics(rows):
                           for field in rows[0]['metric_geometry']['epf_predicted']})
 
 
-def compare(work, results, smoke, scale_control=None):
+def compare(work, results, smoke, scale_control=None, shape_control=None, shape_render_weight=None,
+            projected=False):
     phase = 'smoke' if smoke else 'train'
-    roots = ({arm: work / arm for arm in ARMS} if scale_control is None else
-             {'scale': scale_control / 'scale', 'scale_render': work / 'scale'})
+    render_control = scale_control or shape_control
+    render_arm = 'scale' if scale_control is not None else 'shape'
+    candidate = f'{render_arm}_render'
+    roots = ({arm: work / arm for arm in ARMS} if render_control is None else
+             {render_arm: render_control / render_arm, candidate: work / render_arm})
 
     def path(arm, suffix):
         return roots[arm].with_name(f'{roots[arm].name}_{suffix}')
@@ -84,14 +95,17 @@ def compare(work, results, smoke, scale_control=None):
     first, second = pairs.values()
     if first['schedule'] != second['schedule']:
         raise ValueError('Depth gauge training windows or label support differ')
-    if scale_control is not None:
+    if render_control is not None:
         control, proposed = (read_json(path(arm, phase) / 'config.json') for arm in roots)
-        if proposed.pop('depth_gauge_render_weight', None) != 32:
-            raise ValueError('Expected the locked weight for the rendered scale loss')
+        render_weight = 32 if render_arm == 'scale' else shape_render_weight
+        if proposed.pop('depth_gauge_render_weight', None) != render_weight:
+            raise ValueError('Expected the locked weight for the depth-rendering loss')
+        if proposed.pop('depth_gauge_project_render_gradients', False) != projected:
+            raise ValueError('The projection setting differs from the registered training')
         for config in (control, proposed):
             config.pop('out')
         if control != proposed:
-            raise ValueError('The scale comparator must differ only by the rendering objective')
+            raise ValueError('The comparator must differ only by the rendering objective')
     if smoke:
         for arm in roots:
             direct = indexed(read_json(path(arm, 'smoke') / 'val_000024.json'), 'sequence', 'frame')
@@ -149,13 +163,15 @@ def compare(work, results, smoke, scale_control=None):
                            wide={group: wide_metrics([row for key, row in wide_rows.items()
                                                       if group == 'all' or key[-1] > 50])
                                  for group in ('all', 'extrapolation')})
+        if projected and arm == candidate:
+            report[arm]['render_conflicted_steps'] = audited['render_conflicted_steps']
     control = dict(short={domain: short_metrics([row for (seq, _), row in short_ref.items()
                                                 if seq.startswith('Town') == (domain == 'eventscape')])
                           for domain in DOMAINS},
                    wide={group: wide_metrics([row for key, row in wide_ref.items() if group == 'all' or key[-1] > 50])
                          for group in ('all', 'extrapolation')})
     for arm, row in report.items():
-        preferred = 'absrel' if arm == 'shape' else 'metric_absrel'
+        preferred = 'absrel' if arm in ('shape', 'shape_render') else 'metric_absrel'
         depth = {domain: {metric: row['short'][domain]['depth'][metric] - control['short'][domain]['depth'][metric]
                           for metric in ('absrel', 'metric_absrel')} for domain in DOMAINS}
         short = {domain: row['short'][domain]['nvs']['matched']['psnr']
@@ -169,15 +185,15 @@ def compare(work, results, smoke, scale_control=None):
                   and wide['all'] >= WIDE_PSNR_MIN_GAIN and wide['extrapolation'] >= 0)
         row.update(depth_delta=depth, short_psnr_delta=short, wide_psnr_delta=wide, passes=passes)
     selected = [arm for arm, row in report.items() if row['passes']]
-    if scale_control is not None:
-        row, depth_only = report['scale_render'], report['scale']
+    if render_control is not None:
+        row, depth_only = report[candidate], report[render_arm]
         row['short_psnr_delta_vs_depth_only'] = {
             domain: row['short_psnr_delta'][domain] - depth_only['short_psnr_delta'][domain] for domain in DOMAINS
         }
         row['wide_psnr_delta_vs_depth_only'] = {
             group: row['wide_psnr_delta'][group] - depth_only['wide_psnr_delta'][group] for group in row['wide']
         }
-        selected = [arm for arm in selected if arm == 'scale_render']
+        selected = [arm for arm in selected if arm == candidate]
     return dict(phase='validation', original=control, original_sha256=baseline['weights_sha256'],
                 wide_camera_sha256=baseline['camera_manifest_sha256'], arms=report,
                 selected=selected)
@@ -187,7 +203,7 @@ def held_out(work, results):
     selection_file = work / 'selection.json'
     selection = read_json(selection_file)
     selected = selection['selected']
-    if not selected or any(arm not in (*ARMS, 'scale_render') for arm in selected):
+    if not selected or any(arm not in (*ARMS, 'scale_render', 'shape_render') for arm in selected):
         raise ValueError('Held-out evaluation requires a validation-selected readout')
     historical = results / 'visibility_fusion/test_visibility'
     prior = read_json(results / 'warm_geometry_swap/dsec.json')
@@ -235,11 +251,21 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--smoke', action='store_true')
     mode.add_argument('--holdout', action='store_true')
-    parser.add_argument('--scale-control', type=Path,
-                        help='Compare rendered scale against the prior matched depth-only scale study')
+    controls = parser.add_mutually_exclusive_group()
+    controls.add_argument('--scale-control', type=Path,
+                          help='Compare rendered scale against the prior matched depth-only scale study')
+    controls.add_argument('--shape-control', type=Path,
+                          help='Compare rendered shape against the prior matched depth-only shape study')
+    parser.add_argument('--shape-render-weight', type=float)
+    parser.add_argument('--projected-render-gradients', action='store_true')
     args = parser.parse_args()
+    if args.shape_control and not args.shape_render_weight:
+        parser.error('The shape comparison requires its locked rendering weight')
+    if args.projected_render_gradients and not args.shape_control:
+        parser.error('The projected rendering comparison requires the depth-only shape control')
     report = (held_out(args.work, args.results) if args.holdout else
-              compare(args.work, args.results, args.smoke, args.scale_control))
+              compare(args.work, args.results, args.smoke, args.scale_control, args.shape_control,
+                      args.shape_render_weight, args.projected_render_gradients))
     with args.output.open('x') as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write('\n')

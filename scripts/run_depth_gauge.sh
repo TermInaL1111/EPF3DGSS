@@ -11,12 +11,17 @@ run=/data/userwj/epf-runs
 deps=/data/userwj/projects/epf-deps
 base="$run/weight_backups/2026-12-02_photometric_sweep"
 render_weight="${EPF_DEPTH_RENDER_WEIGHT:-}"
+project="${EPF_DEPTH_RENDER_PROJECT:-0}"
 study=depth_gauge_20261203
 backup_study=2026-12-03_depth_gauge
 if [[ -n "$render_weight" ]]; then
-    [[ "$arm" == scale && "$render_weight" == 32 ]]
-    study=scale_render_20261204
-    backup_study=2026-12-04_scale_render
+    study="${arm}_render_20261204"
+    backup_study="2026-12-04_${arm}_render"
+    if [[ "$project" == 1 ]]; then
+        [[ "$arm" == shape ]]
+        study=shape_render_projected_20261204
+        backup_study=2026-12-04_shape_render_projected
+    fi
 fi
 out="${4:-$run/$study}"
 export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
@@ -45,6 +50,7 @@ case "$phase" in
 esac
 if [[ -n "$render_weight" && "$phase" != reload ]]; then
     adapter+=(--depth-gauge-render-weight "$render_weight")
+    if [[ "$project" == 1 ]]; then adapter+=(--depth-gauge-project-render-gradients); fi
 fi
 if [[ "${EPF_DEPTH_SMOKE_SHARE:-0}" == 1 && "$phase" != train ]]; then
     free=$(nvidia-smi --id="$device" --query-gpu=memory.free --format=csv,noheader,nounits)

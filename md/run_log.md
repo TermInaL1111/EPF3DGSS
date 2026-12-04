@@ -447,3 +447,8 @@
 - DSEC Zurich `01_c`／EventScape Town05 `sequence_110` 各四个共同查询独立复算。EPF／IncEventGS 校正 PSNR 分别为 12.497／11.185 和 14.323／14.323 dB。EPF 前馈建图为 1.901／1.903 秒，IncEventGS 逐片段优化为 4,348.784／3,811.281 秒。两域独立提供直接灰度、校正、轨迹和逐查询结果。 [长前缀复算](../results/inceventgs_local/extended_1204/summary/)
 - Replica `office0` 和 `room2` 按原官方配置锁定 50 个拟合时刻和 49 个共同目标，分别加载 42,193,952 和 30,604,908 条事件。GPU 0／1 在现有长前缀和颜色插值评估结束后启动两组完整 IncEventGS 优化，另外三场景的归档统计逐字节复放。 [Replica 配置、清单和历史结果](../results/inceventgs_local/replica_official/)
 - Draftpaper 本地预览 `2026-12-04-raster-and-extended-inc` 整理了 12 份对应工件及各自 SHA-256。当前预览清单 SHA-256 为 `2514d178abf40c634d8cd2243b3483e99827176c4a3bad49e7ecb726fcf7a122`，待该批作者确认。
+
+## 2026-12-04 深度形状的渲染监督
+
+- 新增两组同初始、同样本的 12k 相对深度训练，保留零均值 log-depth 残差和原源位姿。两组使用权重 32 的训练用查询灰度 L1/SSIM。一组直接叠加两项梯度，另一组去掉渲染梯度中与深度梯度反向的分量。首两窗的余弦约为 +0.898／−0.866。梯度投影保留同向分量，第二窗的反向分量降到数值误差，24 步中 11 步检测到冲突。
+- 两组通过 24 步、权重重载、真实与全零短窗、Zurich 四个长查询。相对纯深度形状组，四个长查询的位姿指标逐项相同。更新耗时约 10.7 秒，12k 预计更新约 89 分钟，固定验证另计。两组在各自 GPU 的 Replica 作业后接续。 [首两步梯度、快照和同窗图](../results/depth_gauge/shape_render_smoke_1204/) · [训练](../scripts/run_depth_gauge.sh) · [验证](../scripts/evaluate_depth_gauge.sh)

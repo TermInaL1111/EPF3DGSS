@@ -664,6 +664,7 @@ def run(args, data, checkpoint, test):
         evaluate(val,'000000')
     training_started = perf_counter()
     for step in range(1,args.steps+1):
+        projected_grads = None
         if fixed_schedule:
             position = (step-1) % len(train)
             if position == 0:
@@ -680,9 +681,28 @@ def run(args, data, checkpoint, test):
                 _, similarity = gray_metrics(image, gray)
                 gauge_render_loss = ((1 - args.ssim_weight) * (image - gray).abs().mean()
                                      + args.ssim_weight * (1 - similarity.mean()))
-                if step in (1, 2):
-                    render_grads = torch.autograd.grad(gauge_render_loss, tuple(params.values()), retain_graph=True)
-                    render_grad_norm = float(torch.linalg.vector_norm(torch.stack([g.norm() for g in render_grads])))
+                project = args.depth_gauge_project_render_gradients
+                if step in (1, 2) or project:
+                    parameters = tuple(params.values())
+                    render_grads = torch.autograd.grad(gauge_render_loss, parameters, retain_graph=not project)
+                    depth_grads = torch.autograd.grad(gauge_depth_loss, parameters, retain_graph=not project)
+                    render_norm = torch.linalg.vector_norm(torch.stack([g.norm() for g in render_grads]))
+                    depth_norm = torch.linalg.vector_norm(torch.stack([g.norm() for g in depth_grads]))
+                    dot = sum((a * b).sum() for a, b in zip(render_grads, depth_grads, strict=True))
+                    if step in (1, 2):
+                        render_grad_norm = float(render_norm)
+                        depth_grad_norm = float(depth_norm)
+                        gradient_cosine = float(dot / (render_norm * depth_norm).clamp_min(1e-12))
+                    if project:
+                        conflict = (dot / depth_norm.square().clamp_min(1e-12)).clamp(max=0.)
+                        corrected_render_grads = [r - conflict * d
+                                                  for r, d in zip(render_grads, depth_grads, strict=True)]
+                        projected_grads = [d + args.depth_gauge_render_weight * r
+                                           for d, r in zip(depth_grads, corrected_render_grads, strict=True)]
+                        if step in (1, 2):
+                            corrected_dot = sum((r * d).sum() for r, d in zip(corrected_render_grads, depth_grads,
+                                                                            strict=True))
+                            corrected_cosine = float(corrected_dot / (render_norm * depth_norm).clamp_min(1e-12))
                 loss = loss + args.depth_gauge_render_weight * gauge_render_loss
             l1 = ssim = event_loss = source_loss = teacher_loss = None
             perceptual_loss = squared_error = gradient_error = None
@@ -710,7 +730,11 @@ def run(args, data, checkpoint, test):
                 perceptual_loss = perceptual.vgg_loss(*reduced.unbind(1))
                 loss = loss + args.lpips_weight*perceptual_loss
         optimizer.zero_grad(set_to_none=True)
-        loss.backward()
+        if projected_grads is None:
+            loss.backward()
+        else:
+            for parameter, gradient in zip(params.values(), projected_grads, strict=True):
+                parameter.grad = gradient
         norm = torch.nn.utils.clip_grad_norm_(params.values(),1.,error_if_nonfinite=True)
         if not gauge_training or supervised_pixels or args.depth_gauge_render_weight:
             optimizer.step()
@@ -725,8 +749,14 @@ def run(args, data, checkpoint, test):
                     if gauge_render_loss is not None:
                         row['depth_loss'] = float(gauge_depth_loss.detach())
                         row['render_loss'] = float(gauge_render_loss.detach())
+                        if project:
+                            row['render_conflicted'] = bool(dot < 0)
                         if step in (1, 2):
                             row['render_grad_norm'] = render_grad_norm
+                            row['depth_grad_norm'] = depth_grad_norm
+                            row['render_depth_gradient_cosine'] = gradient_cosine
+                            if project:
+                                row['projected_render_component_along_depth'] = corrected_cosine
                 if audit_updates:
                     row['elapsed_seconds'] = round(perf_counter() - training_started, 3)
                 if audit_updates and step in (1, 2, args.steps):
@@ -871,8 +901,11 @@ def main(args):
                     args.mse_weight, args.gradient_weight))):
         raise ValueError('Depth gauge training requires the frozen mixed temporal visibility head')
     if (not np.isfinite(args.depth_gauge_render_weight) or args.depth_gauge_render_weight < 0
-            or args.depth_gauge_render_weight and args.depth_gauge_training != 'scale'):
-        raise ValueError('A nonnegative depth-gauge rendering weight requires shared-scale training')
+            or args.depth_gauge_render_weight and args.depth_gauge_training is None):
+        raise ValueError('A nonnegative depth-gauge rendering weight requires a depth-gauge arm')
+    if args.depth_gauge_project_render_gradients and (
+            not args.depth_gauge_render_weight or args.depth_gauge_training != 'shape'):
+        raise ValueError('Projected rendering gradients require the relative-depth rendering arm')
     if args.feature_readout_only and (
             not args.init_head or not args.steps or not args.validation_only or not args.known_source_intrinsics
             or not args.dsec_temporal_cameras or not args.eventscape_root or args.target_offset != 4
@@ -1030,6 +1063,8 @@ def main(args):
         config.pop('depth_gauge_training')
     if not args.depth_gauge_render_weight:
         config.pop('depth_gauge_render_weight')
+    if not args.depth_gauge_project_render_gradients:
+        config.pop('depth_gauge_project_render_gradients')
     if not args.feature_swap:
         config.pop('feature_swap')
     if not args.photometric_oracle:
@@ -1195,7 +1230,9 @@ if __name__=='__main__':
     parser.add_argument('--depth-gauge-training', choices=DEPTH_GAUGE_ARMS,
                         help='Train only an event-conditioned relative-depth field or shared metric multiplier')
     parser.add_argument('--depth-gauge-render-weight', type=float, default=0.,
-                        help='Add query photometric supervision while training only the shared scale')
+                        help='Add query photometric supervision while training the chosen depth readout')
+    parser.add_argument('--depth-gauge-project-render-gradients', action='store_true',
+                        help='Remove rendering gradients that oppose the relative-depth objective')
     parser.add_argument('--report-source-depth',action='store_true',
                         help='Include source depth metrics and explicit camera frame IDs in temporal evaluation')
     parser.add_argument('--leaf-allocation-study', action='store_true',

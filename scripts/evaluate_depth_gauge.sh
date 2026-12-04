@@ -14,11 +14,21 @@ arms=(shape scale)
 summary=()
 backup_study=2026-12-03_depth_gauge
 if [[ -n "${EPF_DEPTH_RENDER_WEIGHT:-}" ]]; then
-    [[ "$EPF_DEPTH_RENDER_WEIGHT" == 32 ]]
-    out="${3:-$run/scale_render_20261204}"
-    arms=(scale)
-    summary=(--scale-control "$control")
-    backup_study=2026-12-04_scale_render
+    render_arm="${EPF_DEPTH_RENDER_ARM:-scale}"
+    case "$render_arm" in
+        scale) [[ "$EPF_DEPTH_RENDER_WEIGHT" == 32 ]]; summary=(--scale-control "$control") ;;
+        shape) summary=(--shape-control "$control" --shape-render-weight "$EPF_DEPTH_RENDER_WEIGHT") ;;
+        *) exit 2 ;;
+    esac
+    out="${3:-$run/${render_arm}_render_20261204}"
+    arms=("$render_arm")
+    backup_study="2026-12-04_${render_arm}_render"
+    if [[ "${EPF_DEPTH_RENDER_PROJECT:-0}" == 1 ]]; then
+        [[ "$render_arm" == shape ]]
+        out="${3:-$run/shape_render_projected_20261204}"
+        backup_study=2026-12-04_shape_render_projected
+        summary+=(--projected-render-gradients)
+    fi
 fi
 cameras="$run/dsec_wide_nvs/cameras.json"
 export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
