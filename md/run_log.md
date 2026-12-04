@@ -433,3 +433,7 @@
 - 空间颜色两组的 4k 快照已齐备。修正了 systemd 把内嵌命令的组名提前展开为空值所致的等待，改由文件脚本读取快照并完成源灰度诊断，12k 训练继续运行。 [4k 重放入口](../scripts/replay_source_raster_milestone.sh)
 
 - 两个 28 时刻 IncEventGS 片段在拟合前锁定八个查询的目标灰度哈希、相机内参、外参和时间戳。复算程序先验证这些工件，正式评分完成后从浮点缓存用 CPU 重放 PSNR、SSIM 和 LPIPS。 [查询清单](../results/inceventgs_local/extended_1204/protocol/query_registration.json) · [复算入口](../scripts/run_inceventgs_extended.sh)
+
+## 2026-12-04 空间颜色 4k 成对复评
+
+- 前 4,000 次更新序列逐步一致，四千步模型核验原骨干及高斯头其余张量冻结。源监督相对于仅查询使真实源 PSNR 增加 5.062／1.766 dB，同时使两域真实查询 PSNR 下降 0.678／0.634 dB。DSEC 为 0/27 窗同时改善，EventScape 为 21/117。全零查询下降 0.379／0.362 dB。两组继续训练至 12k，已安排 8k 复评源到查询的变化。 [逐窗、快照哈希与同窗图](../results/source_raster_color/details_4k_1204/)

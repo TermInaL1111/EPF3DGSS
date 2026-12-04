@@ -1,6 +1,7 @@
 """Audit paired source-raster training, frozen geometry, and the original gate."""
 
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 from statistics import median
@@ -17,7 +18,7 @@ PREFIX = 'gs_head.source_raster.'
 HEAD = 'octree_pixel_visibility_source_raster'
 
 
-def training(folder, arm, steps):
+def training(folder, arm, steps, milestone=None):
     config = read_json(folder / 'config.json')
     if (config['steps'] != steps or config['head'] != HEAD or not config['source_raster_only']
             or not config['validation_only'] or not config['known_source_intrinsics']
@@ -26,7 +27,8 @@ def training(folder, arm, steps):
     original = Path(config['init_head'])
     base = torch.load(original, weights_only=True, map_location='cpu')['model']
     weights = {}
-    for step in ((24,) if steps == 24 else (4000, 8000, 12000)):
+    checkpoints = (milestone,) if milestone is not None else ((24,) if steps == 24 else (4000, 8000, 12000))
+    for step in checkpoints:
         path = folder / f'step_{step:06d}.pt'
         state = torch.load(path, weights_only=True, map_location='cpu')
         added = {key for key in state['model'] if key.startswith(PREFIX)}
@@ -35,8 +37,11 @@ def training(folder, arm, steps):
                 or any(not torch.equal(value, state['model'][key]) for key, value in base.items())):
             raise ValueError(f'{arm}/{step}: frozen parameters or checkpoint changed')
         weights[str(step)] = digest(path)
-    rows = [json.loads(line) for line in (folder / 'train.jsonl').read_text().splitlines()]
-    if ([row['step'] for row in rows] != list(range(1, steps + 1))
+    lines = (folder / 'train.jsonl').read_text().splitlines()
+    if milestone is not None:
+        lines = lines[:milestone]
+    rows = [json.loads(line) for line in lines]
+    if ([row['step'] for row in rows] != list(range(1, (milestone or steps) + 1))
             or not any(row['parameter_grad_norms'][PREFIX + 'residual.weight'] > 0 for row in rows[:2])):
         raise ValueError(f'{arm}: missing updates or gradient')
     support = {}
@@ -51,6 +56,19 @@ def training(folder, arm, steps):
     order = [(row['step'], row['sequence'], row['frame']) for row in rows]
     return dict(original=digest(original), weights=weights, elapsed_seconds=rows[-1]['elapsed_seconds'],
                 aligned_source_pixels=support), shared_config, order
+
+
+def audit_milestone(work, step):
+    audits = {}
+    previous = None
+    for arm in ('query', 'aligned'):
+        report, config, order = training(work / f'{arm}_train', arm, 12000, milestone=step)
+        current = (report['original'], config, order)
+        if previous is not None and previous != current:
+            raise ValueError('The paired training prefixes differ in initialization, configuration or sampling')
+        audits[arm] = report
+        previous = current
+    return dict(step=step, shared_order_sha256=sha256(json.dumps(order).encode()).hexdigest(), arms=audits)
 
 
 def summarize(work, results, phase):
@@ -163,12 +181,19 @@ def holdout(work, results):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase', choices=('smoke', 'train', 'holdout'))
+    parser.add_argument('phase', choices=('smoke', 'train', 'holdout', 'milestone'))
     for name in ('work', 'results', 'output'):
         parser.add_argument(name, type=Path)
+    parser.add_argument('--step', type=int, choices=(4000, 8000, 12000))
     args = parser.parse_args()
-    report = (holdout(args.work, args.results) if args.phase == 'holdout'
-              else summarize(args.work, args.results, args.phase))
+    if args.phase == 'milestone':
+        if args.step is None:
+            parser.error('Milestone audit requires --step')
+        report = audit_milestone(args.work, args.step)
+    elif args.phase == 'holdout':
+        report = holdout(args.work, args.results)
+    else:
+        report = summarize(args.work, args.results, args.phase)
     with args.output.open('x') as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write('\n')

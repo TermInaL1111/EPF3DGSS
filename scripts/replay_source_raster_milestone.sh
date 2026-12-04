@@ -4,13 +4,24 @@ cd "$(dirname "$0")/.."
 source scripts/server_env.sh
 step="${1:?Specify 4000, 8000 or 12000}"
 case "$step" in 4000|8000|12000) ;; *) exit 2 ;; esac
-work="${2:-/data/userwj/epf-runs/source_raster_color_20261204}"
+active_work=/data/userwj/epf-runs/source_raster_color_20261204
+work="${2:-$active_work}"
 export PYTHONPATH="$PWD:$PYTHONPATH"
 folder="$work/details_$step"
 printf -v snapshot 'step_%06d.pt' "$step"
 for arm in query aligned; do
-    test -s "$work/${arm}_train/$snapshot"
+    while [[ ! -s "$work/${arm}_train/$snapshot" ]]; do
+        if [[ "$work" != "$active_work" ]] || ! systemctl --user is-active --quiet "epf-1204-source-raster-$arm.service"; then
+            printf 'Missing %s snapshot for %s\n' "$snapshot" "$arm" >&2
+            exit 1
+        fi
+        sleep 180
+    done
 done
+mkdir -p "$folder"
+if [[ ! -s "$folder/training.json" ]]; then
+    python scripts/summarize_source_raster_color.py milestone "$work" results "$folder/training.json" --step "$step"
+fi
 for arm in original query aligned; do
     gpu=0
     [[ "$arm" != aligned ]] || gpu=1
