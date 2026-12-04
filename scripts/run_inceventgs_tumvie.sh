@@ -11,11 +11,12 @@ export PYTHONPATH="$deps/inceventgs-python:$PYTHONPATH"
 prepared="$(realpath -e "$1")"
 workspace="$(realpath -m "$2")"
 mode="${3:-run}"
+protocol="$(realpath -e "${4:-$repo/results/tumvie/desk2_common_query_protocol.json}")"
 case "$mode" in check|run|common-check|common-run) ;; *) exit 2;; esac
 mkdir -p "$workspace"
 cd "$deps/IncEventGS"
 python - "$prepared" "$workspace" "$EPF_ASSETS/inceventgs_marigold" "$mode" \
-    "$repo/results/tumvie/desk2_common_query_protocol.json" <<'PY'
+    "$protocol" <<'PY'
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -28,16 +29,19 @@ import yaml
 
 prepared, out, marigold = map(Path,sys.argv[1:4])
 mode = sys.argv[4]
-config_path = Path('configs/TUM_VIE/mocap-desk2.yaml')
+common = mode.startswith('common-')
+protocol = json.loads(Path(sys.argv[5]).read_bytes()) if common else None
+sequence = protocol['sequence'] if common else 'mocap-desk2'
+if sequence not in ('mocap-desk2', 'mocap-desk'):
+    raise ValueError('Unsupported TUM-VIE common sequence')
+config_path = Path('configs/TUM_VIE') / f'{sequence}.yaml'
 cfg = load_config(str(config_path))
 cfg['data'].update(datadir=str(prepared),output=str(out),exp_name='event_only',num_workers=0)
 cfg['depthEst_pretrained_model_path'] = str(marigold)
 if cfg['use_gt_pose_to_opt'] or cfg['mapping']['use_rgb_loss']:
     raise ValueError('Expected the upstream event-only pose configuration')
-common = mode.startswith('common-')
 count = 40
 if common:
-    protocol = json.loads(Path(sys.argv[5]).read_bytes())
     if sha256(config_path.read_bytes()).hexdigest() != protocol['published_inceventgs_config_sha256']:
         raise ValueError('TUM-VIE upstream configuration changed')
     frames = protocol['fit_frames']
@@ -56,7 +60,7 @@ if mode in ('check', 'common-check'):
     dataset = get_dataset(dict(cfg,evaluate_img=False))
     timestamps = dataset.poses_ts
     if len(timestamps) != count or not (np.diff(timestamps) > 0).all():
-        raise ValueError(f'The selected IncEventGS desk2 configuration expects {count} consecutive timestamps')
+        raise ValueError(f'The selected IncEventGS {sequence} configuration expects {count} consecutive timestamps')
     print('Upstream TUM-VIE loader:',len(timestamps),'timestamps,',len(dataset.events),'events')
     if common:
         raw_times = dataset.events[:, 2]

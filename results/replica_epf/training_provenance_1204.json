@@ -1,0 +1,30 @@
+{
+  "replica_eval_scenes": [
+    "room0",
+    "room2",
+    "office0",
+    "office2",
+    "office3"
+  ],
+  "stages": {
+    "event_geometry_20k": {
+      "step": 20000,
+      "weight_sha256": "8e866eecf4466c15eead4eb1a4b751270cf5c79dc826842bac34b61947e55de2",
+      "config_sha256": "19ad93968477be85a849f82dbf0f72214716855ec6f600ae9a13535c3734e892",
+      "train_sequences_per_dataset": {
+        "EventScape": 527
+      },
+      "replica_test_scene_overlap": []
+    },
+    "gaussian_head_12k": {
+      "step": 12000,
+      "weight_sha256": "3d0f2bb98996d133b87d72ab10612ee0f6f6734dd2bd3fe7d1c42ab7e7f4058c",
+      "config_sha256": "60d008c570f321d6a6480e0f424d807f0bb6099fe26c4bd33a840410afcc1ccb",
+      "train_sequences_per_dataset": {
+        "DSEC": 34,
+        "EventScape": 527
+      },
+      "replica_test_scene_overlap": []
+    }
+  }
+}

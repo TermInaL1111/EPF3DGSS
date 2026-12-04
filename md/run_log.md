@@ -452,3 +452,12 @@
 
 - 新增两组同初始、同样本的 12k 相对深度训练，保留零均值 log-depth 残差和原源位姿。两组使用权重 32 的训练用查询灰度 L1/SSIM。一组直接叠加两项梯度，另一组去掉渲染梯度中与深度梯度反向的分量。首两窗的余弦约为 +0.898／−0.866。梯度投影保留同向分量，第二窗的反向分量降到数值误差，24 步中 11 步检测到冲突。
 - 两组通过 24 步、权重重载、真实与全零短窗、Zurich 四个长查询。相对纯深度形状组，四个长查询的位姿指标逐项相同。更新耗时约 10.7 秒，12k 预计更新约 89 分钟，固定验证另计。两组在各自 GPU 的 Replica 作业后接续。 [首两步梯度、快照和同窗图](../results/depth_gauge/shape_render_smoke_1204/) · [训练](../scripts/run_depth_gauge.sh) · [验证](../scripts/evaluate_depth_gauge.sh)
+
+## 2026-12-04 TUM-VIE 五序列轨迹与 desk 公共查询
+
+- 五条 EPF 轨迹从原始压缩包、A／B 标定和 mocap 重建参考，重放全长 ATE 和两条历史同帧 ATE。相邻帧相对平移 RMSE 为 0.827–1.574 cm，间隔四帧为 1.985–5.169 cm，两组使用每条轨迹的同一次尺度拟合。 [逐帧和输入哈希](../results/tumvie/five_sequence_trajectory_audit_1204.json) · [复算](../scripts/audit_tumvie_trajectories.py)
+- desk 按官方时间范围锁定 90–117 拟合帧和 120、123、126、129 查询。两法逐包核验 44,435,523 条共同事件，真实及全零 EPF 均渲染四个相同相机。作者配置的 desk2 查询清单使用通用入口逐字节复现。desk 的 IncEventGS 完整优化与 CPU 重放排在 GPU 1 深度形状组之后。 [desk 相机](../results/tumvie/desk_common_query_protocol.json) · [两法公共输入冒烟](../results/tumvie/desk_common_smoke_1204/)
+
+## 2026-12-04 Replica 五场景论文表
+
+- 按 E2EGS 表 1 的五场景分组生成 LaTeX 对照，添加冻结 EPF 的零样本 PSNR、SSIM、LPIPS-Alex。每场景 49 个查询从逐帧复算，场景等权均值为 15.037 dB、0.6354、0.7357。通过权重和配置核对，20k 几何使用 EventScape，12k 高斯头使用 EventScape 与 DSEC。当前测试 Replica 五场景均未进入训练。 [LaTeX](../paper/replica_e2egs_table.tex) · [训练来源](../results/replica_epf/training_provenance_1204.json) · [E2EGS 表 1](https://arxiv.org/html/2603.14684v1#S3.T1)
