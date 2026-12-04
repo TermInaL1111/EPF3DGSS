@@ -8,6 +8,7 @@ mode="${1:?Specify prepare, run or summarize}"
 deps=/data/userwj/projects/epf-deps
 eventscape=/data/userwj/datasets/EventScape/Town05_test.zip
 export PYTHONPATH="$PWD:$PWD/scripts:$PYTHONPATH"
+queries=("$work/cohort.json" "$root" "$EPF_DSEC" "$eventscape" "$work/query_registration.json")
 if [[ "$mode" == prepare ]]; then
     mkdir -p "$work"
     refs=(
@@ -66,8 +67,10 @@ if path.is_file() and path.read_text() != payload:
     raise ValueError('The registered extended cohort already differs')
 path.write_text(payload)
 PY
+    CUDA_VISIBLE_DEVICES='' python scripts/audit_inceventgs_common_inputs.py "${queries[@]}" --register-queries
     exit 0
 fi
+CUDA_VISIBLE_DEVICES='' python scripts/audit_inceventgs_common_inputs.py "${queries[@]}" --verify-queries
 if [[ "$mode" == run ]]; then
     domain="${2:?Specify dsec or eventscape}"
     gpu="${3:?Specify physical GPU 0 or 1}"
@@ -101,6 +104,16 @@ elif [[ "$mode" == summarize ]]; then
         python scripts/audit_inceventgs_common_inputs.py "$work/cohort.json" "$root" "$EPF_DSEC" "$eventscape" \
             "$out/common_inputs_audit.json"
     fi
+    for domain in dsec eventscape; do
+        read -r clip < "$work/$domain.clip"
+        report="$out/$clip/paired.json"
+        replay="$out/$clip/cpu_replay.json"
+        test -s "$report"
+        if [[ ! -s "$replay" ]]; then
+            CUDA_VISIBLE_DEVICES='' python scripts/recompute_inceventgs_pair.py "$report" > "$replay.tmp"
+            mv "$replay.tmp" "$replay"
+        fi
+    done
 else
     exit 2
 fi

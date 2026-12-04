@@ -10,6 +10,36 @@ import torch
 from evaluate_inceventgs_pair import hash_file, query_in_method_frame, reference_targets
 
 
+def register_targets(cohort, runs, dsec, eventscape):
+    scenes = {}
+    for expected in json.loads(cohort.read_text())['cohorts']:
+        clip = expected['clip']
+        cut = len(expected['fitted_frames'])
+        source = runs / clip
+        meta = json.loads((source / 'export.json').read_text())
+        trajectory = source / 'traj.txt'
+        timestamp_path = source / 'poses_ts.txt'
+        reference = Path(meta['reference_source'])
+        if (meta['dataset'] != expected['dataset'] or meta['sequence'] != expected['sequence']
+                or meta['frame_ids'] != expected['fitted_frames'] + expected['target_frames']
+                or hash_file(reference) != expected['reference_sha256']):
+            raise ValueError(f'{clip}: the reference or registered frame identities changed')
+        root = dsec if expected['dataset'] == 'dsec' else eventscape
+        poses = np.loadtxt(trajectory).reshape(-1, 4, 4)
+        timestamps = np.loadtxt(timestamp_path)
+        target, queries, intrinsics = reference_targets(meta, poses, cut, root)
+        if (target.shape[0] != len(expected['target_frames']) or not np.isfinite(queries).all()
+                or not np.isfinite(intrinsics).all() or np.any(np.diff(timestamps) <= 0)):
+            raise ValueError(f'{clip}: invalid query cameras, times or target images')
+        scenes[clip] = dict(target_frames=expected['target_frames'], target_times_s=timestamps[cut:].tolist(),
+                            grayscale_shape=target.shape,
+                            target_gray_sha256=[sha256(image.tobytes()).hexdigest() for image in target],
+                            query_intrinsics=intrinsics.tolist(), query_c2w=queries.tolist(),
+                            reference_sha256=expected['reference_sha256'], trajectory_sha256=hash_file(trajectory),
+                            timestamps_sha256=hash_file(timestamp_path))
+    return dict(cohort_sha256=hash_file(cohort), scenes=scenes)
+
+
 def audit(cohort, runs, dsec, eventscape):
     result = {}
     for expected in json.loads(cohort.read_text())['cohorts']:
@@ -73,7 +103,19 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ('cohort', 'runs', 'dsec', 'eventscape', 'out'):
         parser.add_argument(key, type=Path)
+    parser.add_argument('--register-queries', action='store_true')
+    parser.add_argument('--verify-queries', action='store_true')
     args = parser.parse_args()
+    if args.register_queries or args.verify_queries:
+        registration = register_targets(args.cohort, args.runs, args.dsec, args.eventscape)
+        payload = json.dumps(registration, indent=2, allow_nan=False) + '\n'
+        if args.out.exists() or args.verify_queries:
+            if args.out.read_text() != payload:
+                raise ValueError('Registered query targets or camera matrices changed')
+        else:
+            with args.out.open('x') as stream:
+                stream.write(payload)
+        raise SystemExit(0)
     result = audit(args.cohort, args.runs, args.dsec, args.eventscape)
     with args.out.open('x') as stream:
         json.dump(result, stream, indent=2, allow_nan=False)

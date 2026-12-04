@@ -431,3 +431,5 @@
 
 - 四个冻结模型使用各自已保存的 12k 权重，以已知源内参和真实／全零事件预测第二源深度。两域各一窗重载通过，有 6,224／16,424 条共同事件。分别计原尺度、比例对齐和相对原模型的聚集度变化。所有非深度修正张量与原模型逐项一致。两域完整固定验证已排在 GPU 0 的空间颜色训练完成后。 [两域联调](../results/event_motion_depth/validation_1204/predicted_smoke.json) · [重放](../scripts/run_event_motion_depth.sh)
 - 空间颜色两组的 4k 快照已齐备。修正了 systemd 把内嵌命令的组名提前展开为空值所致的等待，改由文件脚本读取快照并完成源灰度诊断，12k 训练继续运行。 [4k 重放入口](../scripts/replay_source_raster_milestone.sh)
+
+- 两个 28 时刻 IncEventGS 片段在拟合前锁定八个查询的目标灰度哈希、相机内参、外参和时间戳。复算程序先验证这些工件，正式评分完成后从浮点缓存用 CPU 重放 PSNR、SSIM 和 LPIPS。 [查询清单](../results/inceventgs_local/extended_1204/protocol/query_registration.json) · [复算入口](../scripts/run_inceventgs_extended.sh)
