@@ -424,3 +424,7 @@
 ## 2026-12-04 源灰度到新视角的成对诊断
 
 - 在空间颜色组的相同验证窗检查源灰度改善是否传到查询。以仅查询组为对照，复用源像素掩码和事件覆盖三等分，记录源灰度、梯度和查询 PSNR 的变化、同时改善的窗口数及真实与全零的增量之差。24 步的两域冒烟均通过，4k 和 12k 已排在对应正式审计之后。 [冒烟复算](../results/source_raster_color/details_smoke_1204/transfer.json) · [诊断入口](../scripts/compare_source_raster_transfer.py)
+
+## 2026-12-04 固定源运动下的事件深度诊断
+
+- 两域 144 个固定短窗只用后一源帧的事件，固定离线 RGB-D PnP 源运动，比较动态投影在共同事件上的正负极性聚集度。实测相对常深度在 DSEC 26/27、EventScape 106/117 窗更好，平均比分别为 1.011／1.025。实测相对打乱深度分别赢 27/27、117/117 窗。共同有效像素过滤后，DSEC 只保留 6.9% 的抽样事件中位数，EventScape 为 91.8%。结果用于决定下一步冻结预测深度对照。 [逐窗与相机哈希](../results/event_motion_depth/validation_1204/validation.json) · [诊断入口](../scripts/audit_event_motion_depth.py)

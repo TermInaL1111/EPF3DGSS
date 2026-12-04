@@ -1,0 +1,3958 @@
+{
+  "scope": "Fixed validation only; offline RGB-D PnP source-pair motion; last source packet",
+  "validation_sha256": "045be1341219189c9713c6f786a84db8ec7697df134385494d84c317abe8c5dd",
+  "dsec_cameras_sha256": "b8a5daaeb8155ee3382350f3599758ef7bd3e0c39479589fad49fdd19632904d",
+  "eventscape_cameras_sha256": "27df30b7830f8d4a9a4e361ab83132b587756c9e98056181d357daf4be637b3f",
+  "summary": {
+    "dsec": {
+      "windows": 27,
+      "supported": 27,
+      "comparisons": {
+        "identity": {
+          "measured_wins": 27,
+          "mean_ratio": 1.1014305690144683
+        },
+        "rotation": {
+          "measured_wins": 27,
+          "mean_ratio": 1.0579101810944629
+        },
+        "constant": {
+          "measured_wins": 26,
+          "mean_ratio": 1.010807046498081
+        },
+        "shuffle": {
+          "measured_wins": 27,
+          "mean_ratio": 1.0617580094151418
+        },
+        "half": {
+          "measured_wins": 27,
+          "mean_ratio": 1.0712562283916514
+        },
+        "double": {
+          "measured_wins": 25,
+          "mean_ratio": 1.0178374832396024
+        }
+      }
+    },
+    "eventscape": {
+      "windows": 117,
+      "supported": 117,
+      "comparisons": {
+        "identity": {
+          "measured_wins": 75,
+          "mean_ratio": 1.0886061226971329
+        },
+        "rotation": {
+          "measured_wins": 86,
+          "mean_ratio": 1.0713263114631217
+        },
+        "constant": {
+          "measured_wins": 106,
+          "mean_ratio": 1.0254850524017525
+        },
+        "shuffle": {
+          "measured_wins": 117,
+          "mean_ratio": 1.1783179818870262
+        },
+        "half": {
+          "measured_wins": 108,
+          "mean_ratio": 1.0773364765162272
+        },
+        "double": {
+          "measured_wins": 93,
+          "mean_ratio": 1.0315774715798747
+        }
+      }
+    }
+  },
+  "windows": [
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_a",
+      "frame": 2,
+      "event_frame": 4,
+      "motion_m": 0.48315114913217627,
+      "events": 80000,
+      "shared_events": 6227,
+      "scores": {
+        "identity": 3.312673961425888e-05,
+        "rotation": 3.3262522022729786e-05,
+        "measured": 3.688151378853209e-05,
+        "constant": 3.6251545352836467e-05,
+        "shuffle": 3.487044484292638e-05,
+        "half": 3.419290371620741e-05,
+        "double": 3.509690682858279e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0040988763171992,
+        "measured": 1.1133457206472874,
+        "constant": 1.0943288043122894,
+        "shuffle": 1.0526373935066327,
+        "half": 1.0321843958796846,
+        "double": 1.0594736227369592
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_a",
+      "frame": 88,
+      "event_frame": 90,
+      "motion_m": 0.6542235090660673,
+      "events": 80000,
+      "shared_events": 7251,
+      "scores": {
+        "identity": 3.3068892689501485e-05,
+        "rotation": 3.29780545566418e-05,
+        "measured": 3.511806427649908e-05,
+        "constant": 3.486249497787234e-05,
+        "shuffle": 3.350489459524764e-05,
+        "half": 3.2509402359865596e-05,
+        "double": 3.4518458163275735e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9972530639682252,
+        "measured": 1.0619667433753581,
+        "constant": 1.0542383534039614,
+        "shuffle": 1.013184653923552,
+        "half": 0.9830810685168931,
+        "double": 1.0438347146179
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_a",
+      "frame": 176,
+      "event_frame": 178,
+      "motion_m": 0.7984138101543115,
+      "events": 80000,
+      "shared_events": 6438,
+      "scores": {
+        "identity": 4.0871802111281646e-05,
+        "rotation": 4.131894454492693e-05,
+        "measured": 4.436192309698231e-05,
+        "constant": 4.406824820784177e-05,
+        "shuffle": 4.137152164661531e-05,
+        "half": 4.0692621023764324e-05,
+        "double": 4.340733938435553e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0109401203408612,
+        "measured": 1.0853919035964725,
+        "constant": 1.0782066346831773,
+        "shuffle": 1.0122265109322333,
+        "half": 0.9956160218473004,
+        "double": 1.0620363463830242
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_a",
+      "frame": 294,
+      "event_frame": 296,
+      "motion_m": 0.7943869102176155,
+      "events": 80000,
+      "shared_events": 3991,
+      "scores": {
+        "identity": 5.176719972739282e-05,
+        "rotation": 5.296793225092363e-05,
+        "measured": 5.62898341624089e-05,
+        "constant": 5.6159450368623426e-05,
+        "shuffle": 5.393337221742983e-05,
+        "half": 5.239843273888052e-05,
+        "double": 5.512423387270511e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0231948517565927,
+        "measured": 1.0873648653748391,
+        "constant": 1.0848462088805322,
+        "shuffle": 1.0418444980884445,
+        "half": 1.0121936866357806,
+        "double": 1.0648486718035841
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_a",
+      "frame": 382,
+      "event_frame": 384,
+      "motion_m": 0.7707355497477814,
+      "events": 80000,
+      "shared_events": 4229,
+      "scores": {
+        "identity": 5.033738083469945e-05,
+        "rotation": 5.055266250453625e-05,
+        "measured": 5.540335057642689e-05,
+        "constant": 5.383701277872292e-05,
+        "shuffle": 5.01673561235027e-05,
+        "half": 5.05802819469261e-05,
+        "double": 5.352476692635867e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0042767753559478,
+        "measured": 1.100640312581287,
+        "constant": 1.0695235208108214,
+        "shuffle": 0.9966222972197324,
+        "half": 1.0048254618774126,
+        "double": 1.0633204596426287
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_a",
+      "frame": 528,
+      "event_frame": 530,
+      "motion_m": 0.444145823840388,
+      "events": 80000,
+      "shared_events": 10632,
+      "scores": {
+        "identity": 4.063012364569955e-05,
+        "rotation": 5.6409950708210814e-05,
+        "measured": 5.9412377859400425e-05,
+        "constant": 5.704130891917265e-05,
+        "shuffle": 5.524452464901195e-05,
+        "half": 5.600034476304704e-05,
+        "double": 5.855930221498804e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.388377529936005,
+        "measured": 1.4622741091679858,
+        "constant": 1.4039166953214557,
+        "shuffle": 1.3596937368626305,
+        "half": 1.3782961935183364,
+        "double": 1.4412779721182607
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_a",
+      "frame": 646,
+      "event_frame": 648,
+      "motion_m": 0.6295975924299491,
+      "events": 80000,
+      "shared_events": 7504,
+      "scores": {
+        "identity": 4.5032697311611324e-05,
+        "rotation": 4.525307843983084e-05,
+        "measured": 4.7411728771683765e-05,
+        "constant": 4.6970169861074045e-05,
+        "shuffle": 4.4937362409216285e-05,
+        "half": 4.447661983122335e-05,
+        "double": 4.6835137793773985e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0048938025340688,
+        "measured": 1.0528289798767845,
+        "constant": 1.0430236842367238,
+        "shuffle": 0.9978829848513103,
+        "half": 0.9876516950219503,
+        "double": 1.0400251503855158
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_b",
+      "frame": 116,
+      "event_frame": 118,
+      "motion_m": 0.510379313894425,
+      "events": 80000,
+      "shared_events": 8803,
+      "scores": {
+        "identity": 2.4774933145868458e-05,
+        "rotation": 3.4283491264367955e-05,
+        "measured": 3.48167125537213e-05,
+        "constant": 3.478333653011749e-05,
+        "shuffle": 3.437789816001002e-05,
+        "half": 3.4010659250185734e-05,
+        "double": 3.468925543999092e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.3837975288375368,
+        "measured": 1.4053201414804803,
+        "constant": 1.4039729724121601,
+        "shuffle": 1.3876081100845667,
+        "half": 1.3727851070248984,
+        "double": 1.4001755417764188
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_b",
+      "frame": 288,
+      "event_frame": 290,
+      "motion_m": 0.8515802100319986,
+      "events": 80000,
+      "shared_events": 4503,
+      "scores": {
+        "identity": 4.943385813157525e-05,
+        "rotation": 4.930980715773149e-05,
+        "measured": 5.238981735825684e-05,
+        "constant": 5.1848317263715234e-05,
+        "shuffle": 4.948884619737319e-05,
+        "half": 4.8271525658587295e-05,
+        "double": 5.157008068513853e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9974905666170425,
+        "measured": 1.0597962477218323,
+        "constant": 1.0488422151011065,
+        "shuffle": 1.0011123563459599,
+        "half": 0.976487118001305,
+        "double": 1.0432137533727879
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_b",
+      "frame": 574,
+      "event_frame": 576,
+      "motion_m": 1.012878676288801,
+      "events": 80000,
+      "shared_events": 5798,
+      "scores": {
+        "identity": 5.748804561826475e-05,
+        "rotation": 5.7731115202400286e-05,
+        "measured": 6.393490782493342e-05,
+        "constant": 6.328340484386705e-05,
+        "shuffle": 5.639806654780372e-05,
+        "half": 5.763049138723089e-05,
+        "double": 6.187037650484141e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.004228176162912,
+        "measured": 1.1121426574400786,
+        "constant": 1.1008098146888652,
+        "shuffle": 0.9810399004047072,
+        "half": 1.0024778328682804,
+        "double": 1.076230298655071
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_b",
+      "frame": 860,
+      "event_frame": 862,
+      "motion_m": 1.1403320430347612,
+      "events": 80000,
+      "shared_events": 8647,
+      "scores": {
+        "identity": 0.00025989806970502284,
+        "rotation": 0.0002611488007596019,
+        "measured": 0.00026613462098294205,
+        "constant": 0.00026698132125223327,
+        "shuffle": 0.00025074211175631767,
+        "half": 0.00025414153370761813,
+        "double": 0.000265477528219723
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.004812390703781,
+        "measured": 1.0239961431225615,
+        "constant": 1.0272539598129748,
+        "shuffle": 0.9647709659440836,
+        "half": 0.9778507935671157,
+        "double": 1.0214678720816692
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_c",
+      "frame": 44,
+      "event_frame": 46,
+      "motion_m": 0.7022289598442968,
+      "events": 80000,
+      "shared_events": 4143,
+      "scores": {
+        "identity": 0.00010150829204227195,
+        "rotation": 0.00010226777765228338,
+        "measured": 0.00010916101785050416,
+        "constant": 0.00010588801014591488,
+        "shuffle": 9.643693830448395e-05,
+        "half": 9.918632486431565e-05,
+        "double": 0.00010781154994406482
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0074820056049723,
+        "measured": 1.0753901543831053,
+        "constant": 1.0431464072099554,
+        "shuffle": 0.9500400052472946,
+        "half": 0.9771253448241515,
+        "double": 1.062095990140076
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_c",
+      "frame": 464,
+      "event_frame": 466,
+      "motion_m": 1.0249582127574117,
+      "events": 80000,
+      "shared_events": 3243,
+      "scores": {
+        "identity": 0.0001365488111448896,
+        "rotation": 0.00013808576753824596,
+        "measured": 0.00013820488301904992,
+        "constant": 0.00013699014656113636,
+        "shuffle": 0.00013499576920374966,
+        "half": 0.00013395218509111188,
+        "double": 0.0001391080066865181
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0112557288523407,
+        "measured": 1.0121280578005405,
+        "constant": 1.0032320707338744,
+        "shuffle": 0.988626470431207,
+        "half": 0.9809838984901708,
+        "double": 1.01874198332575
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_c",
+      "frame": 592,
+      "event_frame": 594,
+      "motion_m": 1.0587635540529186,
+      "events": 80000,
+      "shared_events": 3657,
+      "scores": {
+        "identity": 0.00010164446016472188,
+        "rotation": 0.00010165128270472513,
+        "measured": 0.00010691192569627786,
+        "constant": 0.00010680446777120269,
+        "shuffle": 0.00010047006316975356,
+        "half": 9.962634335482694e-05,
+        "double": 0.00010556986581414688
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0000671216118635,
+        "measured": 1.051822455675594,
+        "constant": 1.0507652615609218,
+        "shuffle": 0.9884460304765736,
+        "half": 0.9801453339746755,
+        "double": 1.0386189827076027
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_c",
+      "frame": 928,
+      "event_frame": 930,
+      "motion_m": 0.8264574763926823,
+      "events": 80000,
+      "shared_events": 3944,
+      "scores": {
+        "identity": 6.00133016597955e-05,
+        "rotation": 6.05801447700708e-05,
+        "measured": 6.288984299223037e-05,
+        "constant": 6.27720638752125e-05,
+        "shuffle": 6.127388279870475e-05,
+        "half": 6.037385920207268e-05,
+        "double": 6.213465282846738e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0094452912037506,
+        "measured": 1.0479317293479613,
+        "constant": 1.045969179150581,
+        "shuffle": 1.0210050289526689,
+        "half": 1.0060079604405223,
+        "double": 1.0353480163563975
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_d",
+      "frame": 446,
+      "event_frame": 448,
+      "motion_m": 1.183202972844844,
+      "events": 80000,
+      "shared_events": 6063,
+      "scores": {
+        "identity": 0.00014718332890741926,
+        "rotation": 0.00014805806658124883,
+        "measured": 0.00015674316517378346,
+        "constant": 0.00015326770072955853,
+        "shuffle": 0.00014305111909525386,
+        "half": 0.00014114596784110098,
+        "double": 0.000155239417031822
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0059431844647282,
+        "measured": 1.064951895960836,
+        "constant": 1.0413387295103675,
+        "shuffle": 0.9719247428167315,
+        "half": 0.9589806732111904,
+        "double": 1.0547350585436897
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_d",
+      "frame": 686,
+      "event_frame": 688,
+      "motion_m": 1.214873602694397,
+      "events": 80000,
+      "shared_events": 4427,
+      "scores": {
+        "identity": 6.685656443680483e-05,
+        "rotation": 6.66503104068031e-05,
+        "measured": 7.278866833356446e-05,
+        "constant": 7.164567965613172e-05,
+        "shuffle": 6.672070413933847e-05,
+        "half": 6.682192134173056e-05,
+        "double": 7.073903894281966e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9969149771344191,
+        "measured": 1.0887288173828744,
+        "constant": 1.071632684982695,
+        "shuffle": 0.9979678839525955,
+        "half": 0.9994818295650382,
+        "double": 1.0580717022886315
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_e",
+      "frame": 432,
+      "event_frame": 434,
+      "motion_m": 0.6870503464358642,
+      "events": 80000,
+      "shared_events": 7393,
+      "scores": {
+        "identity": 8.68481256302658e-05,
+        "rotation": 9.031371351069324e-05,
+        "measured": 9.267531768754221e-05,
+        "constant": 9.245261745591288e-05,
+        "shuffle": 8.916136660631592e-05,
+        "half": 8.829669821850074e-05,
+        "double": 9.21160945553999e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0399040031696403,
+        "measured": 1.067096347963619,
+        "constant": 1.0645320988216465,
+        "shuffle": 1.0266354738143477,
+        "half": 1.0166793765291133,
+        "double": 1.060657255259154
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_e",
+      "frame": 778,
+      "event_frame": 780,
+      "motion_m": 0.9252964450467082,
+      "events": 80000,
+      "shared_events": 5532,
+      "scores": {
+        "identity": 4.5386614167747166e-05,
+        "rotation": 4.53154714351914e-05,
+        "measured": 5.179863547353421e-05,
+        "constant": 5.1151458937474136e-05,
+        "shuffle": 4.668179282820923e-05,
+        "half": 4.400797402765277e-05,
+        "double": 4.903848531157835e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9984325172992013,
+        "measured": 1.14127560346512,
+        "constant": 1.1270164094730735,
+        "shuffle": 1.0285365781125495,
+        "half": 0.9696245211198395,
+        "double": 1.0804614138065909
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_e",
+      "frame": 1208,
+      "event_frame": 1210,
+      "motion_m": 0.761285695935044,
+      "events": 80000,
+      "shared_events": 9358,
+      "scores": {
+        "identity": 0.00010493131819103991,
+        "rotation": 0.00010495562654224976,
+        "measured": 0.00010937881935114178,
+        "constant": 0.00010819666279881352,
+        "shuffle": 0.00010593245596420123,
+        "half": 0.00010341457518353716,
+        "double": 0.00010797481314367352
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0002316596382177,
+        "measured": 1.0423848783830645,
+        "constant": 1.031118875318317,
+        "shuffle": 1.0095408862713287,
+        "half": 0.9855453735486165,
+        "double": 1.0290046385111884
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_e",
+      "frame": 1468,
+      "event_frame": 1470,
+      "motion_m": 0.7776620930255911,
+      "events": 80000,
+      "shared_events": 3353,
+      "scores": {
+        "identity": 6.139765268772512e-05,
+        "rotation": 6.140282071516367e-05,
+        "measured": 6.788619520268719e-05,
+        "constant": 6.685454318714333e-05,
+        "shuffle": 6.296670583947527e-05,
+        "half": 6.266410720306492e-05,
+        "double": 6.52171333927285e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0000841730459116,
+        "measured": 1.1056806283452476,
+        "constant": 1.0888778358868623,
+        "shuffle": 1.0255555885781256,
+        "half": 1.0206270836082465,
+        "double": 1.0622089043766811
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_e",
+      "frame": 1812,
+      "event_frame": 1814,
+      "motion_m": 0.5129127321588842,
+      "events": 80000,
+      "shared_events": 4512,
+      "scores": {
+        "identity": 4.664217803978121e-05,
+        "rotation": 5.129460737484882e-05,
+        "measured": 5.305563893805485e-05,
+        "constant": 5.263803975053065e-05,
+        "shuffle": 5.140716262869583e-05,
+        "half": 5.087546237748531e-05,
+        "double": 5.242342253739257e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0997472573236082,
+        "measured": 1.137503460768997,
+        "constant": 1.1285502084751609,
+        "shuffle": 1.102160421943644,
+        "half": 1.0907608631418009,
+        "double": 1.1239488536037172
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_f",
+      "frame": 2,
+      "event_frame": 4,
+      "motion_m": 0.5391217518946108,
+      "events": 80000,
+      "shared_events": 3496,
+      "scores": {
+        "identity": 8.221689173707405e-05,
+        "rotation": 8.222844806272566e-05,
+        "measured": 8.65507091367944e-05,
+        "constant": 8.585982109026257e-05,
+        "shuffle": 8.176417263672276e-05,
+        "half": 8.457996628053236e-05,
+        "double": 8.479581795213971e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0001405590190464,
+        "measured": 1.0527120073278824,
+        "constant": 1.0443087700863036,
+        "shuffle": 0.9944935999064637,
+        "half": 1.0287419591464892,
+        "double": 1.0313673523843854
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_f",
+      "frame": 206,
+      "event_frame": 208,
+      "motion_m": 0.6946492792484862,
+      "events": 80000,
+      "shared_events": 5946,
+      "scores": {
+        "identity": 8.266094352160455e-05,
+        "rotation": 8.77852717043462e-05,
+        "measured": 9.375333624129958e-05,
+        "constant": 9.249949924286218e-05,
+        "shuffle": 8.950686644469348e-05,
+        "half": 8.750225106247545e-05,
+        "double": 9.234227166355453e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.061992132734395,
+        "measured": 1.1341914602849394,
+        "constant": 1.1190230271045258,
+        "shuffle": 1.0828193174603633,
+        "half": 1.0585682588973298,
+        "double": 1.1171209488967377
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_f",
+      "frame": 478,
+      "event_frame": 480,
+      "motion_m": 1.0189579155980772,
+      "events": 80000,
+      "shared_events": 5317,
+      "scores": {
+        "identity": 0.00017596264053636518,
+        "rotation": 0.00017623381812179061,
+        "measured": 0.00017944355381270405,
+        "constant": 0.0001788807813948245,
+        "shuffle": 0.00017315067485625994,
+        "half": 0.00017212590966413888,
+        "double": 0.00017808905630558683
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0015411088660573,
+        "measured": 1.0197821154861535,
+        "constant": 1.0165838660386335,
+        "shuffle": 0.9840195301029021,
+        "half": 0.9781957643933322,
+        "double": 1.0120844729468708
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_f",
+      "frame": 682,
+      "event_frame": 684,
+      "motion_m": 1.0691731045798123,
+      "events": 80000,
+      "shared_events": 5100,
+      "scores": {
+        "identity": 4.9194932245305613e-05,
+        "rotation": 5.046754139909571e-05,
+        "measured": 5.25998922037542e-05,
+        "constant": 5.25132933968928e-05,
+        "shuffle": 5.0687086884413304e-05,
+        "half": 4.838025734631497e-05,
+        "double": 5.196942238488842e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0258687042690569,
+        "measured": 1.0692136324422623,
+        "constant": 1.0674533127729602,
+        "shuffle": 1.0303314705601627,
+        "half": 0.9834398613473365,
+        "double": 1.0563978851672788
+      }
+    },
+    {
+      "domain": "dsec",
+      "sequence": "zurich_city_01_f",
+      "frame": 1362,
+      "event_frame": 1364,
+      "motion_m": 0.644954981486806,
+      "events": 80000,
+      "shared_events": 7389,
+      "scores": {
+        "identity": 5.92826583064518e-05,
+        "rotation": 6.232554602531028e-05,
+        "measured": 6.300349250075713e-05,
+        "constant": 6.28483271395525e-05,
+        "shuffle": 6.059726994868831e-05,
+        "half": 6.111685930164358e-05,
+        "double": 6.305037869925062e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0513284627542978,
+        "measured": 1.0627642939874777,
+        "constant": 1.0601469120137725,
+        "shuffle": 1.0221753153416442,
+        "half": 1.0309399248884925,
+        "double": 1.0635551862961714
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_102",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.3000725584198534,
+      "events": 17766,
+      "shared_events": 16424,
+      "scores": {
+        "identity": 4.552904516460309e-05,
+        "rotation": 4.50292493219866e-05,
+        "measured": 4.629740602834917e-05,
+        "constant": 4.587732267010279e-05,
+        "shuffle": 4.1524993965069334e-05,
+        "half": 4.5570159851254174e-05,
+        "double": 4.543247488158943e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9890224835418894,
+        "measured": 1.0168762788889638,
+        "constant": 1.0076495675286086,
+        "shuffle": 0.9120550148798917,
+        "half": 1.0009030430245667,
+        "double": 0.9978789301935824
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_103",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.2815753463165792,
+      "events": 16020,
+      "shared_events": 14919,
+      "scores": {
+        "identity": 3.961299426581841e-05,
+        "rotation": 3.913061439474164e-05,
+        "measured": 3.930408099151193e-05,
+        "constant": 3.8973424696539466e-05,
+        "shuffle": 3.5584635068161826e-05,
+        "half": 3.776362409814403e-05,
+        "double": 3.9139438215646325e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9878226859641102,
+        "measured": 0.9922017186523806,
+        "constant": 0.9838545512367182,
+        "shuffle": 0.8983071269335322,
+        "half": 0.9533140525741529,
+        "double": 0.9880454366313653
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_103",
+      "frame": 136,
+      "event_frame": 138,
+      "motion_m": 0.18063109912564412,
+      "events": 13272,
+      "shared_events": 12465,
+      "scores": {
+        "identity": 5.565311792198538e-05,
+        "rotation": 5.393551028358935e-05,
+        "measured": 5.3479591737331146e-05,
+        "constant": 5.2617091817068645e-05,
+        "shuffle": 5.138987531105307e-05,
+        "half": 5.2994509897697356e-05,
+        "double": 5.364224064527922e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.969137261261736,
+        "measured": 0.9609451138442758,
+        "constant": 0.9454473312856857,
+        "shuffle": 0.9233961587397758,
+        "half": 0.9522289473877301,
+        "double": 0.9638676618347779
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_112",
+      "frame": 180,
+      "event_frame": 182,
+      "motion_m": 0.1649250989076231,
+      "events": 12707,
+      "shared_events": 11721,
+      "scores": {
+        "identity": 3.275172125331282e-05,
+        "rotation": 3.1948357310894996e-05,
+        "measured": 3.115352053181447e-05,
+        "constant": 3.132709844615205e-05,
+        "shuffle": 2.9728481008123147e-05,
+        "half": 2.993348333657053e-05,
+        "double": 3.1448996477686215e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9754710924594059,
+        "measured": 0.9512025426347114,
+        "constant": 0.9565023530781098,
+        "shuffle": 0.9076921722126629,
+        "half": 0.9139514563236207,
+        "double": 0.9602242347646132
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_113",
+      "frame": 106,
+      "event_frame": 108,
+      "motion_m": 0.4376370902605096,
+      "events": 12910,
+      "shared_events": 11052,
+      "scores": {
+        "identity": 4.237263778606115e-05,
+        "rotation": 4.212845202401073e-05,
+        "measured": 4.2086751953427385e-05,
+        "constant": 4.194476452151279e-05,
+        "shuffle": 3.5211816473110996e-05,
+        "half": 3.987360663698734e-05,
+        "double": 4.197126032191885e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9942371828895028,
+        "measured": 0.9932530555667269,
+        "constant": 0.9899021329116049,
+        "shuffle": 0.8310036455812584,
+        "half": 0.941022525864654,
+        "double": 0.9905274373955937
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_118",
+      "frame": 61,
+      "event_frame": 63,
+      "motion_m": 0.3168292664815753,
+      "events": 20130,
+      "shared_events": 18252,
+      "scores": {
+        "identity": 7.221595736441802e-05,
+        "rotation": 7.133045259158084e-05,
+        "measured": 7.326716170472962e-05,
+        "constant": 7.349072779291224e-05,
+        "shuffle": 7.044364646630471e-05,
+        "half": 7.50173965903275e-05,
+        "double": 7.206536957559709e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9877381010353609,
+        "measured": 1.0145563997027276,
+        "constant": 1.0176521986970475,
+        "shuffle": 0.9754581817814887,
+        "half": 1.0387925235384305,
+        "double": 0.9979147574259657
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_119",
+      "frame": 56,
+      "event_frame": 58,
+      "motion_m": 0.38917879493969243,
+      "events": 22579,
+      "shared_events": 20689,
+      "scores": {
+        "identity": 6.63412564807058e-05,
+        "rotation": 6.629170122641906e-05,
+        "measured": 8.407278663991266e-05,
+        "constant": 7.581572073451095e-05,
+        "shuffle": 6.967060001051389e-05,
+        "half": 0.00010257630492543176,
+        "double": 7.288432116933282e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9992530250870189,
+        "measured": 1.2672775750691996,
+        "constant": 1.1428140610595858,
+        "shuffle": 1.0501851141570764,
+        "half": 1.5461917721631382,
+        "double": 1.0986273856680715
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_121",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.27322007571363405,
+      "events": 17297,
+      "shared_events": 16417,
+      "scores": {
+        "identity": 6.02878635020151e-05,
+        "rotation": 5.981336978534388e-05,
+        "measured": 6.41727423972989e-05,
+        "constant": 6.20941262326355e-05,
+        "shuffle": 5.5873963007862295e-05,
+        "half": 5.8267684828787425e-05,
+        "double": 6.229658876100528e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.992129531731451,
+        "measured": 1.0644388218393899,
+        "constant": 1.0299606359505513,
+        "shuffle": 0.9267862511995425,
+        "half": 0.9664911218298498,
+        "double": 1.033318899398766
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_127",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.2835686342304902,
+      "events": 22904,
+      "shared_events": 21190,
+      "scores": {
+        "identity": 4.598053175497363e-05,
+        "rotation": 4.5485127671656297e-05,
+        "measured": 4.510688033726221e-05,
+        "constant": 4.4284206107242965e-05,
+        "shuffle": 4.154451725205333e-05,
+        "half": 4.353420441261917e-05,
+        "double": 4.5299603815773675e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9892257861227596,
+        "measured": 0.9809995364480117,
+        "constant": 0.9631077418423467,
+        "shuffle": 0.9035240713056681,
+        "half": 0.9467964538689824,
+        "double": 0.9851909511871555
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_127",
+      "frame": 154,
+      "event_frame": 156,
+      "motion_m": 0.1538909226994832,
+      "events": 21641,
+      "shared_events": 20420,
+      "scores": {
+        "identity": 2.9787700101992463e-05,
+        "rotation": 2.8928300893849917e-05,
+        "measured": 2.885870263693197e-05,
+        "constant": 2.8644068181627054e-05,
+        "shuffle": 2.7272305174760292e-05,
+        "half": 2.8038331064023497e-05,
+        "double": 2.883685052688181e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.97114919227735,
+        "measured": 0.9688127159236991,
+        "constant": 0.9616072433773122,
+        "shuffle": 0.915555920107309,
+        "half": 0.9412721011699741,
+        "double": 0.9680791208500501
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_128",
+      "frame": 149,
+      "event_frame": 151,
+      "motion_m": 0.17047742527353807,
+      "events": 21913,
+      "shared_events": 20324,
+      "scores": {
+        "identity": 5.9432320231758296e-05,
+        "rotation": 5.829604797732343e-05,
+        "measured": 5.798334290671208e-05,
+        "constant": 5.7208370573354e-05,
+        "shuffle": 5.535879107270342e-05,
+        "half": 5.643369243235853e-05,
+        "double": 5.824077535441633e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9808812402072822,
+        "measured": 0.9756197079401262,
+        "constant": 0.9625801306472315,
+        "shuffle": 0.9314593617888378,
+        "half": 0.9495455033943396,
+        "double": 0.9799512306991297
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_131",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.3799879510595748,
+      "events": 10899,
+      "shared_events": 10136,
+      "scores": {
+        "identity": 6.279266875413577e-05,
+        "rotation": 6.271147494650769e-05,
+        "measured": 7.901767508906805e-05,
+        "constant": 7.212914982056999e-05,
+        "shuffle": 5.8235995650939984e-05,
+        "half": 5.95304215691397e-05,
+        "double": 7.014303106848192e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9987069540244261,
+        "measured": 1.2583901378433393,
+        "constant": 1.1486874383853811,
+        "shuffle": 0.9274330396588588,
+        "half": 0.9480473238401543,
+        "double": 1.1170576511587114
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_133",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.39911309385930194,
+      "events": 19230,
+      "shared_events": 18040,
+      "scores": {
+        "identity": 4.670255632567796e-05,
+        "rotation": 4.659700278136031e-05,
+        "measured": 5.1965389183647096e-05,
+        "constant": 5.0318385589548045e-05,
+        "shuffle": 4.16844885800394e-05,
+        "half": 4.567080633188129e-05,
+        "double": 4.922508097549645e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9977398765159324,
+        "measured": 1.1126883252657311,
+        "constant": 1.077422512777572,
+        "shuffle": 0.8925526108111659,
+        "half": 0.977908061678641,
+        "double": 1.0540125605165547
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_135",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.26946025532685947,
+      "events": 18662,
+      "shared_events": 17581,
+      "scores": {
+        "identity": 4.1670502976663485e-05,
+        "rotation": 4.1533209925356256e-05,
+        "measured": 4.20321075651633e-05,
+        "constant": 4.105957465675302e-05,
+        "shuffle": 3.9327720735482815e-05,
+        "half": 4.339728924611138e-05,
+        "double": 4.140449623524012e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9967052701191508,
+        "measured": 1.0086777111546343,
+        "constant": 0.9853390701750684,
+        "shuffle": 0.9437784026150899,
+        "half": 1.0414390551132762,
+        "double": 0.9936164259506938
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_136",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.2826275560934262,
+      "events": 18139,
+      "shared_events": 17230,
+      "scores": {
+        "identity": 3.630454603124982e-05,
+        "rotation": 3.58946283538246e-05,
+        "measured": 3.616386165058961e-05,
+        "constant": 3.595267318287696e-05,
+        "shuffle": 3.261193583379311e-05,
+        "half": 3.4551791067037696e-05,
+        "double": 3.597852116826396e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9887089160384384,
+        "measured": 0.9961248825274082,
+        "constant": 0.9903077469121917,
+        "shuffle": 0.8982879390840413,
+        "half": 0.9517207855263248,
+        "double": 0.9910197234609344
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_139",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.2763133145683886,
+      "events": 21119,
+      "shared_events": 20170,
+      "scores": {
+        "identity": 3.0812536592993626e-05,
+        "rotation": 3.0484170624327043e-05,
+        "measured": 3.097467152965535e-05,
+        "constant": 3.0759386452163843e-05,
+        "shuffle": 2.7018761721243767e-05,
+        "half": 2.921540250482316e-05,
+        "double": 3.0719996813767686e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9893431049509488,
+        "measured": 1.0052619795248727,
+        "constant": 0.9982750481879551,
+        "shuffle": 0.8768756067745324,
+        "half": 0.9481660952077008,
+        "double": 0.9969966841598176
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_139",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.33126244866826393,
+      "events": 11356,
+      "shared_events": 10707,
+      "scores": {
+        "identity": 4.9177368845459594e-05,
+        "rotation": 4.834939061709819e-05,
+        "measured": 4.8895383442795045e-05,
+        "constant": 4.832629653487877e-05,
+        "shuffle": 4.2630174899577335e-05,
+        "half": 4.6630295174762805e-05,
+        "double": 4.8617009964810226e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9831634296872748,
+        "measured": 0.9942659518131055,
+        "constant": 0.9826938217606694,
+        "shuffle": 0.8668657128351684,
+        "half": 0.9482063857726712,
+        "double": 0.9886053505137637
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_141",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.38917748285393344,
+      "events": 17639,
+      "shared_events": 15791,
+      "scores": {
+        "identity": 4.4383581240786884e-05,
+        "rotation": 4.424441685911013e-05,
+        "measured": 5.32419480821169e-05,
+        "constant": 4.656927690758801e-05,
+        "shuffle": 4.1674267369409315e-05,
+        "half": 4.2463559249125e-05,
+        "double": 4.824154361646285e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9968645075997412,
+        "measured": 1.1995865721892107,
+        "constant": 1.0492455905021147,
+        "shuffle": 0.9389568440482714,
+        "half": 0.9567402643503347,
+        "double": 1.0869231879858003
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_143",
+      "frame": 116,
+      "event_frame": 118,
+      "motion_m": 0.3823451862632143,
+      "events": 27013,
+      "shared_events": 23896,
+      "scores": {
+        "identity": 5.152952319056071e-05,
+        "rotation": 5.1338085500017855e-05,
+        "measured": 6.66856098200905e-05,
+        "constant": 6.197857398550598e-05,
+        "shuffle": 4.837549062233626e-05,
+        "half": 5.219628794733709e-05,
+        "double": 5.933317688212493e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9962848930343311,
+        "measured": 1.2941243328311278,
+        "constant": 1.2027779445251952,
+        "shuffle": 0.9387917377663179,
+        "half": 1.012939470724591,
+        "double": 1.1514404405161218
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_145",
+      "frame": 45,
+      "event_frame": 47,
+      "motion_m": 0.4053318750703236,
+      "events": 23268,
+      "shared_events": 17882,
+      "scores": {
+        "identity": 4.1868859606581736e-05,
+        "rotation": 4.168502056919891e-05,
+        "measured": 4.1271297871359995e-05,
+        "constant": 4.1102656869346683e-05,
+        "shuffle": 3.364454153565514e-05,
+        "half": 3.6907441168274334e-05,
+        "double": 4.188621695813009e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9956091701777823,
+        "measured": 0.9857277761840973,
+        "constant": 0.9816999377476571,
+        "shuffle": 0.803569570601972,
+        "half": 0.8815009894005454,
+        "double": 1.000414564707791
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_146",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.39548168999795064,
+      "events": 21654,
+      "shared_events": 20165,
+      "scores": {
+        "identity": 3.377709667229728e-05,
+        "rotation": 3.374112828940317e-05,
+        "measured": 3.3347003485493074e-05,
+        "constant": 3.2996142858394304e-05,
+        "shuffle": 2.925246375658469e-05,
+        "half": 3.1845406790791086e-05,
+        "double": 3.3324844618203585e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9989351250865912,
+        "measured": 0.9872667212645024,
+        "constant": 0.9768791906101424,
+        "shuffle": 0.8660443507146212,
+        "half": 0.942810659535149,
+        "double": 0.9866106889386791
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_149",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.2673801583826956,
+      "events": 66271,
+      "shared_events": 59283,
+      "scores": {
+        "identity": 2.088421175519189e-05,
+        "rotation": 2.6317743406842286e-05,
+        "measured": 2.656196773365696e-05,
+        "constant": 2.638356212232707e-05,
+        "shuffle": 2.390078014995644e-05,
+        "half": 2.617986331301141e-05,
+        "double": 2.654298049402768e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.2601741313171468,
+        "measured": 1.2718683398263073,
+        "constant": 1.2633257329316256,
+        "shuffle": 1.1444425305644883,
+        "half": 1.2535720102772372,
+        "double": 1.2709591726596527
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_152",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.22903337365728096,
+      "events": 25770,
+      "shared_events": 24229,
+      "scores": {
+        "identity": 2.6951945887934395e-05,
+        "rotation": 2.6563440510705336e-05,
+        "measured": 2.7658306397512415e-05,
+        "constant": 2.7254986705009684e-05,
+        "shuffle": 2.5661041743381033e-05,
+        "half": 2.6448206901183542e-05,
+        "double": 2.7097946346655372e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9855852568551282,
+        "measured": 1.0262081451378335,
+        "constant": 1.011243745380587,
+        "shuffle": 0.9521034900440617,
+        "half": 0.9813097358964215,
+        "double": 1.0054170655925194
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_152",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.3887133120626298,
+      "events": 26915,
+      "shared_events": 22198,
+      "scores": {
+        "identity": 4.3225164019700843e-05,
+        "rotation": 4.2889339591852986e-05,
+        "measured": 4.645626010935771e-05,
+        "constant": 4.5437309574301515e-05,
+        "shuffle": 3.8589287833968946e-05,
+        "half": 4.2219911755148476e-05,
+        "double": 4.509877225346995e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.992230811947994,
+        "measured": 1.074750348851984,
+        "constant": 1.0511772622445674,
+        "shuffle": 0.8927505241248133,
+        "half": 0.9767438183902737,
+        "double": 1.043345312302694
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_156",
+      "frame": 130,
+      "event_frame": 132,
+      "motion_m": 0.15786076933876741,
+      "events": 7595,
+      "shared_events": 6839,
+      "scores": {
+        "identity": 3.873502531193188e-05,
+        "rotation": 3.7404650287784486e-05,
+        "measured": 3.671940410349805e-05,
+        "constant": 3.6325160124813225e-05,
+        "shuffle": 3.5624922559315335e-05,
+        "half": 3.634649296292803e-05,
+        "double": 3.706402211048621e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9656544687028361,
+        "measured": 0.9479638597831782,
+        "constant": 0.9377858884120486,
+        "shuffle": 0.9197082555756453,
+        "half": 0.9383366260956568,
+        "double": 0.9568606658188774
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_159",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.8816176968971697,
+      "events": 17741,
+      "shared_events": 13907,
+      "scores": {
+        "identity": 6.961929466558052e-05,
+        "rotation": 6.896336956808224e-05,
+        "measured": 0.00012010782417976147,
+        "constant": 0.0001130413228857707,
+        "shuffle": 5.613846088512864e-05,
+        "half": 6.587888663827324e-05,
+        "double": 8.859992891470672e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.990578400705594,
+        "measured": 1.7252088628117381,
+        "constant": 1.623706810429061,
+        "shuffle": 0.8063635398030433,
+        "half": 0.946273399561508,
+        "double": 1.272634681811997
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_160",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.7556760233988551,
+      "events": 13823,
+      "shared_events": 11676,
+      "scores": {
+        "identity": 4.788364329355983e-05,
+        "rotation": 4.7451386653572424e-05,
+        "measured": 5.046509923736299e-05,
+        "constant": 4.327021516173609e-05,
+        "shuffle": 3.636782952133628e-05,
+        "half": 4.601075587384529e-05,
+        "double": 4.9107573404725275e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9909727704440247,
+        "measured": 1.053911017755626,
+        "constant": 0.9036533602186401,
+        "shuffle": 0.7595042277459204,
+        "half": 0.9608866976091931,
+        "double": 1.025560505153334
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_161",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.7417728789897743,
+      "events": 11601,
+      "shared_events": 10003,
+      "scores": {
+        "identity": 5.23131173970931e-05,
+        "rotation": 5.2139574686148567e-05,
+        "measured": 6.198491535217392e-05,
+        "constant": 5.7376525423134235e-05,
+        "shuffle": 4.135461812175087e-05,
+        "half": 5.00744541291183e-05,
+        "double": 5.718443784256732e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9966826157648526,
+        "measured": 1.1848828446155315,
+        "constant": 1.096790408944784,
+        "shuffle": 0.7905210046619939,
+        "half": 0.9572064640885042,
+        "double": 1.093118527204133
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_163",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.23382126777206944,
+      "events": 7543,
+      "shared_events": 7083,
+      "scores": {
+        "identity": 6.504293759622056e-05,
+        "rotation": 6.424126592759198e-05,
+        "measured": 6.341795235747602e-05,
+        "constant": 6.16493632787316e-05,
+        "shuffle": 5.8266514426447553e-05,
+        "half": 6.241384900319159e-05,
+        "double": 6.345520633804436e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9876747315195807,
+        "measured": 0.9750167305045128,
+        "constant": 0.947825629608615,
+        "shuffle": 0.8958161574460197,
+        "half": 0.9595791843020673,
+        "double": 0.9755894903143418
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_164",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.27266645686943447,
+      "events": 26155,
+      "shared_events": 24908,
+      "scores": {
+        "identity": 2.9228196906566456e-05,
+        "rotation": 2.888661000183213e-05,
+        "measured": 2.9670622141373797e-05,
+        "constant": 2.931213738306547e-05,
+        "shuffle": 2.680862486025281e-05,
+        "half": 2.7872690540195466e-05,
+        "double": 2.9116354488173316e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9883131037529863,
+        "measured": 1.015136932196729,
+        "constant": 1.0028719006091051,
+        "shuffle": 0.9172178819634932,
+        "half": 0.9536233326091197,
+        "double": 0.996173475266002
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_164",
+      "frame": 230,
+      "event_frame": 232,
+      "motion_m": 0.16528474810238503,
+      "events": 15669,
+      "shared_events": 14381,
+      "scores": {
+        "identity": 4.159683261936052e-05,
+        "rotation": 4.057468359772656e-05,
+        "measured": 4.014321632609765e-05,
+        "constant": 3.9724643410311826e-05,
+        "shuffle": 3.896108515703937e-05,
+        "half": 3.955247678492651e-05,
+        "double": 4.032796666770212e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9754272391124746,
+        "measured": 0.9650546399394287,
+        "constant": 0.9549920248452446,
+        "shuffle": 0.9366358615224374,
+        "half": 0.9508530889084449,
+        "double": 0.9694960920878425
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_165",
+      "frame": 218,
+      "event_frame": 220,
+      "motion_m": 0.1898823261414832,
+      "events": 23640,
+      "shared_events": 21874,
+      "scores": {
+        "identity": 3.332972553155445e-05,
+        "rotation": 3.2310607022902485e-05,
+        "measured": 3.2255360503614965e-05,
+        "constant": 3.2210177332858824e-05,
+        "shuffle": 3.102779176345815e-05,
+        "half": 3.219247637218688e-05,
+        "double": 3.228266561091985e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9694231352824334,
+        "measured": 0.9677655602977485,
+        "constant": 0.9664099184484519,
+        "shuffle": 0.9309345117193666,
+        "half": 0.9658788321466706,
+        "double": 0.9685848021867653
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_169",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.41325943738160326,
+      "events": 10331,
+      "shared_events": 8631,
+      "scores": {
+        "identity": 8.711927604030879e-05,
+        "rotation": 8.681548536564022e-05,
+        "measured": 8.365917577279265e-05,
+        "constant": 8.748126860745977e-05,
+        "shuffle": 7.593374534878788e-05,
+        "half": 8.001653824805756e-05,
+        "double": 8.542507586040584e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.996512933893895,
+        "measured": 0.9602831838740807,
+        "constant": 1.0041551374575644,
+        "shuffle": 0.8716067074943835,
+        "half": 0.918471110928827,
+        "double": 0.9805530962043455
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_174",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.3898581195985924,
+      "events": 18796,
+      "shared_events": 16297,
+      "scores": {
+        "identity": 4.983562227650861e-05,
+        "rotation": 4.9719628847056014e-05,
+        "measured": 6.143126548491808e-05,
+        "constant": 6.022510161356392e-05,
+        "shuffle": 5.021594434342989e-05,
+        "half": 6.996602885844214e-05,
+        "double": 5.440909850275823e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9976724795607244,
+        "measured": 1.2326778051264626,
+        "constant": 1.2084749595261435,
+        "shuffle": 1.0076315304103378,
+        "half": 1.403936093548541,
+        "double": 1.0917712274339446
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_177",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.38433088195003867,
+      "events": 15469,
+      "shared_events": 13974,
+      "scores": {
+        "identity": 3.9075624444712966e-05,
+        "rotation": 3.8950669464873625e-05,
+        "measured": 3.9110698241234454e-05,
+        "constant": 3.85424662422252e-05,
+        "shuffle": 3.5299644362937237e-05,
+        "half": 3.663844595486113e-05,
+        "double": 3.874463109870523e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9968022269224095,
+        "measured": 1.0008975876142712,
+        "constant": 0.9863557342956318,
+        "shuffle": 0.9033673770941714,
+        "half": 0.937629186366551,
+        "double": 0.9915294163379001
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_178",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.24335226345848704,
+      "events": 12729,
+      "shared_events": 11446,
+      "scores": {
+        "identity": 9.312573386812042e-05,
+        "rotation": 9.246755133476064e-05,
+        "measured": 9.339257578071513e-05,
+        "constant": 9.133120770945875e-05,
+        "shuffle": 8.528224696885639e-05,
+        "half": 8.801719877565774e-05,
+        "double": 9.304019221002027e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9929323237947111,
+        "measured": 1.0028653939304533,
+        "constant": 0.9807300722998544,
+        "shuffle": 0.9157753010529662,
+        "half": 0.9451436796224649,
+        "double": 0.9990814390980125
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_179",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.26760459934338165,
+      "events": 8330,
+      "shared_events": 7409,
+      "scores": {
+        "identity": 5.8967345100827675e-05,
+        "rotation": 5.8103155219736033e-05,
+        "measured": 5.7407713419912475e-05,
+        "constant": 5.8959774795147524e-05,
+        "shuffle": 5.3798863176009716e-05,
+        "half": 5.552288471311195e-05,
+        "double": 5.757865146872584e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9853446025149348,
+        "measured": 0.9735509258853625,
+        "constant": 0.9998716186786567,
+        "shuffle": 0.9123500996020691,
+        "half": 0.9415869854437896,
+        "double": 0.9764497853900778
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_179",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.3814542722005991,
+      "events": 7082,
+      "shared_events": 6099,
+      "scores": {
+        "identity": 6.093725759627684e-05,
+        "rotation": 6.083316603416216e-05,
+        "measured": 6.045017368222431e-05,
+        "constant": 5.919343763062134e-05,
+        "shuffle": 5.236717300031079e-05,
+        "half": 5.801358694926233e-05,
+        "double": 6.019286438144547e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9982918239805882,
+        "measured": 0.9920067962808636,
+        "constant": 0.9713833533959026,
+        "shuffle": 0.8593621548783044,
+        "half": 0.9520216241698225,
+        "double": 0.9877842678815127
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_180",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.20347669683700734,
+      "events": 6885,
+      "shared_events": 6032,
+      "scores": {
+        "identity": 7.841454941748855e-05,
+        "rotation": 7.773186279925791e-05,
+        "measured": 7.462553410754594e-05,
+        "constant": 7.07289620828382e-05,
+        "shuffle": 6.871998153074977e-05,
+        "half": 7.331925118585568e-05,
+        "double": 7.583619058479867e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9912938781985988,
+        "measured": 0.9516796903369368,
+        "constant": 0.9019877383502983,
+        "shuffle": 0.8763677409516986,
+        "half": 0.9350210098829378,
+        "double": 0.9671188720480636
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_189",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.3830818143365131,
+      "events": 7685,
+      "shared_events": 6795,
+      "scores": {
+        "identity": 0.0001121356985404848,
+        "rotation": 0.0001118142441386547,
+        "measured": 0.0001114972850576443,
+        "constant": 0.00010715858552703324,
+        "shuffle": 9.393821796050093e-05,
+        "half": 0.00010707141042274198,
+        "double": 0.00011061694865570545
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9971333446349911,
+        "measured": 0.9943067774923611,
+        "constant": 0.955615267232186,
+        "shuffle": 0.8377191133881958,
+        "half": 0.9548378599887668,
+        "double": 0.9864561428292077
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_199",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.3962129885305165,
+      "events": 10114,
+      "shared_events": 8460,
+      "scores": {
+        "identity": 0.0001122847709651911,
+        "rotation": 0.00011186465844947849,
+        "measured": 0.00012858819253269834,
+        "constant": 0.00013016815517204517,
+        "shuffle": 9.126005227961113e-05,
+        "half": 0.0001121386037552612,
+        "double": 0.00012211171461606424
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9962585085038572,
+        "measured": 1.145197086188664,
+        "constant": 1.1592681184913136,
+        "shuffle": 0.8127553852151709,
+        "half": 0.99869824546398,
+        "double": 1.0875180451133444
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_200",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.3782483417327139,
+      "events": 18854,
+      "shared_events": 17992,
+      "scores": {
+        "identity": 7.549311326040879e-05,
+        "rotation": 7.51759849301173e-05,
+        "measured": 9.275321425199769e-05,
+        "constant": 8.997399639182744e-05,
+        "shuffle": 7.104679238083451e-05,
+        "half": 8.565346495473472e-05,
+        "double": 8.34392816629862e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9957992415917784,
+        "measured": 1.2286314638005624,
+        "constant": 1.191817273205673,
+        "shuffle": 0.9411029604218737,
+        "half": 1.1345864709444216,
+        "double": 1.1052568646250898
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_204",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.28595154203369605,
+      "events": 14732,
+      "shared_events": 13823,
+      "scores": {
+        "identity": 4.3848030361611755e-05,
+        "rotation": 4.342923973524251e-05,
+        "measured": 4.352363182533278e-05,
+        "constant": 4.361093618259599e-05,
+        "shuffle": 3.953263941693315e-05,
+        "half": 4.188172107059221e-05,
+        "double": 4.3296160794843586e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9904490435963598,
+        "measured": 0.9926017535199715,
+        "constant": 0.9945928203146078,
+        "shuffle": 0.9015830150387631,
+        "half": 0.9551562687125619,
+        "double": 0.9874140397592107
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_206",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.2898014423142123,
+      "events": 23693,
+      "shared_events": 22975,
+      "scores": {
+        "identity": 3.320771103511235e-05,
+        "rotation": 3.3042333734245534e-05,
+        "measured": 3.457073191444954e-05,
+        "constant": 3.3825582661981626e-05,
+        "shuffle": 3.016240620859642e-05,
+        "half": 3.228147474494245e-05,
+        "double": 3.3878729157833006e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9950199126735368,
+        "measured": 1.041045312575022,
+        "constant": 1.0186062696768219,
+        "shuffle": 0.9082952503623041,
+        "half": 0.9721077948073406,
+        "double": 1.02020669602946
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_206",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.2994779734725803,
+      "events": 31696,
+      "shared_events": 29594,
+      "scores": {
+        "identity": 3.1990730390961874e-05,
+        "rotation": 3.117985867459062e-05,
+        "measured": 3.604539539296713e-05,
+        "constant": 3.584410626958375e-05,
+        "shuffle": 2.950965290755724e-05,
+        "half": 3.064597888675741e-05,
+        "double": 3.427297764308559e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9746529164398089,
+        "measured": 1.126744996205238,
+        "constant": 1.1204528884314109,
+        "shuffle": 0.9224438625475836,
+        "half": 0.9579643388015802,
+        "double": 1.0713408923219991
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_207",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.39311604014831675,
+      "events": 25337,
+      "shared_events": 22649,
+      "scores": {
+        "identity": 2.9464029295012394e-05,
+        "rotation": 3.157414339296277e-05,
+        "measured": 3.640353821211543e-05,
+        "constant": 3.538018720668528e-05,
+        "shuffle": 2.872836182265347e-05,
+        "half": 3.1992163891853174e-05,
+        "double": 3.441198305623209e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0716166168863936,
+        "measured": 1.2355247765884396,
+        "constant": 1.2007925614123103,
+        "shuffle": 0.9750316745549986,
+        "half": 1.085804102742619,
+        "double": 1.1679320133603475
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_208",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.38842672262389255,
+      "events": 48067,
+      "shared_events": 39815,
+      "scores": {
+        "identity": 2.66560624323363e-05,
+        "rotation": 2.846556745088349e-05,
+        "measured": 3.976683074370595e-05,
+        "constant": 3.4601038723713516e-05,
+        "shuffle": 2.8432166246138246e-05,
+        "half": 2.9928540273805388e-05,
+        "double": 3.396776080457758e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0678834326390267,
+        "measured": 1.4918493999123088,
+        "constant": 1.2980551351702725,
+        "shuffle": 1.0666303891773365,
+        "half": 1.1227667383273858,
+        "double": 1.27429776587601
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_209",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.3807310542806216,
+      "events": 14419,
+      "shared_events": 12096,
+      "scores": {
+        "identity": 4.1158536653387244e-05,
+        "rotation": 4.6268156247557534e-05,
+        "measured": 4.8296976417013344e-05,
+        "constant": 4.8164013323081904e-05,
+        "shuffle": 4.116304287586297e-05,
+        "half": 4.6163989427384586e-05,
+        "double": 4.75974065034364e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.1241448314161524,
+        "measured": 1.1734376473036883,
+        "constant": 1.1702071365823967,
+        "shuffle": 1.0001094845162664,
+        "half": 1.12161396349317,
+        "double": 1.1564406894315387
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_210",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.382868740089139,
+      "events": 19699,
+      "shared_events": 17333,
+      "scores": {
+        "identity": 4.818742817890473e-05,
+        "rotation": 4.8102929875335383e-05,
+        "measured": 5.15814524869813e-05,
+        "constant": 5.2483396538588246e-05,
+        "shuffle": 4.409486290851639e-05,
+        "half": 5.05918182215787e-05,
+        "double": 4.943748040012957e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9982464657948619,
+        "measured": 1.070433813057539,
+        "constant": 1.089151227239892,
+        "shuffle": 0.9150698548344615,
+        "half": 1.049896625189193,
+        "double": 1.0259414595977978
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_211",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.2908783547240264,
+      "events": 16431,
+      "shared_events": 15842,
+      "scores": {
+        "identity": 3.721118353410491e-05,
+        "rotation": 3.686488246463507e-05,
+        "measured": 3.82432028328438e-05,
+        "constant": 3.763017889754848e-05,
+        "shuffle": 3.332483519362762e-05,
+        "half": 3.55194442570869e-05,
+        "double": 3.7526158713105944e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9906936292646417,
+        "measured": 1.0277341164865939,
+        "constant": 1.011259931118814,
+        "shuffle": 0.895559668589542,
+        "half": 0.9545368054346485,
+        "double": 1.008464529990355
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_212",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.28308379061962113,
+      "events": 12480,
+      "shared_events": 12104,
+      "scores": {
+        "identity": 4.177792576421632e-05,
+        "rotation": 4.1173673647061514e-05,
+        "measured": 4.028612270150221e-05,
+        "constant": 3.954352156875932e-05,
+        "shuffle": 3.76236098879018e-05,
+        "half": 3.9198074469186914e-05,
+        "double": 4.051090718334573e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9855365697051346,
+        "measured": 0.964292074452584,
+        "constant": 0.9465171103020434,
+        "shuffle": 0.9005619402992769,
+        "half": 0.9382484590166249,
+        "double": 0.9696725350123576
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_212",
+      "frame": 125,
+      "event_frame": 127,
+      "motion_m": 0.16516971838351838,
+      "events": 14695,
+      "shared_events": 13629,
+      "scores": {
+        "identity": 2.923100054103882e-05,
+        "rotation": 2.8320051826230248e-05,
+        "measured": 2.767335824707249e-05,
+        "constant": 2.751568408992334e-05,
+        "shuffle": 2.6898091762108487e-05,
+        "half": 2.7454045356559646e-05,
+        "double": 2.7927849221683496e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9688362116264324,
+        "measured": 0.9467126589875198,
+        "constant": 0.9413185857696774,
+        "shuffle": 0.9201905943775325,
+        "half": 0.9392099089463455,
+        "double": 0.9554188602772674
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_213",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.19662374767973115,
+      "events": 8714,
+      "shared_events": 8124,
+      "scores": {
+        "identity": 5.0362746706484856e-05,
+        "rotation": 4.936633222448352e-05,
+        "measured": 4.889159629142999e-05,
+        "constant": 4.806220248841488e-05,
+        "shuffle": 4.5789904672469714e-05,
+        "half": 4.778352927556589e-05,
+        "double": 4.909706100712424e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9802152474365932,
+        "measured": 0.970788916187817,
+        "constant": 0.9543205172768356,
+        "shuffle": 0.9092018936007251,
+        "half": 0.9487871968947466,
+        "double": 0.9748686125731573
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_214",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.39033845349840307,
+      "events": 38319,
+      "shared_events": 33745,
+      "scores": {
+        "identity": 2.5172997971036927e-05,
+        "rotation": 2.672078808061374e-05,
+        "measured": 3.230480670097041e-05,
+        "constant": 3.193215330700532e-05,
+        "shuffle": 2.6066181131386105e-05,
+        "half": 2.606558139476182e-05,
+        "double": 3.007096645405221e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0614861253855277,
+        "measured": 1.2833118541597255,
+        "constant": 1.2685081587717606,
+        "shuffle": 1.0354817952703463,
+        "half": 1.035457970669678,
+        "double": 1.1945723146941296
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_215",
+      "frame": 158,
+      "event_frame": 160,
+      "motion_m": 0.47268587907034126,
+      "events": 18362,
+      "shared_events": 17129,
+      "scores": {
+        "identity": 5.489685600268448e-05,
+        "rotation": 5.472224345532901e-05,
+        "measured": 5.800523718176225e-05,
+        "constant": 5.9351197812188316e-05,
+        "shuffle": 4.3982784963625824e-05,
+        "half": 5.046880230415574e-05,
+        "double": 5.7309457577183625e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9968192614282514,
+        "measured": 1.0566222076347282,
+        "constant": 1.0811401987991083,
+        "shuffle": 0.8011895063986005,
+        "half": 0.9193386648898034,
+        "double": 1.0439479006663182
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_216",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.40570888548933953,
+      "events": 13008,
+      "shared_events": 11717,
+      "scores": {
+        "identity": 4.917158867223132e-05,
+        "rotation": 4.870723590590189e-05,
+        "measured": 5.476976409344417e-05,
+        "constant": 5.375435977465231e-05,
+        "shuffle": 4.349148619024919e-05,
+        "half": 5.120233368684679e-05,
+        "double": 5.126366289914449e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9905564823332286,
+        "measured": 1.1138497976652584,
+        "constant": 1.0931995737003515,
+        "shuffle": 0.8844840560299029,
+        "half": 1.0412991540328713,
+        "double": 1.042546402981985
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_219",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.278121527074218,
+      "events": 15459,
+      "shared_events": 14352,
+      "scores": {
+        "identity": 7.99277902158749e-05,
+        "rotation": 7.916011453026275e-05,
+        "measured": 7.812740929176065e-05,
+        "constant": 7.583482071237807e-05,
+        "shuffle": 7.447850045249653e-05,
+        "half": 7.6640812021295e-05,
+        "double": 7.860331117252658e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9903953845897809,
+        "measured": 0.9774749067971021,
+        "constant": 0.9487916594160525,
+        "shuffle": 0.9318223392807368,
+        "half": 0.9588756528148447,
+        "double": 0.9834290546533182
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_220",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.2811738109331011,
+      "events": 16421,
+      "shared_events": 15299,
+      "scores": {
+        "identity": 4.2890912091240044e-05,
+        "rotation": 4.2531891838475394e-05,
+        "measured": 4.213132280890954e-05,
+        "constant": 4.1569677340235415e-05,
+        "shuffle": 3.9193051750371094e-05,
+        "half": 4.127624738529981e-05,
+        "double": 4.211568739468896e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9916294563286292,
+        "measured": 0.9822902044909966,
+        "constant": 0.9691954615422022,
+        "shuffle": 0.9137845254257442,
+        "half": 0.9623541531943778,
+        "double": 0.9819256653973228
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_220",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.3335387773298165,
+      "events": 42696,
+      "shared_events": 34880,
+      "scores": {
+        "identity": 3.4711224666543846e-05,
+        "rotation": 4.050016835338402e-05,
+        "measured": 3.929826432579217e-05,
+        "constant": 3.9112044608540834e-05,
+        "shuffle": 3.596996269534295e-05,
+        "half": 3.77008100467776e-05,
+        "double": 4.0005369163118586e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.1667744005707699,
+        "measured": 1.1321485975592647,
+        "constant": 1.1267837705028796,
+        "shuffle": 1.0362631408396354,
+        "half": 1.0861273380283596,
+        "double": 1.1525196689956452
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_221",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.3187745506230284,
+      "events": 19693,
+      "shared_events": 18720,
+      "scores": {
+        "identity": 2.408243026493526e-05,
+        "rotation": 2.2793991752004444e-05,
+        "measured": 2.3191259888926296e-05,
+        "constant": 2.3164659532519243e-05,
+        "shuffle": 2.1909583042626833e-05,
+        "half": 2.25946725814369e-05,
+        "double": 2.306170268778121e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9464988168238643,
+        "measured": 0.9629949981706566,
+        "constant": 0.9618904436836543,
+        "shuffle": 0.9097745867670108,
+        "half": 0.9382222779374314,
+        "double": 0.9576152586792597
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_222",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.38910019232692356,
+      "events": 27644,
+      "shared_events": 24200,
+      "scores": {
+        "identity": 3.3908447610180645e-05,
+        "rotation": 3.635207981916174e-05,
+        "measured": 4.357779198288588e-05,
+        "constant": 4.284033274515644e-05,
+        "shuffle": 3.405258550898712e-05,
+        "half": 3.7914975233986316e-05,
+        "double": 4.056450361419583e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0720655878167487,
+        "measured": 1.2851603377384377,
+        "constant": 1.2634117974865382,
+        "shuffle": 1.0042507961574507,
+        "half": 1.1181572117327705,
+        "double": 1.1962949197950536
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_228",
+      "frame": 87,
+      "event_frame": 89,
+      "motion_m": 0.31586269625283375,
+      "events": 16516,
+      "shared_events": 15669,
+      "scores": {
+        "identity": 6.31686858633501e-05,
+        "rotation": 6.311826953721361e-05,
+        "measured": 7.20510868926193e-05,
+        "constant": 7.194014615148388e-05,
+        "shuffle": 6.235669979373705e-05,
+        "half": 7.47758803886848e-05,
+        "double": 6.72251371409421e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9992018778695895,
+        "measured": 1.140613991060129,
+        "constant": 1.1388577293994793,
+        "shuffle": 0.9871457501685316,
+        "half": 1.1837491846900852,
+        "double": 1.0642161732850852
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_23",
+      "frame": 80,
+      "event_frame": 82,
+      "motion_m": 0.38822821679146885,
+      "events": 13257,
+      "shared_events": 11821,
+      "scores": {
+        "identity": 5.7115456091724587e-05,
+        "rotation": 5.6914809341614985e-05,
+        "measured": 5.7001193226612396e-05,
+        "constant": 5.5968705799108655e-05,
+        "shuffle": 5.148683868608686e-05,
+        "half": 5.4290977910229895e-05,
+        "double": 5.6853945997130876e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9964869973236776,
+        "measured": 0.9979994405554831,
+        "constant": 0.9799222422250414,
+        "shuffle": 0.9014519397936971,
+        "half": 0.9505479186411693,
+        "double": 0.9954213778110476
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_230",
+      "frame": 49,
+      "event_frame": 51,
+      "motion_m": 0.18945108404871275,
+      "events": 10387,
+      "shared_events": 9692,
+      "scores": {
+        "identity": 7.866258593918721e-05,
+        "rotation": 7.850279444122955e-05,
+        "measured": 7.839498515422231e-05,
+        "constant": 7.621022114840917e-05,
+        "shuffle": 7.217169708587813e-05,
+        "half": 7.587835209566237e-05,
+        "double": 7.837567733941846e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9979686467708906,
+        "measured": 0.9965981186383603,
+        "constant": 0.9688242541038007,
+        "shuffle": 0.9174844206326107,
+        "half": 0.9646053608550665,
+        "double": 0.9963526675821394
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_231",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.23549136159696663,
+      "events": 56534,
+      "shared_events": 51993,
+      "scores": {
+        "identity": 3.1581548556204944e-05,
+        "rotation": 4.682493244061773e-05,
+        "measured": 4.7836392374778015e-05,
+        "constant": 4.699817199603153e-05,
+        "shuffle": 3.968329870310106e-05,
+        "half": 4.558402608022138e-05,
+        "double": 4.773970347883212e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.4826673985692782,
+        "measured": 1.5146943250627722,
+        "constant": 1.488152865980906,
+        "shuffle": 1.2565342903460741,
+        "half": 1.4433752670201259,
+        "double": 1.5116327622083154
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_231",
+      "frame": 136,
+      "event_frame": 138,
+      "motion_m": 0.16408785347743868,
+      "events": 24331,
+      "shared_events": 22455,
+      "scores": {
+        "identity": 2.896938702201723e-05,
+        "rotation": 2.8218102643800624e-05,
+        "measured": 2.816539116321205e-05,
+        "constant": 2.782219430674732e-05,
+        "shuffle": 2.7165920597850255e-05,
+        "half": 2.7907907418889184e-05,
+        "double": 2.824363093806143e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9740662659639426,
+        "measured": 0.9722467079405536,
+        "constant": 0.9603998277768865,
+        "shuffle": 0.9377457858256956,
+        "half": 0.963358575646723,
+        "double": 0.9749474822023603
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_232",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.35773130363446237,
+      "events": 46681,
+      "shared_events": 41097,
+      "scores": {
+        "identity": 3.502980366086122e-05,
+        "rotation": 5.4541487802129803e-05,
+        "measured": 5.7777968215874614e-05,
+        "constant": 5.757096528909748e-05,
+        "shuffle": 4.783178205824362e-05,
+        "half": 5.328855795375311e-05,
+        "double": 5.776303257116539e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.5570023837464146,
+        "measured": 1.649394577692992,
+        "constant": 1.643485240353245,
+        "shuffle": 1.365459610374181,
+        "half": 1.5212348453237945,
+        "double": 1.6489682080549026
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_233",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.37110319613089787,
+      "events": 17239,
+      "shared_events": 15915,
+      "scores": {
+        "identity": 3.7918337365440764e-05,
+        "rotation": 3.7858446105679546e-05,
+        "measured": 3.751751505313455e-05,
+        "constant": 3.699258471318004e-05,
+        "shuffle": 3.286722267419201e-05,
+        "half": 3.339163653887203e-05,
+        "double": 3.825579370752656e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.998420519887673,
+        "measured": 0.989429327862051,
+        "constant": 0.9755856211906468,
+        "shuffle": 0.8667896579280819,
+        "half": 0.8806197438737274,
+        "double": 1.0088995553479452
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_234",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.40058675892381945,
+      "events": 17365,
+      "shared_events": 15598,
+      "scores": {
+        "identity": 6.505366663081492e-05,
+        "rotation": 6.49396176701253e-05,
+        "measured": 7.219078413947851e-05,
+        "constant": 7.009880878439836e-05,
+        "shuffle": 5.8281617737025235e-05,
+        "half": 6.14166540813529e-05,
+        "double": 6.889161107001853e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.998246848077959,
+        "measured": 1.1097112257971151,
+        "constant": 1.0775535402518515,
+        "shuffle": 0.8959005810968098,
+        "half": 0.9440921205855717,
+        "double": 1.0589965890928834
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_235",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.3971769765679254,
+      "events": 13495,
+      "shared_events": 12060,
+      "scores": {
+        "identity": 5.2090328572251734e-05,
+        "rotation": 5.178653112104974e-05,
+        "measured": 5.6472445909572285e-05,
+        "constant": 5.48993801576438e-05,
+        "shuffle": 4.357458146233256e-05,
+        "half": 4.889094555482307e-05,
+        "double": 5.441782245057366e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9941678722417614,
+        "measured": 1.0841253541190923,
+        "constant": 1.0539265476410995,
+        "shuffle": 0.8365196123094629,
+        "half": 0.9385800952859998,
+        "double": 1.0446818813034282
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_236",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.401790317855687,
+      "events": 25913,
+      "shared_events": 23969,
+      "scores": {
+        "identity": 4.920009190582918e-05,
+        "rotation": 4.8918474765710755e-05,
+        "measured": 5.798563158708176e-05,
+        "constant": 5.4937529495851576e-05,
+        "shuffle": 5.025537316116614e-05,
+        "half": 6.742138434941257e-05,
+        "double": 5.2130993204860136e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9942760850801365,
+        "measured": 1.1785675461352476,
+        "constant": 1.1166143673268754,
+        "shuffle": 1.021448765936389,
+        "half": 1.3703507806135733,
+        "double": 1.0595710533354452
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_237",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.28320537065964957,
+      "events": 19819,
+      "shared_events": 18370,
+      "scores": {
+        "identity": 3.0737325138568244e-05,
+        "rotation": 3.052524103179852e-05,
+        "measured": 3.117575742420393e-05,
+        "constant": 3.0315882572747266e-05,
+        "shuffle": 2.780320857734166e-05,
+        "half": 2.955066436699878e-05,
+        "double": 3.0765838687299156e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9931001118082455,
+        "measured": 1.01426383992944,
+        "constant": 0.9862888991178947,
+        "shuffle": 0.9045422284470372,
+        "half": 0.9613934925625497,
+        "double": 1.0009276522469788
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_237",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.3732619493724899,
+      "events": 18256,
+      "shared_events": 16550,
+      "scores": {
+        "identity": 3.653945631076072e-05,
+        "rotation": 3.5508737114961855e-05,
+        "measured": 3.928850595434044e-05,
+        "constant": 3.879254782072547e-05,
+        "shuffle": 3.1752646231055996e-05,
+        "half": 3.3934623364742614e-05,
+        "double": 3.788783499387951e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9717916110455282,
+        "measured": 1.0752350998383668,
+        "constant": 1.0616618783487817,
+        "shuffle": 0.868996132865419,
+        "half": 0.9287117760082546,
+        "double": 1.0369019908684767
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_24",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.197834998533451,
+      "events": 15373,
+      "shared_events": 14529,
+      "scores": {
+        "identity": 4.049893027363686e-05,
+        "rotation": 4.03295753124925e-05,
+        "measured": 4.180502170998936e-05,
+        "constant": 4.0401156760929224e-05,
+        "shuffle": 3.826130490630093e-05,
+        "half": 3.7891585158422206e-05,
+        "double": 4.099499232543947e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9958182855695178,
+        "measured": 1.0322500230877139,
+        "constant": 0.9975857754254985,
+        "shuffle": 0.9447485315731281,
+        "half": 0.9356194077819401,
+        "double": 1.012248769250222
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_242",
+      "frame": 119,
+      "event_frame": 121,
+      "motion_m": 0.36214923588793296,
+      "events": 10210,
+      "shared_events": 8629,
+      "scores": {
+        "identity": 7.887013789229698e-05,
+        "rotation": 7.756723340868185e-05,
+        "measured": 8.204946842329952e-05,
+        "constant": 8.267939548898386e-05,
+        "shuffle": 6.336349909571849e-05,
+        "half": 7.638394887256169e-05,
+        "double": 8.056396042775863e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9834803828364755,
+        "measured": 1.0403109543861093,
+        "constant": 1.0482978437528372,
+        "shuffle": 0.8033902410852386,
+        "half": 0.9684774353617795,
+        "double": 1.0214760945108867
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_243",
+      "frame": 117,
+      "event_frame": 119,
+      "motion_m": 0.3770333878145334,
+      "events": 15877,
+      "shared_events": 13452,
+      "scores": {
+        "identity": 6.549676084074339e-05,
+        "rotation": 6.536533405178344e-05,
+        "measured": 7.150606662621673e-05,
+        "constant": 7.022743622186457e-05,
+        "shuffle": 5.7586843736316396e-05,
+        "half": 7.183489607256904e-05,
+        "double": 6.812416915477143e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9979933849052547,
+        "measured": 1.0917496637747488,
+        "constant": 1.0722276234793335,
+        "shuffle": 0.8792319344820715,
+        "half": 1.0967702089457056,
+        "double": 1.0401150878349028
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_244",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.3887436578018198,
+      "events": 20781,
+      "shared_events": 18424,
+      "scores": {
+        "identity": 4.700177974335925e-05,
+        "rotation": 6.45588789397199e-05,
+        "measured": 6.634238063546657e-05,
+        "constant": 6.558519369753264e-05,
+        "shuffle": 5.758981671492886e-05,
+        "half": 6.344597607352199e-05,
+        "double": 6.579464790577711e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.3735411572120575,
+        "measured": 1.411486564928212,
+        "constant": 1.3953768145726224,
+        "shuffle": 1.2252688521452333,
+        "half": 1.3498632694326025,
+        "double": 1.3998331183421422
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_245",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.4449840872098073,
+      "events": 14718,
+      "shared_events": 13882,
+      "scores": {
+        "identity": 4.537574724772916e-05,
+        "rotation": 4.50815181810735e-05,
+        "measured": 4.436533831829881e-05,
+        "constant": 4.348716541920707e-05,
+        "shuffle": 3.8969612966177564e-05,
+        "half": 4.217325701220634e-05,
+        "double": 4.459058833782909e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9935157196409502,
+        "measured": 0.9777324013219217,
+        "constant": 0.9583790473309153,
+        "shuffle": 0.8588203022513928,
+        "half": 0.9294228650816745,
+        "double": 0.9826965073299291
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_249",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.26777097823129853,
+      "events": 12597,
+      "shared_events": 11531,
+      "scores": {
+        "identity": 4.1275466767377097e-05,
+        "rotation": 4.075797874851206e-05,
+        "measured": 4.2598948765924936e-05,
+        "constant": 4.166352764969566e-05,
+        "shuffle": 3.754544006530392e-05,
+        "half": 3.9266722831942034e-05,
+        "double": 4.18046697042227e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9874625762130923,
+        "measured": 1.03206461615581,
+        "constant": 1.0094017321355957,
+        "shuffle": 0.9096309019811915,
+        "half": 0.9513332230315875,
+        "double": 1.0128212465731308
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_249",
+      "frame": 212,
+      "event_frame": 214,
+      "motion_m": 0.1851330362153968,
+      "events": 10606,
+      "shared_events": 8967,
+      "scores": {
+        "identity": 4.70254750310117e-05,
+        "rotation": 4.6072428238407526e-05,
+        "measured": 4.766671159138338e-05,
+        "constant": 4.7349107128828944e-05,
+        "shuffle": 4.2900031569986235e-05,
+        "half": 4.436760995316648e-05,
+        "double": 4.704655732492856e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9797333936132346,
+        "measured": 1.0136359400930837,
+        "constant": 1.0068820590882668,
+        "shuffle": 0.9122721576272248,
+        "half": 0.9434803141043774,
+        "double": 1.0004483164476905
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_250",
+      "frame": 218,
+      "event_frame": 220,
+      "motion_m": 0.1786858150123271,
+      "events": 15928,
+      "shared_events": 13210,
+      "scores": {
+        "identity": 4.8614962640316803e-05,
+        "rotation": 5.1128311573467367e-05,
+        "measured": 5.826766796596331e-05,
+        "constant": 5.692516450188181e-05,
+        "shuffle": 4.802734111812517e-05,
+        "half": 4.918661202005992e-05,
+        "double": 5.646999810080426e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.051699081859753,
+        "measured": 1.1985542063883319,
+        "constant": 1.1709391802488662,
+        "shuffle": 0.9879127435201541,
+        "half": 1.0117587127233343,
+        "double": 1.1615764989598738
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_270",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.6038501439328617,
+      "events": 18873,
+      "shared_events": 16088,
+      "scores": {
+        "identity": 4.310419823450354e-05,
+        "rotation": 4.27172392819681e-05,
+        "measured": 4.8300055554310957e-05,
+        "constant": 4.650720729531144e-05,
+        "shuffle": 3.665710109170509e-05,
+        "half": 3.716978087719851e-05,
+        "double": 4.7785254306648904e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.991022708497436,
+        "measured": 1.1205417925080046,
+        "constant": 1.0789484365836992,
+        "shuffle": 0.850429948662454,
+        "half": 0.862323912742339,
+        "double": 1.108598611362137
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_272",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.5356829650925619,
+      "events": 12479,
+      "shared_events": 10648,
+      "scores": {
+        "identity": 5.257145085125216e-05,
+        "rotation": 5.2280756526750914e-05,
+        "measured": 5.429888503217994e-05,
+        "constant": 6.083136432042863e-05,
+        "shuffle": 4.310373345787456e-05,
+        "half": 5.293158904352614e-05,
+        "double": 5.329707215670867e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9944704907360509,
+        "measured": 1.0328587884290175,
+        "constant": 1.1571178526639376,
+        "shuffle": 0.8199076259058181,
+        "half": 1.0068504518411137,
+        "double": 1.013802573330335
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_273",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.39277693757943644,
+      "events": 8080,
+      "shared_events": 6355,
+      "scores": {
+        "identity": 6.460786614702476e-05,
+        "rotation": 6.375977486907815e-05,
+        "measured": 6.35738433319173e-05,
+        "constant": 6.753983254985782e-05,
+        "shuffle": 5.8742652177067424e-05,
+        "half": 6.162623724696733e-05,
+        "double": 6.407138910553707e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9868732504488438,
+        "measured": 0.9839954037058833,
+        "constant": 1.0453809509226157,
+        "shuffle": 0.9092182683048194,
+        "half": 0.9538503733698264,
+        "double": 0.9916964129372907
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_280",
+      "frame": 71,
+      "event_frame": 73,
+      "motion_m": 0.38722232481321206,
+      "events": 17891,
+      "shared_events": 17015,
+      "scores": {
+        "identity": 3.8713078042428294e-05,
+        "rotation": 3.862294948859653e-05,
+        "measured": 3.985531373338309e-05,
+        "constant": 3.9246479671086566e-05,
+        "shuffle": 3.417067071307389e-05,
+        "half": 3.718224267830903e-05,
+        "double": 3.923383373260909e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9976718835497145,
+        "measured": 1.029505163337902,
+        "constant": 1.0137783316550981,
+        "shuffle": 0.8826647851566836,
+        "half": 0.9604568935995863,
+        "double": 1.0134516736078196
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_281",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.275689718188485,
+      "events": 13200,
+      "shared_events": 12759,
+      "scores": {
+        "identity": 4.286935801985617e-05,
+        "rotation": 4.2438130610550915e-05,
+        "measured": 4.2565472635807455e-05,
+        "constant": 4.192838959647475e-05,
+        "shuffle": 3.666174250765117e-05,
+        "half": 4.1374275051571004e-05,
+        "double": 4.216728035062294e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9899408941672156,
+        "measured": 0.9929113614459082,
+        "constant": 0.9780503262272885,
+        "shuffle": 0.8551969098923812,
+        "half": 0.9651246709224646,
+        "double": 0.9836228555391933
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_281",
+      "frame": 201,
+      "event_frame": 203,
+      "motion_m": 0.1705319862049573,
+      "events": 19369,
+      "shared_events": 18010,
+      "scores": {
+        "identity": 4.3892675016755815e-05,
+        "rotation": 4.311407447910516e-05,
+        "measured": 4.8385437866158904e-05,
+        "constant": 4.480787428302232e-05,
+        "shuffle": 4.118931619888899e-05,
+        "half": 4.108572401664874e-05,
+        "double": 4.679090391904688e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9822612648385312,
+        "measured": 1.1023579184382815,
+        "constant": 1.0208508427868006,
+        "shuffle": 0.9384097957840384,
+        "half": 0.936049671180088,
+        "double": 1.0660298990932926
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_289",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.3733663593050977,
+      "events": 32463,
+      "shared_events": 29651,
+      "scores": {
+        "identity": 4.5859158779354406e-05,
+        "rotation": 4.9256335138429545e-05,
+        "measured": 5.6442498306983024e-05,
+        "constant": 5.4852807631797535e-05,
+        "shuffle": 4.9461676981127094e-05,
+        "half": 6.398127580602455e-05,
+        "double": 5.22969288319986e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0740784708986972,
+        "measured": 1.230779190227824,
+        "constant": 1.1961145623214535,
+        "shuffle": 1.0785561335546026,
+        "half": 1.3951689806143728,
+        "double": 1.1403813376433423
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_290",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.37797428805076916,
+      "events": 15862,
+      "shared_events": 13288,
+      "scores": {
+        "identity": 5.8056930413718374e-05,
+        "rotation": 5.789209337841939e-05,
+        "measured": 7.070035644794943e-05,
+        "constant": 6.624103047917686e-05,
+        "shuffle": 5.338373229695034e-05,
+        "half": 5.84349970323413e-05,
+        "double": 6.396421911054015e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9971607690223313,
+        "measured": 1.2177763437393776,
+        "constant": 1.1409668063250662,
+        "shuffle": 0.9195066276589815,
+        "half": 1.0065119980668766,
+        "double": 1.1017499315710624
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_291",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.37660355625847103,
+      "events": 24630,
+      "shared_events": 21891,
+      "scores": {
+        "identity": 3.2391873236446994e-05,
+        "rotation": 3.385909145600661e-05,
+        "measured": 3.507721750675807e-05,
+        "constant": 3.44836111690271e-05,
+        "shuffle": 3.01399270703001e-05,
+        "half": 3.3510292225368364e-05,
+        "double": 3.467875902300964e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0452958743339584,
+        "measured": 1.0829017899245652,
+        "constant": 1.0645760100785557,
+        "shuffle": 0.9304780507842618,
+        "half": 1.0345277650587659,
+        "double": 1.070600603116385
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_292",
+      "frame": 69,
+      "event_frame": 71,
+      "motion_m": 0.39078488878790574,
+      "events": 30811,
+      "shared_events": 29219,
+      "scores": {
+        "identity": 2.1049956827794823e-05,
+        "rotation": 2.1294051306381337e-05,
+        "measured": 2.1794923564935915e-05,
+        "constant": 2.163734230383646e-05,
+        "shuffle": 1.9274790773367766e-05,
+        "half": 2.0561069001118894e-05,
+        "double": 2.1690512595387825e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.0115959610075878,
+        "measured": 1.0353904163906609,
+        "constant": 1.0279043553792966,
+        "shuffle": 0.9156688980908935,
+        "half": 0.9767748774652881,
+        "double": 1.0304302651465393
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_294",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.38378743235607404,
+      "events": 21654,
+      "shared_events": 20294,
+      "scores": {
+        "identity": 4.626369167884929e-05,
+        "rotation": 4.618654614368957e-05,
+        "measured": 5.232507666699324e-05,
+        "constant": 4.8868937314392376e-05,
+        "shuffle": 4.1337651554122376e-05,
+        "half": 4.4786432277610545e-05,
+        "double": 4.921661876070752e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.998332482074815,
+        "measured": 1.1310181865775117,
+        "constant": 1.0563129646814187,
+        "shuffle": 0.8935225455218269,
+        "half": 0.9680687090106536,
+        "double": 1.063828176582982
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_295",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.2926335836479374,
+      "events": 17034,
+      "shared_events": 16525,
+      "scores": {
+        "identity": 3.627132640372121e-05,
+        "rotation": 3.6011666855412854e-05,
+        "measured": 3.642613790684514e-05,
+        "constant": 3.60357807033173e-05,
+        "shuffle": 3.1875812813491856e-05,
+        "half": 3.46581717184898e-05,
+        "double": 3.612177820401563e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.992841189610267,
+        "measured": 1.0042681511395746,
+        "constant": 0.9935060080852255,
+        "shuffle": 0.878815747146804,
+        "half": 0.9555253461845854,
+        "double": 0.9958769580676201
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_296",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.2799584524139653,
+      "events": 9476,
+      "shared_events": 8683,
+      "scores": {
+        "identity": 5.693826697615281e-05,
+        "rotation": 5.57559324792161e-05,
+        "measured": 5.642641179920668e-05,
+        "constant": 5.5699920284242796e-05,
+        "shuffle": 4.9129198215778857e-05,
+        "half": 5.43311520964578e-05,
+        "double": 5.5966568975779515e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9792348000786202,
+        "measured": 0.9910103485032218,
+        "constant": 0.9782510645708857,
+        "shuffle": 0.8628502556348512,
+        "half": 0.9542115519464803,
+        "double": 0.9829341837752058
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_296",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.19694792548066367,
+      "events": 11826,
+      "shared_events": 10325,
+      "scores": {
+        "identity": 5.77802912163e-05,
+        "rotation": 5.762287171296109e-05,
+        "measured": 6.142775307184193e-05,
+        "constant": 5.862742998920917e-05,
+        "shuffle": 5.456072695301559e-05,
+        "half": 5.505059557347177e-05,
+        "double": 5.998415615362246e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9972755501915072,
+        "measured": 1.0631264013863773,
+        "constant": 1.0146613794267307,
+        "shuffle": 0.9442791963226354,
+        "half": 0.952757322862745,
+        "double": 1.0381421569696199
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_297",
+      "frame": 134,
+      "event_frame": 136,
+      "motion_m": 0.39392881385377737,
+      "events": 24616,
+      "shared_events": 21130,
+      "scores": {
+        "identity": 6.29175858561767e-05,
+        "rotation": 6.268963225106024e-05,
+        "measured": 7.734938886639283e-05,
+        "constant": 6.559757575335053e-05,
+        "shuffle": 6.297745044506158e-05,
+        "half": 0.00014164542481826415,
+        "double": 6.826636067487313e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9963769492739671,
+        "measured": 1.229376299389582,
+        "constant": 1.0425952436144008,
+        "shuffle": 1.0009514762537413,
+        "half": 2.2512851199035415,
+        "double": 1.0850123975023962
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_300",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.3836828300698153,
+      "events": 27790,
+      "shared_events": 24973,
+      "scores": {
+        "identity": 2.737520602329215e-05,
+        "rotation": 2.7233772654984625e-05,
+        "measured": 3.132398355015442e-05,
+        "constant": 3.091013788756793e-05,
+        "shuffle": 2.534504683886126e-05,
+        "half": 2.688263438750294e-05,
+        "double": 2.940068443091884e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9948335231454628,
+        "measured": 1.1442464952958695,
+        "constant": 1.1291289592950675,
+        "shuffle": 0.925839492031456,
+        "half": 0.9820066510049237,
+        "double": 1.0739895219748599
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_35",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.2111492472724877,
+      "events": 20645,
+      "shared_events": 20018,
+      "scores": {
+        "identity": 3.994101201451812e-05,
+        "rotation": 3.934962353530137e-05,
+        "measured": 3.954563468987272e-05,
+        "constant": 3.948127918393406e-05,
+        "shuffle": 3.715009955321833e-05,
+        "half": 3.879168454933776e-05,
+        "double": 3.9320507820298714e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9851934528098141,
+        "measured": 0.9901009687861269,
+        "constant": 0.9884897050075508,
+        "shuffle": 0.9301241425659089,
+        "half": 0.9712243779711293,
+        "double": 0.984464484926074
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_36",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.37266314918903576,
+      "events": 18724,
+      "shared_events": 17609,
+      "scores": {
+        "identity": 6.52162487984744e-05,
+        "rotation": 6.498939765207068e-05,
+        "measured": 7.373532312525187e-05,
+        "constant": 7.084261123254244e-05,
+        "shuffle": 5.9441805429906305e-05,
+        "half": 6.266453743401444e-05,
+        "double": 6.94901588119998e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9965215548182675,
+        "measured": 1.1306280947421918,
+        "constant": 1.0862724020121755,
+        "shuffle": 0.9114569838812444,
+        "half": 0.9608730736362185,
+        "double": 1.0655344349340343
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_37",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.27175276892509787,
+      "events": 9560,
+      "shared_events": 9202,
+      "scores": {
+        "identity": 5.957694836480003e-05,
+        "rotation": 5.895719067866736e-05,
+        "measured": 5.979051546700291e-05,
+        "constant": 5.870910057024969e-05,
+        "shuffle": 5.22200601674474e-05,
+        "half": 5.620277756321307e-05,
+        "double": 5.9340750623442666e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9895973576501806,
+        "measured": 1.003584727114507,
+        "constant": 0.9854331613422636,
+        "shuffle": 0.8765145177912584,
+        "half": 0.9433644908945936,
+        "double": 0.9960354172571734
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_38",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.27185475562116795,
+      "events": 11295,
+      "shared_events": 10755,
+      "scores": {
+        "identity": 4.497259014525548e-05,
+        "rotation": 4.449013499002156e-05,
+        "measured": 4.4927609189852086e-05,
+        "constant": 4.45035883781487e-05,
+        "shuffle": 3.997817768304518e-05,
+        "half": 4.25457922328633e-05,
+        "double": 4.459344617131796e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9892722399649285,
+        "measured": 0.9989998139920758,
+        "constant": 0.9895713863579578,
+        "shuffle": 0.8889454121704128,
+        "half": 0.9460382889988337,
+        "double": 0.9915694432383606
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_38",
+      "frame": 167,
+      "event_frame": 169,
+      "motion_m": 0.1662268116782506,
+      "events": 15999,
+      "shared_events": 15024,
+      "scores": {
+        "identity": 4.4400186440591835e-05,
+        "rotation": 4.2868049540388065e-05,
+        "measured": 4.533634386445051e-05,
+        "constant": 4.334392275960362e-05,
+        "shuffle": 4.210671796178992e-05,
+        "half": 4.15900307362706e-05,
+        "double": 4.474472308401283e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9654925570582052,
+        "measured": 1.0210845381271376,
+        "constant": 0.9762103773505205,
+        "shuffle": 0.9483455214344514,
+        "half": 0.9367084706258774,
+        "double": 1.0077598017270037
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_39",
+      "frame": 95,
+      "event_frame": 97,
+      "motion_m": 0.36891052158699766,
+      "events": 8403,
+      "shared_events": 7809,
+      "scores": {
+        "identity": 4.682447639070856e-05,
+        "rotation": 4.614161684802971e-05,
+        "measured": 4.568049301948721e-05,
+        "constant": 4.5365065435409746e-05,
+        "shuffle": 4.020833755995266e-05,
+        "half": 4.4946063680624026e-05,
+        "double": 4.5752659763374255e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9854166112402198,
+        "measured": 0.9755686884424327,
+        "constant": 0.9688323059264703,
+        "shuffle": 0.8587034102517214,
+        "half": 0.9598839569627889,
+        "double": 0.9771099068275542
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_43",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.37883680177867396,
+      "events": 25571,
+      "shared_events": 18879,
+      "scores": {
+        "identity": 8.644607107882899e-05,
+        "rotation": 8.637141003490085e-05,
+        "measured": 0.00010484271948735646,
+        "constant": 9.933969795565457e-05,
+        "shuffle": 7.830450615329476e-05,
+        "half": 8.946999613676184e-05,
+        "double": 9.600460829406983e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9991363280829727,
+        "measured": 1.212810694331635,
+        "constant": 1.149152260084418,
+        "shuffle": 0.9058191445379855,
+        "half": 1.034980479970864,
+        "double": 1.1105722573154835
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_44",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.3970904414281027,
+      "events": 17327,
+      "shared_events": 16056,
+      "scores": {
+        "identity": 6.655626738974842e-05,
+        "rotation": 6.635443576439375e-05,
+        "measured": 7.647092573338408e-05,
+        "constant": 7.342301187896718e-05,
+        "shuffle": 5.778520015898797e-05,
+        "half": 6.609625605238539e-05,
+        "double": 7.206777862781802e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9969675038389283,
+        "measured": 1.1489665621657563,
+        "constant": 1.1031720190828553,
+        "shuffle": 0.8682157582636395,
+        "half": 0.9930883843790511,
+        "double": 1.0828098007028342
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_51",
+      "frame": 48,
+      "event_frame": 50,
+      "motion_m": 0.24914253126045136,
+      "events": 14256,
+      "shared_events": 13154,
+      "scores": {
+        "identity": 7.19201843445878e-05,
+        "rotation": 7.065572397749486e-05,
+        "measured": 7.112786370409198e-05,
+        "constant": 7.013041618047907e-05,
+        "shuffle": 6.523110629436423e-05,
+        "half": 6.925411470784707e-05,
+        "double": 7.086555445163537e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.982418560538797,
+        "measured": 0.9889833341263474,
+        "constant": 0.9751145220160519,
+        "shuffle": 0.9069930352489851,
+        "half": 0.9629301612469886,
+        "double": 0.9853361069279323
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_52",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.2649441614120008,
+      "events": 14216,
+      "shared_events": 12547,
+      "scores": {
+        "identity": 0.000124328381356758,
+        "rotation": 0.00012214893770680672,
+        "measured": 0.00013163711113122793,
+        "constant": 0.000129095733889051,
+        "shuffle": 0.00011668502127624801,
+        "half": 0.00011661373569204696,
+        "double": 0.00012888228001469497
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9824702644225907,
+        "measured": 1.0587856907225204,
+        "constant": 1.0383448451614052,
+        "shuffle": 0.9385228055163246,
+        "half": 0.9379494401799217,
+        "double": 1.0366279895888748
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_65",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.26463953616318026,
+      "events": 16295,
+      "shared_events": 15271,
+      "scores": {
+        "identity": 5.3380137356415684e-05,
+        "rotation": 5.259095101544101e-05,
+        "measured": 5.194837821773753e-05,
+        "constant": 5.133476557184679e-05,
+        "shuffle": 4.8645526037722956e-05,
+        "half": 5.126570213178348e-05,
+        "double": 5.211098250613984e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9852157304185014,
+        "measured": 0.9731780544302763,
+        "constant": 0.9616829051804029,
+        "shuffle": 0.9113038753145194,
+        "half": 0.9603891010899005,
+        "double": 0.9762242116051186
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_65",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.38409717589969844,
+      "events": 25833,
+      "shared_events": 22534,
+      "scores": {
+        "identity": 5.924049815980749e-05,
+        "rotation": 5.915614076797884e-05,
+        "measured": 6.892799707157579e-05,
+        "constant": 6.353226056311054e-05,
+        "shuffle": 5.3033103413101635e-05,
+        "half": 5.593442446470851e-05,
+        "double": 6.335512052412178e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9985760181894303,
+        "measured": 1.1635283161467558,
+        "constant": 1.0724464266273652,
+        "shuffle": 0.895217040039725,
+        "half": 0.9441923380492092,
+        "double": 1.0694562417961893
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_8",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.3960148005545598,
+      "events": 42508,
+      "shared_events": 35453,
+      "scores": {
+        "identity": 2.6284295767156654e-05,
+        "rotation": 2.842843434409174e-05,
+        "measured": 3.0123708180656596e-05,
+        "constant": 2.94520697711781e-05,
+        "shuffle": 2.5750044792519783e-05,
+        "half": 2.7984599587484654e-05,
+        "double": 2.9598972097650375e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.081574891559936,
+        "measured": 1.1460724855446747,
+        "constant": 1.1205196453457853,
+        "shuffle": 0.9796741377676764,
+        "half": 1.0646889623899531,
+        "double": 1.1261086224206756
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_85",
+      "frame": 163,
+      "event_frame": 165,
+      "motion_m": 0.4010615818865756,
+      "events": 45596,
+      "shared_events": 36529,
+      "scores": {
+        "identity": 2.4741794629789397e-05,
+        "rotation": 3.16671327098987e-05,
+        "measured": 3.830497177682288e-05,
+        "constant": 3.71097858032425e-05,
+        "shuffle": 2.9704283457072436e-05,
+        "half": 3.2728919853316844e-05,
+        "double": 3.563874878690891e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.2799044363488135,
+        "measured": 1.5481888985814822,
+        "constant": 1.4998825412026462,
+        "shuffle": 1.2005710944390486,
+        "half": 1.3228191545131838,
+        "double": 1.4404269908537457
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_86",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.3960875645194876,
+      "events": 19115,
+      "shared_events": 17737,
+      "scores": {
+        "identity": 4.501736872266138e-05,
+        "rotation": 5.028580625706672e-05,
+        "measured": 5.193835633132639e-05,
+        "constant": 5.1322758818406474e-05,
+        "shuffle": 4.253387466417963e-05,
+        "half": 4.9541545690385855e-05,
+        "double": 5.150444329790068e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.1170312189249136,
+        "measured": 1.1537403852122756,
+        "constant": 1.140065718513908,
+        "shuffle": 0.9448325362199239,
+        "half": 1.100498476390226,
+        "double": 1.1441015936583108
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_9",
+      "frame": 82,
+      "event_frame": 84,
+      "motion_m": 0.37020537329451253,
+      "events": 19114,
+      "shared_events": 17819,
+      "scores": {
+        "identity": 3.3276468650715726e-05,
+        "rotation": 3.30468043547642e-05,
+        "measured": 3.362437782294976e-05,
+        "constant": 3.317110878404086e-05,
+        "shuffle": 2.946523733862292e-05,
+        "half": 3.2306536883654896e-05,
+        "double": 3.3230623029546105e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9930982972273236,
+        "measured": 1.010455110964022,
+        "constant": 0.9968338026555411,
+        "shuffle": 0.8854676753084245,
+        "half": 0.9708523227857603,
+        "double": 0.9986222810584009
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_95",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.2345833109284499,
+      "events": 12172,
+      "shared_events": 11088,
+      "scores": {
+        "identity": 5.680191330116527e-05,
+        "rotation": 5.593120924695048e-05,
+        "measured": 5.493553226878931e-05,
+        "constant": 5.3164327889150436e-05,
+        "shuffle": 5.145691800848982e-05,
+        "half": 5.410278608859817e-05,
+        "double": 5.5349675069760395e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.984671219618989,
+        "measured": 0.9671422858156139,
+        "constant": 0.9359601604838862,
+        "shuffle": 0.9059011399081551,
+        "half": 0.9524817553546787,
+        "double": 0.9744332867150958
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_96",
+      "frame": 1,
+      "event_frame": 3,
+      "motion_m": 0.23124970969842137,
+      "events": 15673,
+      "shared_events": 14365,
+      "scores": {
+        "identity": 3.689738639842522e-05,
+        "rotation": 3.654131245749563e-05,
+        "measured": 3.686153777374298e-05,
+        "constant": 3.635135118527827e-05,
+        "shuffle": 3.415632795641344e-05,
+        "half": 3.531613350595609e-05,
+        "double": 3.6643550725118844e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.990349616173768,
+        "measured": 0.9990284237399598,
+        "constant": 0.9852012495613983,
+        "shuffle": 0.9257113115706003,
+        "half": 0.9571445826705868,
+        "double": 0.9931204971927982
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_96",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.3973416138007531,
+      "events": 16744,
+      "shared_events": 14916,
+      "scores": {
+        "identity": 4.242945301694449e-05,
+        "rotation": 4.270208137157014e-05,
+        "measured": 4.364952171472984e-05,
+        "constant": 4.3085517986097976e-05,
+        "shuffle": 3.7995953934608475e-05,
+        "half": 4.0990682902759554e-05,
+        "double": 4.36494492990407e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 1.006425450606605,
+        "measured": 1.0287552304126595,
+        "constant": 1.0154624894384445,
+        "shuffle": 0.8955089267692076,
+        "half": 0.9660902978501666,
+        "double": 1.0287535236810383
+      }
+    },
+    {
+      "domain": "eventscape",
+      "sequence": "Town05/sequence_98",
+      "frame": 245,
+      "event_frame": 247,
+      "motion_m": 0.3917804441528553,
+      "events": 21604,
+      "shared_events": 20732,
+      "scores": {
+        "identity": 4.6300399836711585e-05,
+        "rotation": 4.624923402269688e-05,
+        "measured": 6.395964356714088e-05,
+        "constant": 5.39267383600929e-05,
+        "shuffle": 4.34394846383805e-05,
+        "half": 5.18587970519004e-05,
+        "double": 5.4650255259126573e-05
+      },
+      "ratio_to_identity": {
+        "identity": 1.0,
+        "rotation": 0.9988949163679979,
+        "measured": 1.38140585810724,
+        "constant": 1.1647143124093366,
+        "shuffle": 0.938209708589543,
+        "half": 1.1200507389739984,
+        "double": 1.1803408923435341
+      }
+    }
+  ]
+}
