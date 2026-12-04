@@ -23,7 +23,8 @@ from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle, masked_source_raster_metrics
 from octree_allocation import ALLOCATION_MODES
 from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
-                             MULTISCALE_FREQUENCY_HEAD, SOURCE_RASTER_HEAD, SUBPIXEL_HEAD, VISIBILITY_HEADS)
+                             MULTISCALE_FREQUENCY_HEAD, SOURCE_RASTER_HEAD, SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD,
+                             VISIBILITY_HEADS)
 
 
 def gradient_pyramid_loss(prediction, target):
@@ -185,6 +186,7 @@ def run(args, data, checkpoint, test):
                    FREQUENCY_RESIDUAL_HEAD: 'gs_head.color_residual.',
                    LEAF_POSITION_HEAD: 'gs_head.leaf_position.',
                    SUBPIXEL_HEAD: 'gs_head.subpixel.',
+                   SURFACE_SUBPIXEL_HEAD: 'gs_head.subpixel.',
                    MULTISCALE_FREQUENCY_HEAD: 'gs_head.multiscale_frequency.',
                    FEATURE_READOUT_HEAD: 'gs_head.feature_residual.',
                    SOURCE_RASTER_HEAD: 'gs_head.source_raster.'}.get(args.head)
@@ -890,7 +892,8 @@ def main(args):
         raise ValueError('Leaf-position training requires the initialized leaf-position head')
     if args.gaussian_adapter_only and (
             not args.init_head or not args.steps or args.color_head_only or args.leaf_position_only
-            or args.head not in ('octree_pixel_visibility_only', SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD)):
+            or args.head not in ('octree_pixel_visibility_only', SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD,
+                                 MULTISCALE_FREQUENCY_HEAD)):
         raise ValueError('Gaussian adapter training requires an initialized matched control or adapter head')
     if args.depth_gauge_training and (
             not args.init_head or not args.steps or not args.validation_only or not args.known_source_intrinsics

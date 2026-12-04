@@ -12,7 +12,7 @@ from gsplat import rasterization
 from qk_band_adapter import QKBandAdapter, global_attention
 from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, SOURCE_RASTER_HEAD, SUBPIXEL_FREQUENCY_HEAD, SUBPIXEL_HEAD,
-                             VISIBILITY_HEADS)
+                             SURFACE_SUBPIXEL_HEAD, VISIBILITY_HEADS)
 
 
 def load_rgb(assets, device='cuda'):
@@ -179,7 +179,8 @@ class EventDVLT(nn.Module):
             head = VoxelGaussianHead(octree=True, per_pixel_color=True, color_frequency=kind == FREQUENCY_HEAD,
                                      color_residual=kind == FREQUENCY_RESIDUAL_HEAD,
                                      leaf_position=kind == LEAF_POSITION_HEAD,
-                                     subpixel=kind in (SUBPIXEL_HEAD, SUBPIXEL_FREQUENCY_HEAD),
+                                     subpixel=kind in (SUBPIXEL_HEAD, SUBPIXEL_FREQUENCY_HEAD, SURFACE_SUBPIXEL_HEAD),
+                                     surface_subpixel=kind == SURFACE_SUBPIXEL_HEAD,
                                      multiscale_frequency=kind in (MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD),
                                      feature_readout=kind == FEATURE_READOUT_HEAD,
                                      source_raster=kind == SOURCE_RASTER_HEAD)

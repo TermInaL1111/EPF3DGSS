@@ -471,3 +471,8 @@
 
 - 本地只有 IncEventGS 发布的五个 Replica 事件场景，共约 45 GiB，含模拟事件、灰度图及轨迹。Meta 原版 18 场景的三维资产未在服务器下载。上游 NVIDIA RGB DVLT 模型卡列出 Replica，占公开预训练混合 0.95%。已修正 LaTeX 表注，标明五场景主表使用未经过 Replica 事件适配的权重。 [LaTeX](../paper/replica_e2egs_table.tex) · [DVLT 模型卡](https://huggingface.co/nvidia/dvlt/blob/main/README.md#replica) · [原版 Replica](https://github.com/facebookresearch/Replica-Dataset)
 - 按场景锁定三训一验一留出，训练为三个 office 共 1,491 窗，验证为 room0，留出为 room2。仅颜色 MLP 与完整高斯头两组各完成 24 步，训练顺序、冻结张量、权重重载及 49 个验证查询核对通过。两组 24 步约耗时 11.2 和 10.5 秒，12k 更新估计约 93 和 87 分钟。两组在深度形状之后并行，desk 的 IncEventGS 逐场景优化顺延至 Replica 高斯头组结束。 [划分](../results/replica_epf/adaptation_split_1204.json) · [烟测、权重哈希与同窗图](../results/replica_epf/adaptation_smoke_1204/)
+
+## 2026-12-04 OTG 同表面采样冻结重放
+
+- 旧亚像素 12k 逐张量核对一致，只换采样计算。零偏移、跨深度断层、同深度插值与反向梯度合成检查均通过。初始化 288 项最大偏差 0.000088 dB，无超差。144 短窗真实和全零高斯数与对照一致，72 长查询相对原亚像素 −0.00106 dB，相对颜色续训 +0.00339 dB，止于验证。学术版第 39、40 页分别补充 Replica 源灰度诊断与本次复算。 [结果](../results/gaussian_adapters/surface_1204/selection.json)
+- 调用 `bash scripts/run_surface_subpixel.sh initial smoke 0` 与 `bash scripts/run_surface_subpixel.sh frozen smoke 1`，通过后将第二参数换为 `validation`。离线重算用 `source scripts/server_env.sh` 后执行 `PYTHONPATH="$PWD:$PYTHONPATH" python scripts/audit_surface_subpixel.py results/gaussian_adapters/surface_1204`。训练权重和派生权重的哈希分列，未读取严格留出。

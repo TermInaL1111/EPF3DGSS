@@ -9,13 +9,14 @@ FREQUENCY_HEAD = 'octree_pixel_visibility_fpa'
 FREQUENCY_RESIDUAL_HEAD = 'octree_pixel_visibility_frequency_residual'
 LEAF_POSITION_HEAD = 'octree_pixel_visibility_leaf_position'
 SUBPIXEL_HEAD = 'octree_pixel_visibility_subpixel'
+SURFACE_SUBPIXEL_HEAD = 'octree_pixel_visibility_surface_subpixel'
 MULTISCALE_FREQUENCY_HEAD = 'octree_pixel_visibility_multiscale_frequency'
 SUBPIXEL_FREQUENCY_HEAD = 'octree_pixel_visibility_subpixel_frequency'
 FEATURE_READOUT_HEAD = 'octree_pixel_visibility_feature_readout'
 SOURCE_RASTER_HEAD = 'octree_pixel_visibility_source_raster'
 VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility',
                     FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
-                    SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD, FEATURE_READOUT_HEAD,
+                    SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD, FEATURE_READOUT_HEAD,
                     SOURCE_RASTER_HEAD)
 
 
@@ -122,13 +123,14 @@ class SourceRasterColor(nn.Module):
 class SubpixelGaussianCandidates(nn.Module):
     """Detect continuous 2D candidates without changing the original octree membership."""
 
-    def __init__(self, width):
+    def __init__(self, width, same_surface=False):
         super().__init__()
+        self.same_surface = same_surface
         self.heatmap = nn.Conv2d(width, 9, 1)
         nn.init.zeros_(self.heatmap.weight)
         nn.init.zeros_(self.heatmap.bias)
 
-    def forward(self, dense, intrinsic, pose, depth):
+    def forward(self, dense, color, intrinsic, pose, depth):
         height, width = dense.shape[-2:]
         y, x = torch.meshgrid(torch.arange(height, device=dense.device, dtype=torch.float32),
                               torch.arange(width, device=dense.device, dtype=torch.float32), indexing='ij')
@@ -136,7 +138,12 @@ class SubpixelGaussianCandidates(nn.Module):
         bins = pixel.new_tensor([-.5, 0, .5])
         by, bx = torch.meshgrid(bins, bins, indexing='ij')
         heatmap = self.heatmap(dense).float().softmax(dim=1)
-        offset = heatmap.permute(0, 2, 3, 1) @ torch.stack((bx.flatten(), by.flatten()), -1)
+        if self.same_surface:
+            weights = heatmap.reshape(len(dense), 3, 3, height, width)
+            offset = .5 * torch.stack((weights[:, :, 2].sum(1) - weights[:, :, 0].sum(1),
+                                       weights[:, 2].sum(1) - weights[:, 0].sum(1)), dim=-1)
+        else:
+            offset = heatmap.permute(0, 2, 3, 1) @ torch.stack((bx.flatten(), by.flatten()), -1)
 
         depth = depth.flatten(0, 1).float()
         intrinsic, pose = intrinsic.flatten(0, 1).float(), pose.flatten(0, 1).float()
@@ -151,19 +158,34 @@ class SubpixelGaussianCandidates(nn.Module):
         normalization = torch.zeros_like(depth)
         flat_depth = depth.flatten(1)
         depth_limit = .05 + .01 * depth
+        if self.same_surface:
+            values = torch.cat((dense, color), dim=1)
+            interpolated_residual = torch.zeros_like(values)
+            flat_values = values.flatten(2)
         for dy, dx in ((0, 0), (0, 1), (1, 0), (1, 1)):
             ix = (corner[..., 0] + dx).clamp_max(width - 1)
             iy = (corner[..., 1] + dy).clamp_max(height - 1)
-            neighbor = flat_depth.gather(1, (iy * width + ix).flatten(1)).reshape_as(depth)
+            index = (iy * width + ix).flatten(1)
+            neighbor = flat_depth.gather(1, index).reshape_as(depth)
             weight = (fraction[..., 0] if dx else 1 - fraction[..., 0]) * (
                 fraction[..., 1] if dy else 1 - fraction[..., 1])
             valid = torch.isfinite(neighbor) & (neighbor > 0) & ((neighbor - depth).abs() <= depth_limit)
             weight = torch.where(valid, weight, 0.)
             sampled = sampled + torch.where(valid, neighbor - depth, 0.) * weight
             normalization = normalization + weight
-        delta_depth = sampled / normalization.clamp_min(1e-8)
-        grid = (moved + .5) * (2 / size) - 1
-        descriptor = F.grid_sample(dense.float(), grid, padding_mode='border', align_corners=False)
+            if self.same_surface:
+                neighbor_values = flat_values.gather(2, index[:, None].expand_as(flat_values)).reshape_as(values)
+                interpolated_residual = interpolated_residual + (neighbor_values - values) * weight[:, None]
+        safe_norm = normalization.clamp_min(1e-8)
+        delta_depth = sampled / safe_norm
+        if self.same_surface:
+            # Starting from the source pixel preserves exact identity at zero displacement.
+            descriptor, sampled_color = (values + interpolated_residual / safe_norm[:, None]).split(
+                (dense.shape[1], color.shape[1]), dim=1)
+        else:
+            grid = (moved + .5) * (2 / size) - 1
+            descriptor = F.grid_sample(dense.float(), grid, padding_mode='border', align_corners=False)
+            sampled_color = F.grid_sample(color, grid, padding_mode='border', align_corners=False)
         coarse = (pixel + .5) * (pixel.new_tensor([224, 168]) / size) - .5
         focal = intrinsic[:, None, None, (0, 1), (0, 1)].clamp_min(1)
         principal = intrinsic[:, None, None, :2, 2]
@@ -172,7 +194,7 @@ class SubpixelGaussianCandidates(nn.Module):
         delta_xy = delta_ray * (depth + delta_depth)[..., None] + ray * delta_depth[..., None]
         local = torch.cat((delta_xy, delta_depth[..., None]), dim=-1)
         world = local.reshape(len(pose), -1, 3) @ pose[:, :3, :3].transpose(-1, -2)
-        return descriptor, grid, world
+        return descriptor, sampled_color, world
 
 
 class VoxelGaussianHead(nn.Module):
@@ -183,7 +205,7 @@ class VoxelGaussianHead(nn.Module):
     def __init__(self, octree=False, per_pixel_color=False, center_color=False, voxel_size=None,
                  color_width=None, color_layers=1, color_frequency=False, color_residual=False,
                  leaf_position=False, subpixel=False, multiscale_frequency=False, feature_readout=False,
-                 source_raster=False):
+                 source_raster=False, surface_subpixel=False):
         super().__init__()
         self.octree = octree
         self.per_pixel_color = per_pixel_color
@@ -200,7 +222,7 @@ class VoxelGaussianHead(nn.Module):
         self.color_frequency = EventFrequencyGate() if color_frequency else None
         self.color_residual = EventFrequencyResidual() if color_residual else None
         self.leaf_position = nn.Linear(width, 1, bias=False) if leaf_position else None
-        self.subpixel = SubpixelGaussianCandidates(width) if subpixel else None
+        self.subpixel = SubpixelGaussianCandidates(width, same_surface=surface_subpixel) if subpixel else None
         self.multiscale_frequency = MultiscaleFrequencyAdapter(width) if multiscale_frequency else None
         self.source_raster = SourceRasterColor(width) if source_raster else None
         self.feature_residual = None
@@ -308,10 +330,9 @@ class VoxelGaussianHead(nn.Module):
         if self.subpixel is not None:
             with torch.autocast(points.device.type, enabled=False):
                 intrinsic, pose, depth, _ = view_geometry
-                dense, grid, offset = self.subpixel(dense.float(), intrinsic, pose, depth)
+                dense, sampled_color, offset = self.subpixel(dense.float(), color, intrinsic, pose, depth)
                 displacements = offset.reshape_as(points)
-                candidate_colors = F.grid_sample(color, grid, padding_mode='border',
-                                                align_corners=False).reshape(len(points), -1)
+                candidate_colors = sampled_color.reshape(len(points), -1)
         dense = dense.permute(0, 2, 3, 1).reshape(points.shape[0], -1, dense.shape[1])
         if self.octree:
             exchanges = []
