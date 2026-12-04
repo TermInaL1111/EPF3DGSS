@@ -5,9 +5,10 @@ from collections import Counter
 import json
 from pathlib import Path
 
-from audit_validation_event_gain import compare, index
+from audit_validation_event_gain import compare, index as index_scores
 from select_geometry_interpolation import SHORT_PSNR_TOLERANCE, WIDE_PSNR_MIN_GAIN, digest
 from summarize_depth_gauge import frames, short_metrics, wide_metrics
+from summarize_event_exposure import short_report, wide_report
 from summarize_feature_readout import checkpoints
 from summarize_visibility_fusion import indexed, read_json, score
 
@@ -64,7 +65,7 @@ def summarize(work, results, phase):
     for name, folder in arms.items():
         initial = indexed(read_json(folder / 'val_000000.json'), 'sequence', 'frame')
         short_rows[name] = indexed(read_json(folder / f'val_{steps:06}.json'), 'sequence', 'frame')
-        wide = read_json(folder / f'wide_{"smoke" if smoke else "validation"}.json')
+        wide = read_json(folder / f'wide_{phase}.json')
         wide_rows[name] = {frames(row): row for row in wide['results']}
         if (short_rows[name].keys() != initial.keys() or initial.keys() - short_original.keys()
                 or len(initial) != (2 if smoke else 144)
@@ -123,7 +124,7 @@ def summarize(work, results, phase):
         selection[name] = dict(short_delta=short_delta, wide_delta=wide_delta,
                                selected=all(delta >= -SHORT_PSNR_TOLERANCE for delta in short_delta.values())
                                and wide_delta['all'] >= WIDE_PSNR_MIN_GAIN and wide_delta['extrapolation'] >= 0)
-    paired_wide = {name: index(wide_rows[name].values(), wide=True) for name in arms}
+    paired_wide = {name: index_scores(wide_rows[name].values(), wide=True) for name in arms}
     long_effect = {
         group: compare(paired_wide['varying'], paired_wide['short'],
                        {key for key in wide_keys if offset is None or key[-1] == offset})
@@ -134,13 +135,55 @@ def summarize(work, results, phase):
                          and long_effect['all']['real_delta_db'] > 0)
 
 
+def holdout(work, results):
+    selection_path = work / 'selection.json'
+    selection = read_json(selection_path)
+    candidates = [name for name, passed in (('short', selection['selection']['short']['selected']),
+                                             ('varying', selection['varying_selected'])) if passed]
+    if not candidates:
+        raise ValueError('No matched-span candidate passed validation')
+    names = ['original', *candidates]
+    original = read_json(results / 'warm_geometry_swap/dsec.json')
+    reference = {frames(row): row for row in original['results'] if row['sequence'] == 'thun_00_a'}
+    if len(reference) != 12:
+        raise ValueError('Expected twelve Thun long queries')
+    short_reference = {}
+    scores = {}
+    for arm in names:
+        folder = work / f'{arm}_holdout'
+        config = read_json(folder / 'config.json')
+        weights = (original['weights_sha256'] if arm == 'original' else
+                   selection['checkpoints'][arm]['snapshots']['12000'])
+        if (config['steps'] or config.get('validation_only') or not config['known_source_intrinsics']
+                or digest(Path(config['init_head'])) != weights):
+            raise ValueError(f'{arm}: held-out checkpoint or protocol changed')
+        short_by_domain = {}
+        for domain, count in (('dsec', 21), ('eventscape', 463)):
+            file = f'val_test_{domain}.json'
+            rows = indexed(read_json(folder / file), 'sequence', 'frame')
+            if arm == 'original':
+                locked = indexed(read_json(results / 'visibility_fusion/test_visibility' / file), 'sequence', 'frame')
+                short_report(rows, locked, count)
+                short_reference[domain] = rows
+            else:
+                short_report(rows, short_reference[domain], count)
+            short_by_domain[domain] = short_metrics(list(rows.values()))
+        camera_hash = digest(results / 'dsec_wide_nvs/cameras.json')
+        wide = wide_report(folder / 'wide.json', reference, camera_hash, weights)
+        scores[arm] = dict(short=short_by_domain,
+                           wide={group: wide_metrics([row for key, row in wide.items()
+                                                      if group == 'all' or key[-1] > 50])
+                                 for group in ('all', 'extrapolation')})
+    return dict(selected=candidates, selection_sha256=digest(selection_path), scores=scores)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase', choices=('smoke', 'train'))
+    parser.add_argument('phase', choices=('smoke', 'train', 'holdout'))
     for name in ('work', 'results', 'output'):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()
-    report = summarize(args.work, args.results, args.phase)
+    report = holdout(args.work, args.results) if args.phase == 'holdout' else summarize(args.work, args.results, args.phase)
     with args.output.open('x') as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write('\n')

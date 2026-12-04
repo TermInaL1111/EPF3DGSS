@@ -399,3 +399,13 @@
 ## 2026-12-04 变跨度组 4k 重放
 
 - 第 4,000 步权重独立重放 144 短窗与 Zurich 72 长查询。DSEC／EventScape 短窗真实 PSNR 为 17.178／18.496 dB，全零为 10.209／11.040 dB。Zurich 长窗和外推真实 PSNR 为 14.497／12.664 dB，全零为 8.579／7.604 dB。前 4k 命中 635 个新增源跨度样本，核验四级残差外的张量冻结及两组查询与深度支持。中期只保留冻结原模型参考；正式选型使用同预算短源对照。 [4k 权重哈希、逐窗和渲染](../results/span_feature_readout/milestone_4000/varying/) · [重放](../scripts/replay_span_feature_milestone.sh) · [核验](../scripts/audit_span_feature_milestone.py)
+
+## 2026-12-04 12k 验收与 desk2 同窗结果
+
+- Q/K 的 778 个 EventScape 18 帧窗已完成。原模型／高频／低频的对齐 AbsRel 为 0.156163／0.156176／0.161398，ATE 为 8.11489／8.11513／8.11996 cm。两域几何和 NVS 汇总独立复算逐字节一致，无分支进入严格留出。已冻结一批 54 条 Draftpaper 证据预览 `binding-packet-704e7df36bab40a49a9822ed9b2a57e0`，哈希 `8fd3601f6a65e444c49b3041966fc796fa80a45b52e1f04488fa3ffe1e9f2868`，待该批作者确认。 [两域逐窗及选型](../results/qk_band/validation_1203/)
+- 共享尺度的渲染监督组完成 12k。DSEC 短窗相对原模型 −0.313 dB，较同序深度监督组恢复 0.235 dB。Zurich 长窗／外推仍比原模型高 0.358／0.499 dB，两域原尺度 AbsRel 下降，对齐 AbsRel 一致。原门槛下止于验证。 [逐窗与哈希](../results/depth_gauge/scale_render_validation_1204/)
+- 事件曝光完成 12k 和严格留出。DSEC 21 窗 PSNR +0.015 dB，EventScape 463 窗 −0.001 dB，Thun 12 长查询 +0.069 dB。DSEC SSIM 与 LPIPS 退步，保留为独立消融。 [固定验证与严格留出](../results/event_exposure/evaluation_1204/)
+- 源跨度验收修正了长窗文件名不一致和索引函数名遮蔽，重用已验证的 12k 权重与原逐窗评分。变跨度组相对短源同序对照的 Zurich 长窗 +0.030 dB，两组均通过已锁定门槛并开始严格留出。随后用各自通过验证的权重与曝光读出做冻结组合。联合验证使用单项最佳分数，要求两域短窗退步至多 0.02 dB、Zurich 长窗再提升 0.05 dB 且外推不下降。 [12k 验证](../results/span_feature_readout/validation_1204/) · [组合入口](../scripts/evaluate_span_exposure_combo.sh)
+- TUM-VIE desk2 四个公共查询完成。IncEventGS／EPF 直接 PSNR 为 7.038／6.861 dB，校正 PSNR 为 11.522／11.332 dB，拟合源 ATE 为 0.140／1.461 cm，场景优化／前馈建图计时为 16,746.272／1.675 s。CPU 逐项复算真实、全零及 IncEventGS 的浮点渲染，并从拟合期位姿复算共同查询变换。 [工件、复算与计时](../results/tumvie/desk2_common_pair/)
+- 两组源跨度的严格留出完成。短源组的 DSEC／EventScape 短窗 +0.025／+0.069 dB，Thun 长窗／外推 −0.046／−0.309 dB。变跨度组的短窗 −0.032／+0.066 dB，Thun 长窗／外推 +0.309／+0.465 dB。8k 精确快照与正式留出均已独立复算。 [8k 快照重放](../results/span_feature_readout/milestone_8000/varying/) · [严格留出](../results/span_feature_readout/evaluation_1204/)
+- 完成短源／变跨度特征分别与事件曝光的冻结联合验证。相对各项最佳单支，Zurich 长窗 +0.064／+0.096 dB，DSEC 短窗 −0.041／−0.076 dB，均止于验证。 [冻结组合、哈希及同窗图](../results/span_exposure_combo/validation_1204/)

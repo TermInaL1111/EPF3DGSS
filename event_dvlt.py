@@ -52,8 +52,9 @@ def load_scene_weights(model, checkpoint):
     if exposure is not None:
         from gaussian_exposure import GaussianExposure
 
-        if model.head_type != 'octree_pixel_visibility_only' or use_f3 or gauge is not None:
-            raise ValueError('Exposure requires the original frozen visibility scene')
+        if (model.head_type not in ('octree_pixel_visibility_only', FEATURE_READOUT_HEAD)
+                or use_f3 or gauge is not None or model.qk_adapter is not None):
+            raise ValueError('Exposure requires a visibility scene with original geometry')
         model.gaussian_exposure = GaussianExposure().to(model.log_metric_scale.device)
         model.gaussian_exposure.load_state_dict(exposure)
         model.gaussian_exposure.requires_grad_(False)

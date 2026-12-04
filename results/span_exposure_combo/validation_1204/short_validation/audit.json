@@ -1,0 +1,132 @@
+{
+  "phase": "validation",
+  "arm": "short",
+  "weights_sha256": "e08d0e3a30546cc1fa41cef92bd992cd2cd24dade92a907b4eb381790f966b6b",
+  "short": {
+    "dsec": {
+      "queries": 27,
+      "labelled_windows": 27,
+      "depth": {
+        "absrel": 0.19662262747685114,
+        "delta1": 0.7167274554570516,
+        "metric_absrel": 0.2636452824981124
+      },
+      "nvs": {
+        "matched": {
+          "psnr": 17.251248571607803,
+          "ssim": 0.6744249794218276,
+          "lpips_vgg": 0.6633680595291985,
+          "lpips_alex": 0.6774212629706772
+        },
+        "zero": {
+          "psnr": 10.037605850784868,
+          "ssim": 0.48961994383070206,
+          "lpips_vgg": 0.6897662767657528,
+          "lpips_alex": 0.8252883730111299
+        }
+      }
+    },
+    "eventscape": {
+      "queries": 117,
+      "labelled_windows": 117,
+      "depth": {
+        "absrel": 0.17512645203078914,
+        "delta1": 0.758011331415584,
+        "metric_absrel": 0.239733564420643
+      },
+      "nvs": {
+        "matched": {
+          "psnr": 18.48585370870737,
+          "ssim": 0.6877439095933213,
+          "lpips_vgg": 0.5172322127554152,
+          "lpips_alex": 0.5110164144609728
+        },
+        "zero": {
+          "psnr": 10.770284628256773,
+          "ssim": 0.44012063232242554,
+          "lpips_vgg": 0.5921540000499823,
+          "lpips_alex": 0.8068127861389747
+        }
+      }
+    }
+  },
+  "wide": {
+    "all": {
+      "queries": 72,
+      "nvs": {
+        "epf_predicted": {
+          "psnr": 14.508139000998604,
+          "ssim": 0.6047972432441182,
+          "lpips_vgg": 0.6889631930324767,
+          "lpips_alex": 0.7675546018613709
+        },
+        "epf_zero": {
+          "psnr": 8.447047577963936,
+          "ssim": 0.23618699801833523,
+          "lpips_vgg": 0.6795036544402441,
+          "lpips_alex": 0.8555953527490298
+        }
+      },
+      "geometry": {
+        "absrel": 0.22013133350345823,
+        "delta1": 0.6611696713500552,
+        "scale": 1.4819187389479742,
+        "unscaled_absrel": 0.34194963342613643,
+        "unscaled_delta1": 0.25372550470961464,
+        "point_absrel": 0.4022990283038881,
+        "point_inlier25": 0.48362915342052776,
+        "metric_point_absrel": 0.46305867781241733,
+        "source_displacement_m": 2.0963515597913,
+        "displacement_absolute_error_m": 16.690043840143417,
+        "translation_error_m": 17.12828153371811,
+        "translation_direction_error_deg": 30.555110540654923,
+        "pose_auc3": 0.027777777777777776,
+        "pose_auc20": 0.4497354497354497,
+        "pose_auc30": 0.5985663082437276
+      }
+    },
+    "extrapolation": {
+      "queries": 18,
+      "nvs": {
+        "epf_predicted": {
+          "psnr": 12.84281873703003,
+          "ssim": 0.5641499741209878,
+          "lpips_vgg": 0.6973060501946343,
+          "lpips_alex": 0.7936123212178549
+        },
+        "epf_zero": {
+          "psnr": 7.595167689853245,
+          "ssim": 0.033338688087597906,
+          "lpips_vgg": 0.69451375802358,
+          "lpips_alex": 0.8751595351431105
+        }
+      },
+      "geometry": {
+        "absrel": 0.22013133350345823,
+        "delta1": 0.6611696713500552,
+        "scale": 1.4819187389479742,
+        "unscaled_absrel": 0.34194963342613643,
+        "unscaled_delta1": 0.25372550470961464,
+        "point_absrel": 0.4022990283038881,
+        "point_inlier25": 0.48362915342052776,
+        "metric_point_absrel": 0.46305867781241733,
+        "source_displacement_m": 2.0963515597913,
+        "displacement_absolute_error_m": 16.690043840143417,
+        "translation_error_m": 17.12828153371811,
+        "translation_direction_error_deg": 30.555110540654923,
+        "pose_auc3": 0.027777777777777776,
+        "pose_auc20": 0.4497354497354497,
+        "pose_auc30": 0.5985663082437276
+      }
+    }
+  },
+  "short_delta_vs_best": {
+    "dsec": -0.041292685049551636,
+    "eventscape": 0.003643908052364253
+  },
+  "wide_delta_vs_best": {
+    "all": 0.06391334533691406,
+    "extrapolation": 0.14463541242811395
+  },
+  "selected": false
+}
