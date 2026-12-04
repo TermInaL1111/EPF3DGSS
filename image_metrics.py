@@ -47,6 +47,23 @@ def gray_photometric_oracle(prediction, target):
                 prediction_mean=pred_mean.flatten(), target_mean=target_mean.flatten())
 
 
+def masked_source_raster_metrics(prediction, target, valid):
+    """Report sufficient statistics for pixel and finite-difference errors by view."""
+    if prediction.shape != target.shape or target.shape != valid.shape or target.ndim != 3:
+        raise ValueError('Expected matching [views, H, W] rasters and validity')
+    residual = prediction.float() - target.float()
+    result = {
+        'pixels': valid.sum(dim=(-2, -1)),
+        'squared_error': residual.square().masked_fill(~valid, 0).sum(dim=(-2, -1)),
+    }
+    for axis, pair, dim in (('horizontal', valid[..., 1:] & valid[..., :-1], -1),
+                            ('vertical', valid[..., 1:, :] & valid[..., :-1, :], -2)):
+        error = residual.diff(dim=dim).abs().masked_fill(~pair, 0)
+        result[f'{axis}_pairs'] = pair.sum(dim=(-2, -1))
+        result[f'{axis}_absolute_error'] = error.sum(dim=(-2, -1))
+    return {key: value.tolist() for key, value in result.items()}
+
+
 class PerceptualMetrics:
     """Compute the two LPIPS backbones used by the upstream evaluation code."""
 

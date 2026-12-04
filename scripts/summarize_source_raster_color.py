@@ -123,13 +123,52 @@ def summarize(work, results, phase):
     return report | dict(metrics=scores, gates=gates, camera_sha256=camera_hash)
 
 
+def holdout(work, results):
+    selection_path = work / 'selection.json'
+    selection = read_json(selection_path)
+    selected = [arm for arm, row in selection['gates'].items() if row['selected']]
+    if not selected:
+        raise ValueError('No source raster model passed validation')
+    wide_reference = {frames(row): row for row in read_json(results / 'warm_geometry_swap/dsec.json')['results']
+                      if row['sequence'] == 'thun_00_a'}
+    if len(wide_reference) != 12:
+        raise ValueError('Expected the twelve locked Thun queries')
+    locked = {
+        domain: indexed(read_json(results / 'visibility_fusion/test_visibility' / f'val_test_{domain}.json'),
+                        'sequence', 'frame') for domain in DOMAINS
+    }
+    original_short, metrics = {}, {}
+    for arm in ('original', *selected):
+        folder = work / f'{arm}_holdout'
+        config = read_json(folder / 'config.json')
+        audited = selection['audits']
+        expected = audited['query']['original'] if arm == 'original' else audited[arm]['weights']['12000']
+        if (config.get('validation_only') or config['steps'] or not config['known_source_intrinsics']
+                or digest(Path(config['init_head'])) != expected):
+            raise ValueError(f'{arm}: held-out configuration or checkpoint changed')
+        short = {}
+        for domain, count in (('dsec', 21), ('eventscape', 463)):
+            rows = indexed(read_json(folder / f'val_test_{domain}.json'), 'sequence', 'frame')
+            short_report(rows, locked[domain] if arm == 'original' else original_short[domain], count)
+            if arm == 'original':
+                original_short[domain] = rows
+            short[domain] = short_metrics(list(rows.values()))
+        wide = wide_report(folder / 'wide.json', wide_reference, selection['camera_sha256'], expected)
+        metrics[arm] = dict(short=short, wide={
+            group: wide_metrics([row for key, row in wide.items() if group == 'all' or key[-1] > 50])
+            for group in ('all', 'extrapolation')
+        })
+    return dict(selected=selected, selection_sha256=digest(selection_path), metrics=metrics)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase', choices=('smoke', 'train'))
+    parser.add_argument('phase', choices=('smoke', 'train', 'holdout'))
     for name in ('work', 'results', 'output'):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()
-    report = summarize(args.work, args.results, args.phase)
+    report = (holdout(args.work, args.results) if args.phase == 'holdout'
+              else summarize(args.work, args.results, args.phase))
     with args.output.open('x') as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write('\n')

@@ -328,8 +328,8 @@ class VoxelGaussianHead(nn.Module):
         cloud['scales'] = cloud['scales'].masked_fill(padding[..., None], self.voxel_size_m / 2)
         cloud['gaussian_count'] = counts
         if return_source_raster:
-            if self.source_raster is None:
-                raise ValueError('Source raster reporting requires the source color adapter')
+            if not self.per_pixel_color:
+                raise ValueError('Source raster reporting requires a pixel color head')
             cloud['source_raster_color'] = color.reshape(len(points), -1, *color.shape[-2:])
         if allocation_detail is not None:
             cloud['leaf_exchanges'] = torch.tensor(exchanges, device=points.device)

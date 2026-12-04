@@ -20,7 +20,7 @@ from event_depth_boundary import (METRIC_ARMS, event_bins, load_temporal_boundar
                                   metric_boundary_refinements, temporal_corrector)
 from event_dvlt import EventDVLT, load_rgb, load_scene_weights, render, voxelize
 from event_field import EventField
-from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle
+from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle, masked_source_raster_metrics
 from octree_allocation import ALLOCATION_MODES
 from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, SOURCE_RASTER_HEAD, SUBPIXEL_HEAD, VISIBILITY_HEADS)
@@ -355,7 +355,7 @@ def run(args, data, checkpoint, test):
 
     def predict(item, empty=False, training=False, source_control=None, zero_appearance=False,
                 geometry_check=None, refinement=None, render_controls=None, feature_control=None,
-                leaf_allocation=None):
+                leaf_allocation=None, source_raster_control=None):
         voxel,field,detail,depth,ki,poses,query,k,gray = (x[None].cuda() for x in sample(*item))
         if empty:
             voxel,field,detail = torch.zeros_like(voxel),torch.zeros_like(field),torch.zeros_like(detail)
@@ -380,7 +380,8 @@ def run(args, data, checkpoint, test):
                               args.source_depth_control and source_control == 'both' and not empty),
                           reference_metric_depth=depth if source_control == 'reference_depth' else None,
                           leaf_allocation=leaf_allocation,
-                          return_source_raster=bool(training and args.source_raster_weight),
+                          return_source_raster=source_raster_control is not None
+                          or bool(training and args.source_raster_weight),
                           event_leaf_ranking=args.event_leaves, matched_leaf_budget=bool(boundary))
             if feature_control is not None:
                 swapped, audit = feature_swap(model, feature_donor, cloud, voxel.float(), field.float(), options)
@@ -467,6 +468,12 @@ def run(args, data, checkpoint, test):
                 event_loss = F.smooth_l1_loss(after-before,args.event_threshold*counts,
                                               beta=args.event_threshold)
         source_loss = teacher_loss = None
+        if source_raster_control is not None:
+            label, valid = (tensor.cuda() for tensor in aligned_source_gray(*item))
+            source_prediction = cloud['source_raster_color'][0]
+            source_raster_control['metrics'] = masked_source_raster_metrics(source_prediction, label, valid)
+            if source_raster_control['preview']:
+                source_raster_control['panes'] = (label, valid, source_prediction)
         if training and args.source_raster_weight:
             label, valid = (tensor.cuda() for tensor in aligned_source_gray(*item))
             residual = cloud['source_raster_color'][0] - label
@@ -531,6 +538,7 @@ def run(args, data, checkpoint, test):
                 row.update(sources=[item[1] + offset for offset in sequence.source_offsets],
                            target=item[1] + sequence.target_offset)
             preview = []
+            source_previews = {}
             mask = overlap(*item)
             row["overlap_fraction"] = float(mask.float().mean())
             native_gray = None
@@ -572,11 +580,17 @@ def run(args, data, checkpoint, test):
             for key,empty,source_control in variants:
                 render_controls = {} if args.render_attribute_controls and key == 'matched' else None
                 feature_control = {} if feature_donor is not None else None
+                raster_control = (dict(preview=domain_preview) if args.report_source_raster and
+                                  key in ('matched', 'zero') else None)
                 image,gray,count,_,coverage,_,_ = predict(
                     item,empty,source_control=source_control,zero_appearance=key == 'zero_appearance',
                     geometry_check=geometry_check if key in ('matched','zero_appearance') else None,
                     refinement=refinements.get(key),render_controls=render_controls,feature_control=feature_control,
-                    leaf_allocation=allocation_modes.get(key))
+                    leaf_allocation=allocation_modes.get(key), source_raster_control=raster_control)
+                if raster_control is not None:
+                    row[f'{key}_source_raster'] = raster_control['metrics']
+                    if domain_preview:
+                        source_previews[key] = raster_control['panes']
                 if coverage is not None:
                     row.update({f'{key}_{metric}':value for metric,value in coverage.items()})
                 if count is not None:
@@ -624,6 +638,14 @@ def run(args, data, checkpoint, test):
                                                   **perceptual(swapped, gray), **feature_control['audit'])
                     if domain_preview:
                         preview.append(swapped[0])
+            if source_previews:
+                target, valid, real = source_previews['matched']
+                zero = source_previews['zero'][2]
+                panel = torch.cat([torch.cat(views, dim=1) for views in zip(
+                    target.masked_fill(~valid, 0), valid.float(), real, zero, strict=True)])
+                img = panel.clamp(0, 1).mul(255).round().byte().cpu().numpy()
+                if not cv2.imwrite(str(args.out / f'source_raster_{label}_{domain}.png'), img):
+                    raise OSError('Could not save source raster preview')
             if preview:
                 comparison = torch.cat(preview,dim=1).clamp(0,1).mul(255).round().byte().cpu().numpy()
                 suffix = f'{label}_{domain}' if domain_preview else label
@@ -787,6 +809,10 @@ def run(args, data, checkpoint, test):
 
 def main(args):
     frozen_validation = args.validation_only and args.steps == 0
+    if args.report_source_raster and not (
+            frozen_validation and args.report_source_depth and args.init_head and args.target_offset == 4
+            and args.known_source_intrinsics and args.head in ('octree_pixel_visibility_only', SOURCE_RASTER_HEAD)):
+        raise ValueError('Source raster diagnostics require frozen mixed validation with known intrinsics')
     if args.source_raster_only and (
             not args.init_head or not args.steps or not args.validation_only or not args.known_source_intrinsics
             or not args.dsec_temporal_cameras or not args.eventscape_cameras or args.target_offset != 4
@@ -1031,7 +1057,7 @@ def main(args):
     if args.test_window is None:
         config.pop('test_window')
     for key in ('appearance_control','validation_only','render_attribute_controls','render_source_color',
-                'event_detail_control','report_source_depth','leaf_allocation_study'):
+                'event_detail_control','report_source_depth','report_source_raster','leaf_allocation_study'):
         if not config[key]:
             config.pop(key)
     if args.lr == 3e-4:
@@ -1159,6 +1185,8 @@ if __name__=='__main__':
                         help='Train only the query-independent exposure from the event-built scene')
     parser.add_argument('--source-raster-only', action='store_true',
                         help='Train only the local per-source color residual')
+    parser.add_argument('--report-source-raster', action='store_true',
+                        help='Score frozen per-source color predictions on aligned validation pixels')
     parser.add_argument('--source-raster-weight', type=float, default=0.,
                         help='Weight on train-only aligned grayscale and gradient supervision')
     parser.add_argument('--depth-gauge-training', choices=DEPTH_GAUGE_ARMS,
