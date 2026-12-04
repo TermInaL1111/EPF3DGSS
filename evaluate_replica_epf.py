@@ -41,20 +41,27 @@ def cohort(config, frame_count):
 
 
 def load_voxels(events, times, fit, size):
-    event_times = events[:, 2]
-    indices = {frame: bisect_left(event_times, float(times[frame])) for frame in fit}
     lower = float(times[fit[0]])
-    voxels = {}
-    for frame in fit[1:]:
-        start = bisect_left(event_times, max(lower, float(times[frame]) - .05))
-        stop = indices[frame]
-        if start >= stop:
-            raise ValueError(f'Empty source packet for frame {frame}')
-        x,y,t,p = np.array(events[start:stop],dtype=np.float64).T
-        x = (x+.5)*640/size[0]-.5
-        y = (y+.5)*480/size[1]-.5
-        voxels[frame] = voxelize((x,y,t,p))
-    return voxels
+    return {frame: replica_voxel(events, float(times[frame]), size, lower) for frame in fit[1:]}
+
+
+def replica_voxel(events, time, size, lower):
+    event_times = events[:, 2]
+    start = bisect_left(event_times, max(lower, time - .05))
+    stop = bisect_left(event_times, time)
+    if start >= stop:
+        raise ValueError(f'Empty Replica source packet at {time:g} s')
+    x, y, t, p = np.array(events[start:stop], dtype=np.float64).T
+    x = (x + .5) * 640 / size[0] - .5
+    y = (y + .5) * 480 / size[1] - .5
+    return voxelize((x, y, t, p))
+
+
+def render_replica_view(cloud, query, calibration, size):
+    image, _, _ = rasterization(cloud['centers'], cloud['quats'], cloud['scales'], cloud['opacity'], cloud['gray'],
+                                torch.linalg.inv(query)[:, None], calibration[:, None], *size,
+                                packed=False, eps2d=.25)
+    return image[0, 0, :, :, 0].clamp(0, 1)
 
 
 @torch.inference_mode()
@@ -108,22 +115,25 @@ def evaluate(args):
         raise ValueError('Expected Replica event rows x, y, timestamp in seconds, polarity')
     voxels = load_voxels(events,times,fit,size)
     model = EventDVLT(args.assets).cuda().eval()
-    steps, f3 = load_scene_weights(model,torch.load(args.weights,map_location='cpu',weights_only=True))
+    checkpoint = torch.load(args.weights, map_location='cpu', weights_only=True)
+    steps, f3 = load_scene_weights(model, checkpoint)
     if f3:
         raise ValueError('Expected the frozen no-F³ EPF checkpoint')
     tracked = fit[1:]
-    prediction = fit_trace(model,voxels,tracked,steps)
-    errors,scale = sim3_errors(prediction[:,:3,3],poses[tracked,:3,3])
+    pose_report = None
+    if not args.zero_events:
+        prediction = fit_trace(model, voxels, tracked, steps)
+        errors, scale = sim3_errors(prediction[:, :3, 3], poses[tracked, :3, 3])
+        pose_report = dict(frames=tracked.tolist(), timestamps_seconds=times[tracked].tolist(),
+                           predicted_c2w=prediction.tolist(), reference_c2w=poses[tracked].tolist(),
+                           sim3_scale=scale, errors_m=errors.tolist(), ate_m=float(np.sqrt(np.mean(errors**2))))
     rendered, expected, rows = [], [], []
     controls = {name: [] for name in ('reference_poses','source_gray','reference_poses_and_gray')}
     if args.source_controls:
         from train_dsec_gaussians import source_color_control
 
     def render_cloud(cloud, query):
-        image, _, _ = rasterization(
-            cloud['centers'], cloud['quats'], cloud['scales'], cloud['opacity'], cloud['gray'],
-            torch.linalg.inv(query)[:,None], k_query[:,None], *size, packed=False, eps2d=.25)
-        return image[0,0,:,:,0].clamp(0,1)
+        return render_replica_view(cloud, query, k_query, size)
 
     for frame,(left,right) in zip(queries,pairs,strict=True):
         target = cv2.imread(str(images[frame]),cv2.IMREAD_GRAYSCALE)
@@ -131,6 +141,8 @@ def evaluate(args):
             raise ValueError(f'Replica image size differs at frame {frame}')
         field = torch.zeros((1,2,32,96,128),device='cuda')
         packet = torch.stack((voxels[left],voxels[right]))[None].cuda()
+        if args.zero_events:
+            packet.zero_()
         query = torch.from_numpy(np.linalg.solve(poses[left],poses[frame])).float().cuda()[None]
         torch.cuda.synchronize()
         start = perf_counter()
@@ -179,10 +191,13 @@ def evaluate(args):
                   target_camera='fixed reference target in first-source coordinates; EPF predicts source poses',
                   source_policy='neighbouring fit frames with preceding events; earliest target uses two later frames',
                   depth='image and pose evaluation only', scores=summary, brightness=correction, rows=rows,
-                  trajectory=dict(frames=tracked.tolist(), timestamps_seconds=times[tracked].tolist(),
-                                  predicted_c2w=prediction.tolist(), reference_c2w=poses[tracked].tolist(),
-                                  sim3_scale=scale, errors_m=errors.tolist(),
-                                  ate_m=float(np.sqrt(np.mean(errors**2)))))
+                  trajectory=pose_report)
+    adaptation = checkpoint.get('replica_adaptation')
+    if adaptation is not None:
+        report['method'] = f"EPF Replica adaptation ({adaptation['arm']})"
+        report['adaptation'] = adaptation
+    if args.zero_events:
+        report['input_events'] = 'zero'
     (args.out/'results.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     if args.source_controls:
         all_scores = {}
@@ -205,4 +220,5 @@ if __name__=='__main__':
         parser.add_argument(name,type=Path)
     parser.add_argument('--source-controls', action='store_true',
                         help='Compare source pose and gray interventions on the same official queries')
+    parser.add_argument('--zero-events', action='store_true', help='Use an empty source packet for each NVS query')
     evaluate(parser.parse_args())

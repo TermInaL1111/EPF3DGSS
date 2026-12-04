@@ -1,0 +1,11 @@
+{
+  "train": ["office0", "office2", "office3"],
+  "validation": ["room0"],
+  "test": ["room2"],
+  "source_checkpoint_sha256": "3d0f2bb98996d133b87d72ab10612ee0f6f6734dd2bd3fe7d1c42ab7e7f4058c",
+  "seed": 11,
+  "learning_rate": 0.0001,
+  "training_steps_per_arm": 12000,
+  "selection": "Maximum room0 log-affine PSNR among 4k/8k/12k snapshots; open room2 once per arm only if room0 beats the frozen original",
+  "query_cameras": "Published reference query cameras, with source poses predicted by frozen EPF"
+}

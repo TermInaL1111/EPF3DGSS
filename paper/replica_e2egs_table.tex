@@ -1,7 +1,7 @@
 % Requires \usepackage{booktabs,graphicx}. Add replica_e2egs.bib to your bibliography.
 \begin{table*}[t]
 \centering
-\caption{Novel view synthesis on the five Replica scenes. Published baseline values are from Table~1 of E2EGS~\cite{kim2026e2egs}. EPF uses a frozen zero-shot checkpoint with known source intrinsics, predicted source poses, and reference query poses for rendering. Its 49 queries per scene are scored in grayscale after scene-level log-affine correction, with AlexNet LPIPS. The published values use the authors' evaluation settings.}
+\caption{Novel view synthesis on the five Replica scenes. Published baseline values are from Table~1 of E2EGS~\cite{kim2026e2egs}. EPF is evaluated without Replica event-data adaptation. Upstream RGB DVLT pretraining includes Replica~\cite{nvidiaDvltModelCard}. EPF predicts source poses with known source intrinsics, uses reference query poses for rendering, and scores 49 grayscale queries per scene with scene-level log-affine correction and AlexNet LPIPS. The published values use the authors' evaluation settings.}
 \label{tab:replica-e2egs}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{%
@@ -17,7 +17,7 @@ IncEventGS & 23.54 & 0.86 & 0.20 & 23.25 & 0.76 & 0.27 & 26.53 & 0.49 & 0.44 & 2
 IncEventGS$^{\dagger}$ & 19.81 & 0.83 & 0.24 & 22.58 & 0.73 & 0.29 & 27.72 & 0.51 & 0.40 & 24.48 & 0.83 & 0.26 & 20.04 & 0.85 & 0.18 \\
 E2EGS & 23.86 & 0.87 & 0.19 & 23.01 & 0.77 & 0.26 & 28.01 & 0.52 & 0.41 & 24.86 & 0.83 & 0.25 & 20.75 & 0.85 & 0.19 \\
 \midrule
-\textbf{EPF (ours, zero-shot)} & 13.96 & 0.58 & 0.77 & 15.95 & 0.66 & 0.66 & 19.05 & 0.70 & 0.73 & 12.81 & 0.61 & 0.77 & 13.41 & 0.63 & 0.75 \\
+\textbf{EPF (ours, no event adaptation)} & 13.96 & 0.58 & 0.77 & 15.95 & 0.66 & 0.66 & 19.05 & 0.70 & 0.73 & 12.81 & 0.61 & 0.77 & 13.41 & 0.63 & 0.75 \\
 \bottomrule
 \end{tabular}%
 }

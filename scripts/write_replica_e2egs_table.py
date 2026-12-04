@@ -48,7 +48,7 @@ def latex(epf):
     body = [r'''% Requires \usepackage{booktabs,graphicx}. Add replica_e2egs.bib to your bibliography.
 \begin{table*}[t]
 \centering
-\caption{Novel view synthesis on the five Replica scenes. Published baseline values are from Table~1 of E2EGS~\cite{kim2026e2egs}. EPF uses a frozen zero-shot checkpoint with known source intrinsics, predicted source poses, and reference query poses for rendering. Its 49 queries per scene are scored in grayscale after scene-level log-affine correction, with AlexNet LPIPS. The published values use the authors' evaluation settings.}
+\caption{Novel view synthesis on the five Replica scenes. Published baseline values are from Table~1 of E2EGS~\cite{kim2026e2egs}. EPF is evaluated without Replica event-data adaptation. Upstream RGB DVLT pretraining includes Replica~\cite{nvidiaDvltModelCard}. EPF predicts source poses with known source intrinsics, uses reference query poses for rendering, and scores 49 grayscale queries per scene with scene-level log-affine correction and AlexNet LPIPS. The published values use the authors' evaluation settings.}
 \label{tab:replica-e2egs}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{%
@@ -61,7 +61,7 @@ def latex(epf):
         body.append(' & '.join([name, *(f'{value:.2f}' for scene in numbers for value in scene)]) + r' \\')
     body.append(r'\midrule')
     values = [f"{epf['scores'][scene][key]:.2f}" for scene in SCENES for key in METRICS]
-    body.append(' & '.join([r'\textbf{EPF (ours, zero-shot)}', *values]) + r' \\')
+    body.append(' & '.join([r'\textbf{EPF (ours, no event adaptation)}', *values]) + r' \\')
     body.append(r'''\bottomrule
 \end{tabular}%
 }

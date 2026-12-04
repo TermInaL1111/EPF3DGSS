@@ -466,3 +466,8 @@
 
 - 四个已通过验证的候选在同一严格留出查询上复算 PSNR、SSIM、LPIPS-VGG／Alex，保留真实与全零。EventScape 按 116 条序列做 10,000 次成对重采样，两组源跨度的真实 PSNR 区间为 +0.038 至 +0.098／+0.035 至 +0.097 dB。仅查询颜色与事件曝光的区间跨零。DSEC 短窗是一条序列，长窗为同一序列的三个源帧对，报告样本内改善数。 [统计与所有输入哈希](../results/academic_1203/selected_nvs_holdout_1204.json)
 - Replica 的 E2EGS 样式表通过独立 LaTeX 与 BibTeX 编译，五个分组和 EPF 行均已检查。 [PDF 预览](../paper/replica_e2egs_table_preview.pdf)
+
+## 2026-12-04 Replica 数据范围与域内适配
+
+- 本地只有 IncEventGS 发布的五个 Replica 事件场景，共约 45 GiB，含模拟事件、灰度图及轨迹。Meta 原版 18 场景的三维资产未在服务器下载。上游 NVIDIA RGB DVLT 模型卡列出 Replica，占公开预训练混合 0.95%。已修正 LaTeX 表注，标明五场景主表使用未经过 Replica 事件适配的权重。 [LaTeX](../paper/replica_e2egs_table.tex) · [DVLT 模型卡](https://huggingface.co/nvidia/dvlt/blob/main/README.md#replica) · [原版 Replica](https://github.com/facebookresearch/Replica-Dataset)
+- 按场景锁定三训一验一留出，训练为三个 office 共 1,491 窗，验证为 room0，留出为 room2。仅颜色 MLP 与完整高斯头两组各完成 24 步，训练顺序、冻结张量、权重重载及 49 个验证查询核对通过。两组 24 步约耗时 11.2 和 10.5 秒，12k 更新估计约 93 和 87 分钟。两组在深度形状之后并行，desk 的 IncEventGS 逐场景优化顺延至 Replica 高斯头组结束。 [划分](../results/replica_epf/adaptation_split_1204.json) · [烟测、权重哈希与同窗图](../results/replica_epf/adaptation_smoke_1204/)
