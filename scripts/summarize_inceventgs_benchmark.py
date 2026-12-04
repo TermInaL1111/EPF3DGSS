@@ -18,7 +18,7 @@ def summarize(manifest, runs, out):
     scenes, missing = {}, []
     for expected in cohort['cohorts']:
         clip = expected['clip']
-        workspace = runs/f'{clip}_holdout14'
+        workspace = runs/f'{clip}_holdout{len(expected["fitted_frames"])}'
         report = workspace/'paired.json'
         if not report.exists():
             missing.append(clip)

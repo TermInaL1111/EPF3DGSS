@@ -4,7 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 repo="$PWD"
 source scripts/server_env.sh
-export CUDA_VISIBLE_DEVICES=0
+device="${EPF_INCEVENTGS_GPU:-0}"
+case "$device" in 0|1) export CUDA_VISIBLE_DEVICES="$device" ;; *) exit 2 ;; esac
 deps=/data/userwj/projects/epf-deps
 # Keep the upstream fitter on its own dependency overlay. The paired EPF
 # scorer adds OctreeSplat dependencies whose NumPy version breaks Numba.
@@ -85,7 +86,7 @@ PY
 
 if [[ "$mode" == run ]]; then
     test -s "$marigold/marigold_depth_estimation.py"
-    exec 9>/data/userwj/epf-runs/epf-gpu0.lock
+    exec 9>"/data/userwj/epf-runs/epf-gpu$device.lock"
     flock 9
     /usr/bin/time -f 'elapsed_seconds=%e max_rss_kib=%M' python -u "$repo/scripts/run_inceventgs_export.py" \
         "$deps/IncEventGS" "$workspace/clip_config.yaml"

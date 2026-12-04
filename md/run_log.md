@@ -415,3 +415,8 @@
 - 仅训练可见性融合前的局部颜色残差，输入冻结 DVLT 特征和源事件的三个 Haar 方向子带。两组网络、种子、训练顺序与 12k 预算共用。仅查询组使用原渲染损失，源监督组增加权重 0.5 的源灰度及相邻像素梯度。DSEC 用原标定与两相机的实测深度配对，EventScape 保留原生共视点监督。两组推理仅使用事件与已知源内参。
 - 各 24 步冒烟、冻结张量检查、权重重载、4 长查询和真实／全零复评已通过。对齐组在 DSEC 的两个源帧合计每窗有效像素中位数为 63,519，EventScape 为 614,400。两组在 GPU 0／1 启动正式 12k。按首批正式步的速度，更新约需 64／83 分钟，固定验证另计。定时验收检查两组权重、相同训练顺序、原 144 短窗与 Zurich 72 长查询。 [逐窗、重载、训练标签与哈希](../results/source_raster_color/smoke_1204/) · [训练](../scripts/run_source_raster_color.sh) · [验收](../scripts/summarize_source_raster_color.py)
 - 新增冻结源灰度复评，使用已有前向的两个融合前颜色栅格。两域原模型、查询监督和对齐监督三组的真实／全零输入均已冒烟。共同样本的有效源像素 DSEC／EventScape 分别为 66,268／614,400，DSEC 的水平／垂直有效相邻对为 38,388／35,677。重放保留源图、掩码、两种输入的颜色预测、逐源和池化 PSNR、水平与垂直梯度 MAE 以及对应查询 PSNR。4k 精确权重及 12k 均已定时安排诊断，严格留出只由 12k 固定验证结果触发。 [同窗复评](../results/source_raster_color/details_smoke_1204/) · [复算入口](../scripts/summarize_source_raster_details.py)
+
+## 2026-12-04 desk2 文献复核与两域长前缀
+
+- GPERT 表 1 报告在 TUM-VIE desk2 复跑 IncEventGS 为 10.050 dB，GPERT 自身为 14.200 dB。我们的 desk2 CPU 重放以四个查询共同拟合一组灰度校正参数，逐查询 PSNR 均值复现为 IncEventGS 11.522、EPF 11.332 dB。 [GPERT 表 1](https://arxiv.org/html/2512.18640v1#S3.T1) · [CPU 逐项重放](../results/tumvie/desk2_common_pair/cpu_replay.json)
+- Zurich `01_c` 和 Town05 `sequence_110` 各锁定 28 个拟合时刻与四个后续查询，共 31,849,408／382,874 条拟合事件。按 IncEventGS 上游与 EPF 共用的 float32 截点切成 27 段。EventScape 有一条事件从原始高精度边界的前段归入后段，两法均用同一划分。两域作业排在空间颜色验证及其后续评分之后。 [拟合配置、事件哈希与参考相机](../results/inceventgs_local/extended_1204/protocol/) · [运行与复算](../scripts/run_inceventgs_extended.sh)

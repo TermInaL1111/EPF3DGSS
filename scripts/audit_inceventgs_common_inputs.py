@@ -14,18 +14,18 @@ def audit(cohort, runs, dsec, eventscape):
     result = {}
     for expected in json.loads(cohort.read_text())['cohorts']:
         clip = expected['clip']
-        source, run = runs / clip, runs / f'{clip}_holdout14'
+        cut = len(expected['fitted_frames'])
+        source, run = runs / clip, runs / f'{clip}_holdout{cut}'
         meta = json.loads((source / 'export.json').read_text())
         report = json.loads((run / 'paired.json').read_text())
         timing = run / 'event_only/scene.pt'
         stream = run / 'fit_input/event_threshold_0.1/gray_events_data.npy'
         events = np.load(stream, mmap_mode='r', allow_pickle=False)
         timestamps = np.loadtxt(source / 'poses_ts.txt')
-        cut = len(expected['fitted_frames'])
         bounds = np.searchsorted(events[:, 2].astype(np.float32), timestamps[:cut].astype(np.float32))
         counts = np.diff(bounds)
         checkpoint = torch.load(timing, map_location='cpu', weights_only=True)
-        if (len(counts) != 13 or np.any(counts <= 0) or bounds[0] != 0 or bounds[-1] != len(events)
+        if (len(counts) != cut - 1 or np.any(counts <= 0) or bounds[0] != 0 or bounds[-1] != len(events)
                 or len(events) != expected['event_count'] or events[-1, 2] >= timestamps[cut - 1]
                 or hash_file(stream) != expected['event_sha256']
                 or checkpoint['frames'] != list(range(1, cut))
