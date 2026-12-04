@@ -482,3 +482,7 @@
 - Déjà-Events 表 I–III 采用 EventScape 训练、DSEC 零样本和预测内参。EPF 18 帧点图从预测射线恢复内参，源标定用于 3DGS。原生 RGB 504 的 900 个视角均值 0.06363，与 207 窗原档精确交集 35 窗。固定事件参考与有效像素后，Zurich 前两窗零样本学生 224／504 的深度 AbsRel 0.1755／0.1486，预测内参点图 0.1886／0.1321。两窗为联调结果。 [交集与哈希](../results/monocular_geometry/deja_audit_1204/) · [复算](../scripts/run_dsec_deja_audit.sh)
 - Replica 两组同序各 12k。颜色头 8k 在 room0 校正 PSNR 提高 0.00256 dB，room2 校正 PSNR 降 0.350 dB。适配后真实输入在 49 帧中仅 5 帧校正 PSNR 优于全零。完整高斯头在 room0 最高 13.8570 dB。五场景 EPF 与 IncEventGS 校正均值 15.037／23.009 dB，换源位姿和灰度后的剩余差距包含多项因素。 [逐帧及模型选择](../results/replica_epf/adaptation_1204/) · [核对](../scripts/compare_replica_appearance.py)
 - 复用 12k 颜色续训、OTG 亚像素与 AdaptSplat 高频权重，在同一颜色头上完成 144 个短窗和 72 个长查询的四组交互诊断。Zurich 长窗交互项 +0.00116 dB，序列重采样区间覆盖零。复算使用 `scripts/evaluate_gaussian_factorial.sh diagnostic all 0` 和 `scripts/summarize_gaussian_factorial.py diagnostic`。 [逐窗与同窗渲染](../results/gaussian_factorial/diagnostic_1204/)
+
+## 2026-12-04 DSEC 504 完整复评
+
+两档各 207 窗，权重与相机清单哈希、帧号及有效像素数一致。504 的对齐深度 AbsRel、点图 AbsRel、ATE、AUC@20° 为 0.1633、0.1383、0.0949 m、0.8679。修复混合评测切换模型时的 F³ 偏置残留，前三窗回放与独立 224 一致。用 `python3 scripts/summarize_dsec_deja.py` 从逐窗值重建表格。 [主表与消融](../results/monocular_geometry/deja_audit_1204/comparison.md) · [汇报页](../results/monocular_geometry/deja_audit_1204/DSEC_504.pdf)

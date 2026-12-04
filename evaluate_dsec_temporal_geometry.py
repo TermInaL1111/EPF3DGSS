@@ -147,6 +147,9 @@ def evaluate(args, manifest, poses):
                 results = {}
                 for arm,(state, band) in states.items():
                     model.configure_qk_band(band)
+                    # A preceding F³ arm leaves a learned bias even when the next field is zero.
+                    if 'event_adapter.bias' not in state:
+                        model.event_adapter.bias.zero_()
                     model.load_state_dict(state,strict=False)
                     with torch.autocast('cuda',dtype=torch.bfloat16):
                         features = field if arm=='dsec_f3' else zero_field
