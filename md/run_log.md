@@ -461,3 +461,8 @@
 ## 2026-12-04 Replica 五场景论文表
 
 - 按 E2EGS 表 1 的五场景分组生成 LaTeX 对照，添加冻结 EPF 的零样本 PSNR、SSIM、LPIPS-Alex。每场景 49 个查询从逐帧复算，场景等权均值为 15.037 dB、0.6354、0.7357。通过权重和配置核对，20k 几何使用 EventScape，12k 高斯头使用 EventScape 与 DSEC。当前测试 Replica 五场景均未进入训练。 [LaTeX](../paper/replica_e2egs_table.tex) · [训练来源](../results/replica_epf/training_provenance_1204.json) · [E2EGS 表 1](https://arxiv.org/html/2603.14684v1#S3.T1)
+
+## 2026-12-04 严格留出成对统计与 Replica 表编译
+
+- 四个已通过验证的候选在同一严格留出查询上复算 PSNR、SSIM、LPIPS-VGG／Alex，保留真实与全零。EventScape 按 116 条序列做 10,000 次成对重采样，两组源跨度的真实 PSNR 区间为 +0.038 至 +0.098／+0.035 至 +0.097 dB。仅查询颜色与事件曝光的区间跨零。DSEC 短窗是一条序列，长窗为同一序列的三个源帧对，报告样本内改善数。 [统计与所有输入哈希](../results/academic_1203/selected_nvs_holdout_1204.json)
+- Replica 的 E2EGS 样式表通过独立 LaTeX 与 BibTeX 编译，五个分组和 EPF 行均已检查。 [PDF 预览](../paper/replica_e2egs_table_preview.pdf)
