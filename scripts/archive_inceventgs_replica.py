@@ -11,6 +11,7 @@ from statistics import fmean, median
 from tempfile import TemporaryDirectory
 
 SCENES = ('office2', 'office3', 'room0')
+ALL_SCENES = ('office0', 'office2', 'office3', 'room0', 'room2')
 
 
 def read(path):
@@ -49,8 +50,8 @@ def archive_scene(workspace, destination, epf):
     score = read(workspace / 'scores.json')
     epf_scores = read(epf)
     frames = cohort['query_frames']
-    if (score['cohort_sha256'] != hash_content(destination / 'cohort.json')
-            or cohort['resolved_config_sha256'] != hash_content(destination / 'config.yaml')
+    if (score['cohort_sha256'] != hash_content(workspace / 'cohort.json')
+            or cohort['resolved_config_sha256'] != hash_content(workspace / 'config.yaml')
             or cohort['epf_evaluation_sha256'] != hash_content(epf)
             or [row['frame'] for row in score['rows']] != frames
             or [row['target_frame'] for row in epf_scores['rows']] != frames):
@@ -65,6 +66,13 @@ def archive_scene(workspace, destination, epf):
             or not isclose(trajectory['ate_m'], fmean(v**2 for v in trajectory['errors_m'])**.5)):
         raise ValueError(f'{workspace.name}: ATE fails replay')
 
+    destination.mkdir(parents=True, exist_ok=True)
+    for name in ('cohort.json', 'config.yaml'):
+        live, archived = workspace / name, destination / name
+        if archived.exists() and hash_content(archived) != hash_content(live):
+            raise ValueError(f'{workspace.name}: {name} differs from the archive')
+        if not archived.exists():
+            copy2(live, archived)
     artifacts = destination / 'reproduction'
     if artifacts.exists():
         if read(artifacts/'scores.json') != score:
@@ -101,17 +109,26 @@ def archive_scene(workspace, destination, epf):
     )
 
 
-def write_comparison(live, archive, epf):
+def write_comparison(live, archive, epf, scenes=SCENES, name='comparison.json'):
     summary = {scene: archive_scene(live / scene, archive / scene, epf / scene / 'results.json')
-               for scene in SCENES}
-    with (archive / 'comparison.json').open('x') as stream:
-        json.dump(summary, stream, indent=2, allow_nan=False)
-        stream.write('\n')
+               for scene in scenes}
+    output = archive / name
+    payload = json.dumps(summary, indent=2, allow_nan=False) + '\n'
+    if output.exists():
+        if output.read_text() != payload:
+            raise ValueError('Existing Replica comparison differs from the replay')
+    else:
+        with output.open('x') as stream:
+            stream.write(payload)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('live', 'archive', 'epf'):
         parser.add_argument(name, type=Path)
+    parser.add_argument('--five', action='store_true', help='Archive the full five-scene local comparison')
     args = parser.parse_args()
-    write_comparison(args.live, args.archive, args.epf)
+    if args.five:
+        write_comparison(args.live, args.archive, args.epf, ALL_SCENES, 'five_scene_comparison.json')
+    else:
+        write_comparison(args.live, args.archive, args.epf)

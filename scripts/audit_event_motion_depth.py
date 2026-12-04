@@ -160,9 +160,18 @@ def audit(validation, dsec_cameras, esc_cameras, dsec, esc, limit, predict=None)
                 report = score_window(packet, start, end, endpoint, k, measured, predictions)
                 records.append(dict(domain=domain, sequence=name, frame=index, event_frame=index + 2,
                                     motion_m=float(np.linalg.norm(endpoint[:3, 3])), **report))
+    return dict(scope='Fixed validation only; offline RGB-D PnP source-pair motion; last source packet',
+                validation_sha256=digest(validation), dsec_cameras_sha256=digest(dsec_cameras),
+                eventscape_cameras_sha256=digest(esc_cameras),
+                summary=summarize_windows(records, predict is not None), windows=records)
+
+
+def summarize_windows(records, with_predictions):
+    groups = defaultdict(list)
+    for row in records:
+        groups[row['domain']].append(row)
     summary = {}
-    for domain in axes:
-        rows = [row for row in records if row['domain'] == domain]
+    for domain, rows in groups.items():
         accepted = [row for row in rows if row['scores'] is not None]
         rivals = ('identity', 'rotation', 'constant', 'shuffle', 'half', 'double')
         comparisons = {
@@ -170,7 +179,7 @@ def audit(validation, dsec_cameras, esc_cameras, dsec, esc, limit, predict=None)
                        mean_ratio=fmean(row['scores']['measured'] / row['scores'][name] for row in accepted))
             for name in rivals} if accepted else {}
         summary[domain] = dict(windows=len(rows), supported=len(accepted), comparisons=comparisons)
-        if predict is not None and accepted:
+        if with_predictions and accepted:
             comparisons = {}
             for arm in MODEL_ARMS:
                 measurements = {}
@@ -192,9 +201,7 @@ def audit(validation, dsec_cameras, esc_cameras, dsec, esc, limit, predict=None)
                                 both_improved=sum(sharp and depth for sharp, depth in pairs))
                 comparisons[arm] = measurements
             summary[domain]['predicted_depth'] = comparisons
-    return dict(scope='Fixed validation only; offline RGB-D PnP source-pair motion; last source packet',
-                validation_sha256=digest(validation), dsec_cameras_sha256=digest(dsec_cameras),
-                eventscape_cameras_sha256=digest(esc_cameras), summary=summary, windows=records)
+    return summary
 
 
 def frozen_predictor(assets, paths):

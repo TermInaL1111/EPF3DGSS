@@ -439,3 +439,11 @@
 - 前 4,000 次更新序列逐步一致，四千步模型核验原骨干及高斯头其余张量冻结。源监督相对于仅查询使真实源 PSNR 增加 5.062／1.766 dB，同时使两域真实查询 PSNR 下降 0.678／0.634 dB。DSEC 为 0/27 窗同时改善，EventScape 为 21/117。全零查询下降 0.379／0.362 dB。两组继续训练至 12k，已安排 8k 复评源到查询的变化。 [逐窗、快照哈希与同窗图](../results/source_raster_color/details_4k_1204/)
 
 - 对冻结颜色读出做 25% 和 50% 的 logit 插值。两个系数均通过真实／全零短窗与 Zurich 四长查询冒烟，几何及深度支持逐项一致。两域短窗相对同窗最佳对照的变化为 −0.156／−0.119 dB 和 −0.342／−0.244 dB。完成 12k 权重验收后复评完整固定集，两组排在各自 GPU 的 IncEventGS 扩展片段之后。 [冒烟与权重哈希](../results/source_raster_blend/smoke_1204/) · [复算](../scripts/summarize_source_raster_blend.py)
+
+## 2026-12-04 空间颜色 12k 与两域长前缀结论
+
+- 空间颜色两组同序跑满 12,000 步。仅查询组通过固定验证，严格留出真实 PSNR 相对原模型为 DSEC +0.014、EventScape +0.004、Thun 长窗 +0.039、Thun 外推 +0.148 dB。DSEC 短窗 SSIM 与两种 LPIPS 小幅退步。源监督继续改善源图，12k 查询较仅查询下降 0.593／0.657 dB。25% 和 50% 的冻结源色插值完整复评均止于固定验证。 [固定验证](../results/source_raster_color/validation_1204/) · [严格留出](../results/source_raster_color/strict_holdout_1204/) · [源灰度与插值](../results/source_raster_color/details_12k_1204/)
+- 固定离线相机下，纯深度尺度组的 DSEC／EventScape 原尺度 AbsRel 较原模型降低 0.05246／0.03656，聚集度比为 1.01062／1.00155。逐源比例对齐后的两个量均恢复到原模型的显示精度。事件聚集度对形状组的跨域收益支持不足。 [两域 144 窗](../results/event_motion_depth/validation_1204/predicted_validation.json)
+- DSEC Zurich `01_c`／EventScape Town05 `sequence_110` 各四个共同查询独立复算。EPF／IncEventGS 校正 PSNR 分别为 12.497／11.185 和 14.323／14.323 dB。EPF 前馈建图为 1.901／1.903 秒，IncEventGS 逐片段优化为 4,348.784／3,811.281 秒。两域独立提供直接灰度、校正、轨迹和逐查询结果。 [长前缀复算](../results/inceventgs_local/extended_1204/summary/)
+- Replica `office0` 和 `room2` 按原官方配置锁定 50 个拟合时刻和 49 个共同目标，分别加载 42,193,952 和 30,604,908 条事件。GPU 0／1 在现有长前缀和颜色插值评估结束后启动两组完整 IncEventGS 优化，另外三场景的归档统计逐字节复放。 [Replica 配置、清单和历史结果](../results/inceventgs_local/replica_official/)
+- Draftpaper 本地预览 `2026-12-04-raster-and-extended-inc` 整理了 12 份对应工件及各自 SHA-256。当前预览清单 SHA-256 为 `2514d178abf40c634d8cd2243b3483e99827176c4a3bad49e7ecb726fcf7a122`，待该批作者确认。

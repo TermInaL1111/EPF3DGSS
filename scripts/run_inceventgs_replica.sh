@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Register the missing Replica reproductions using the released scene configurations.
+# Register and fit Replica using the released scene configurations.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/server_env.sh
-scene="${1:?Provide office2, office3 or room0}"
-case "$scene" in office2|office3|room0) ;; *) exit 2 ;; esac
+scene="${1:?Provide a Replica scene}"
+case "$scene" in office0|office2|office3|room0|room2) ;; *) exit 2 ;; esac
 mode="${2:-check}"
 case "$mode" in check|run) ;; *) exit 2 ;; esac
 gpu="${3:-0}"
@@ -77,6 +77,21 @@ fi
 test -s "$out/cohort.json"
 test -s "$weights/unet/diffusion_pytorch_model.safetensors"
 test -s "$weights/marigold_depth_estimation.py"
+python - "$out" <<'PY'
+from hashlib import file_digest
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+out = Path(sys.argv[1])
+cohort = json.loads((out / 'cohort.json').read_text())
+with (out / 'config.yaml').open('rb') as stream:
+    checksum = file_digest(stream, 'sha256').hexdigest()
+if (checksum != cohort['resolved_config_sha256']
+        or subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() != cohort['upstream_commit']):
+    raise ValueError('The resolved official configuration or upstream revision changed')
+PY
 export CUDA_VISIBLE_DEVICES="$gpu"
 export TORCH_EXTENSIONS_DIR="$run/inceventgs/torch_extensions/gpu$gpu"
 mkdir -p "$TORCH_EXTENSIONS_DIR"
