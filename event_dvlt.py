@@ -11,7 +11,8 @@ from dvlt.common.rotation import mat_to_quat
 from gsplat import rasterization
 from qk_band_adapter import QKBandAdapter, global_attention
 from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
-                             MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD, SUBPIXEL_HEAD, VISIBILITY_HEADS)
+                             MULTISCALE_FREQUENCY_HEAD, SOURCE_RASTER_HEAD, SUBPIXEL_FREQUENCY_HEAD, SUBPIXEL_HEAD,
+                             VISIBILITY_HEADS)
 
 
 def load_rgb(assets, device='cuda'):
@@ -171,7 +172,8 @@ class EventDVLT(nn.Module):
                                      leaf_position=kind == LEAF_POSITION_HEAD,
                                      subpixel=kind in (SUBPIXEL_HEAD, SUBPIXEL_FREQUENCY_HEAD),
                                      multiscale_frequency=kind in (MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD),
-                                     feature_readout=kind == FEATURE_READOUT_HEAD)
+                                     feature_readout=kind == FEATURE_READOUT_HEAD,
+                                     source_raster=kind == SOURCE_RASTER_HEAD)
         elif kind == 'octree_pixel_center':
             from voxel_gaussians import VoxelGaussianHead
 
@@ -231,7 +233,8 @@ class EventDVLT(nn.Module):
     def forward(self,voxel,field,steps=12,mask_fraction=0.,return_geometry=False, calibrated_geometry=None,
                 source_cameras=None, depth_refinement=None, event_leaf_ranking=False, matched_leaf_budget=False,
                 appearance_inputs=None, depth_readout=None, reference_metric_depth=None,
-                detail_field=None, metric_readout=None, gaussian_features=None, leaf_allocation=None):
+                detail_field=None, metric_readout=None, gaussian_features=None, leaf_allocation=None,
+                return_source_raster=False):
         b,s = voxel.shape[:2]
         if leaf_allocation is not None and (self.head_type not in VISIBILITY_HEADS
                                             or event_leaf_ranking or matched_leaf_budget):
@@ -368,6 +371,8 @@ class EventDVLT(nn.Module):
                     from octree_allocation import event_detail
 
                     view_args['allocation_detail'] = event_detail(voxel, depth, leaf_allocation)
+            if return_source_raster:
+                view_args['return_source_raster'] = True
             projected = [self.geometry_features(patch_grid(state)) for state in feature_states]
             if gaussian_features is not None:
                 projected = gaussian_features(projected, patch_grid)
@@ -377,7 +382,8 @@ class EventDVLT(nn.Module):
             result = self.gs_head(projected,
                                   appearance, points, valid, confidence=confidence, boundary=leaf_scores,
                                   event_leaf_ranking=event_leaf_ranking, matched_leaf_budget=matched_leaf_budget,
-                                  source_intrinsics=intrinsic if self.head_type == 'octree_pixel_center' else None, **view_args)
+                                  source_intrinsics=intrinsic if self.head_type == 'octree_pixel_center' else None,
+                                  **view_args)
             if self.gaussian_exposure is not None:
                 result['gray'] = self.gaussian_exposure(result['gray'], appearance_voxel, result['gaussian_count'])
             result.update(tokens=tokens,masked=hidden,source_depth=depth.reshape(b,s,480,640),

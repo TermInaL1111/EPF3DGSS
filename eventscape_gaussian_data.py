@@ -149,6 +149,14 @@ class EventScapeGaussianSequence:
         ])
         return np.stack((np.eye(4),later)),self.render_k,gray
 
+    def event_gray_supervision(self, index, depth):
+        gray = np.stack([
+            cv2.resize(cv2.cvtColor(self.sequence.rgb(index + offset), cv2.COLOR_RGB2GRAY),
+                       (640, 480), interpolation=cv2.INTER_LINEAR)
+            for offset in self.source_offsets
+        ]).astype(np.float32) / 255
+        return gray, np.ones_like(gray, dtype=bool)
+
 
 def load_camera_splits(directory):
     splits = {}

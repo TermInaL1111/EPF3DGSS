@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import closing
+from functools import cached_property
 import json
 from pathlib import Path
 from statistics import median
@@ -107,6 +108,34 @@ class DSECTemporalGaussianSequence(DSECSequence):
         poses = event_from_rgb @ np.stack((np.eye(4),later_rgb))
         gray = np.stack([self.gray(index+offset) for offset in self.source_offsets])
         return poses,self.rgb_k,gray
+
+    @cached_property
+    def event_label_rays(self):
+        y, x = np.indices((480, 640), dtype=np.float32)
+        pixels = np.stack((x, y, np.ones_like(x)), axis=-1)
+        event_k = resize_intrinsics(self.event_k, (224, 168), (640, 480))
+        return pixels @ np.linalg.inv(event_k).astype(np.float32).T
+
+    def event_gray_supervision(self, index, depth):
+        poses = self.rgb_from_event.astype(np.float32)
+        rgb_k = self.rgb_k.astype(np.float32)
+        targets, masks = [], []
+        for offset, source_depth in zip(self.source_offsets, depth, strict=True):
+            frame = index + offset
+            points = (self.event_label_rays * source_depth[..., None]) @ poses[:3, :3].T + poses[:3, 3]
+            z = points[..., 2]
+            projected = points @ rgb_k.T
+            x = projected[..., 0] / np.maximum(z, 1e-6)
+            y = projected[..., 1] / np.maximum(z, 1e-6)
+            image_depth = cv2.resize(self.depth(frame), (640, 480), interpolation=cv2.INTER_NEAREST_EXACT)
+            measured = cv2.remap(image_depth, x, y, cv2.INTER_NEAREST)
+            good = ((source_depth > 0) & (measured > 0) & (z > 0)
+                    & (x >= 0) & (x < 639) & (y >= 0) & (y < 479)
+                    & (np.abs(measured - z) <= .10 + .02 * z))
+            rgb = self.gray(frame).astype(np.float32) / 255
+            targets.append(cv2.remap(rgb, x, y, cv2.INTER_LINEAR))
+            masks.append(good)
+        return np.stack(targets), np.stack(masks)
 
 
 def prepare(root, names, count):

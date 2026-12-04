@@ -409,3 +409,8 @@
 - TUM-VIE desk2 四个公共查询完成。IncEventGS／EPF 直接 PSNR 为 7.038／6.861 dB，校正 PSNR 为 11.522／11.332 dB，拟合源 ATE 为 0.140／1.461 cm，场景优化／前馈建图计时为 16,746.272／1.675 s。CPU 逐项复算真实、全零及 IncEventGS 的浮点渲染，并从拟合期位姿复算共同查询变换。 [工件、复算与计时](../results/tumvie/desk2_common_pair/)
 - 两组源跨度的严格留出完成。短源组的 DSEC／EventScape 短窗 +0.025／+0.069 dB，Thun 长窗／外推 −0.046／−0.309 dB。变跨度组的短窗 −0.032／+0.066 dB，Thun 长窗／外推 +0.309／+0.465 dB。8k 精确快照与正式留出均已独立复算。 [8k 快照重放](../results/span_feature_readout/milestone_8000/varying/) · [严格留出](../results/span_feature_readout/evaluation_1204/)
 - 完成短源／变跨度特征分别与事件曝光的冻结联合验证。相对各项最佳单支，Zurich 长窗 +0.064／+0.096 dB，DSEC 短窗 −0.041／−0.076 dB，均止于验证。 [冻结组合、哈希及同窗图](../results/span_exposure_combo/validation_1204/)
+
+## 2026-12-04 对齐源灰度的空间颜色训练
+
+- 仅训练可见性融合前的局部颜色残差，输入冻结 DVLT 特征和源事件的三个 Haar 方向子带。两组网络、种子、训练顺序与 12k 预算共用。仅查询组使用原渲染损失，源监督组增加权重 0.5 的源灰度及相邻像素梯度。DSEC 用原标定与两相机的实测深度配对，EventScape 保留原生共视点监督。两组推理仅使用事件与已知源内参。
+- 各 24 步冒烟、冻结张量检查、权重重载、4 长查询和真实／全零复评已通过。对齐组在 DSEC 的两个源帧合计每窗有效像素中位数为 63,519，EventScape 为 614,400。两组在 GPU 0／1 启动正式 12k。按首批正式步的速度，更新约需 64／83 分钟，固定验证另计。定时验收检查两组权重、相同训练顺序、原 144 短窗与 Zurich 72 长查询。 [逐窗、重载、训练标签与哈希](../results/source_raster_color/smoke_1204/) · [训练](../scripts/run_source_raster_color.sh) · [验收](../scripts/summarize_source_raster_color.py)

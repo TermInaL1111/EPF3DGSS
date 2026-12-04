@@ -12,9 +12,11 @@ SUBPIXEL_HEAD = 'octree_pixel_visibility_subpixel'
 MULTISCALE_FREQUENCY_HEAD = 'octree_pixel_visibility_multiscale_frequency'
 SUBPIXEL_FREQUENCY_HEAD = 'octree_pixel_visibility_subpixel_frequency'
 FEATURE_READOUT_HEAD = 'octree_pixel_visibility_feature_readout'
+SOURCE_RASTER_HEAD = 'octree_pixel_visibility_source_raster'
 VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility',
                     FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
-                    SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD, FEATURE_READOUT_HEAD)
+                    SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD, FEATURE_READOUT_HEAD,
+                    SOURCE_RASTER_HEAD)
 
 
 def haar_high_bands(events):
@@ -77,6 +79,22 @@ class MultiscaleFrequencyAdapter(nn.Module):
         else:
             pooled = F.interpolate(bands, size, mode='bilinear', align_corners=False)
         return self.residuals[level](pooled)
+
+
+class SourceRasterColor(nn.Module):
+    """Decode a local logit residual from frozen features and event details."""
+
+    def __init__(self, width):
+        super().__init__()
+        self.context = nn.Conv2d(width + 15, 16, 3, padding=1)
+        self.detail = nn.Conv2d(16, 16, 3, dilation=2, padding=2)
+        self.residual = nn.Conv2d(16, 4, 1)
+        nn.init.zeros_(self.residual.weight)
+        nn.init.zeros_(self.residual.bias)
+
+    def forward(self, features, events):
+        context = F.gelu(self.context(torch.cat((F.avg_pool2d(features, 2), haar_high_bands(events)), 1)))
+        return F.pixel_shuffle(self.residual(context + F.gelu(self.detail(context))), 2)
 
 
 class SubpixelGaussianCandidates(nn.Module):
@@ -142,7 +160,8 @@ class VoxelGaussianHead(nn.Module):
 
     def __init__(self, octree=False, per_pixel_color=False, center_color=False, voxel_size=None,
                  color_width=None, color_layers=1, color_frequency=False, color_residual=False,
-                 leaf_position=False, subpixel=False, multiscale_frequency=False, feature_readout=False):
+                 leaf_position=False, subpixel=False, multiscale_frequency=False, feature_readout=False,
+                 source_raster=False):
         super().__init__()
         self.octree = octree
         self.per_pixel_color = per_pixel_color
@@ -161,6 +180,7 @@ class VoxelGaussianHead(nn.Module):
         self.leaf_position = nn.Linear(width, 1, bias=False) if leaf_position else None
         self.subpixel = SubpixelGaussianCandidates(width) if subpixel else None
         self.multiscale_frequency = MultiscaleFrequencyAdapter(width) if multiscale_frequency else None
+        self.source_raster = SourceRasterColor(width) if source_raster else None
         self.feature_residual = None
         if feature_readout:
             self.feature_residual = nn.ModuleList(
@@ -218,7 +238,7 @@ class VoxelGaussianHead(nn.Module):
 
     def forward(self, pyramid, appearance, points, valid, confidence=None, boundary=None,
                 event_leaf_ranking=False, matched_leaf_budget=False, source_intrinsics=None,
-                view_geometry=None, allocation_detail=None):
+                view_geometry=None, allocation_detail=None, return_source_raster=False):
         fused = None
         adapter = self.multiscale_frequency
         bands = adapter.bands(appearance[:, -5:]) if adapter is not None else None
@@ -242,6 +262,8 @@ class VoxelGaussianHead(nn.Module):
                 # EventDVLT appends five signed event bins to the appearance channels.
                 color_input = F.gelu(fused + self.color_frequency(appearance[:, -5:], shallow))
             color_logits = self.color_head(color_input)
+            if self.source_raster is not None:
+                color_logits = color_logits + self.source_raster(dense, appearance[:, -5:])
             color = torch.sigmoid(color_logits).float()
             if self.color_residual is not None:
                 logits = color_logits.float()
@@ -305,6 +327,10 @@ class VoxelGaussianHead(nn.Module):
         cloud['quats'] = torch.where(padding[..., None], identity, cloud['quats'])
         cloud['scales'] = cloud['scales'].masked_fill(padding[..., None], self.voxel_size_m / 2)
         cloud['gaussian_count'] = counts
+        if return_source_raster:
+            if self.source_raster is None:
+                raise ValueError('Source raster reporting requires the source color adapter')
+            cloud['source_raster_color'] = color.reshape(len(points), -1, *color.shape[-2:])
         if allocation_detail is not None:
             cloud['leaf_exchanges'] = torch.tensor(exchanges, device=points.device)
         return cloud

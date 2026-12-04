@@ -23,7 +23,7 @@ from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle
 from octree_allocation import ALLOCATION_MODES
 from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
-                             MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_HEAD, VISIBILITY_HEADS)
+                             MULTISCALE_FREQUENCY_HEAD, SOURCE_RASTER_HEAD, SUBPIXEL_HEAD, VISIBILITY_HEADS)
 
 
 def gradient_pyramid_loss(prediction, target):
@@ -186,7 +186,8 @@ def run(args, data, checkpoint, test):
                    LEAF_POSITION_HEAD: 'gs_head.leaf_position.',
                    SUBPIXEL_HEAD: 'gs_head.subpixel.',
                    MULTISCALE_FREQUENCY_HEAD: 'gs_head.multiscale_frequency.',
-                   FEATURE_READOUT_HEAD: 'gs_head.feature_residual.'}.get(args.head)
+                   FEATURE_READOUT_HEAD: 'gs_head.feature_residual.',
+                   SOURCE_RASTER_HEAD: 'gs_head.source_raster.'}.get(args.head)
         add_adapter = adapter is not None and previous.get('head') in ('octree_pixel', 'octree_pixel_visibility_only')
         if ((previous.get('head') != args.head and not (shared_pixel_head or add_adapter)) or previous.get('boundary') or
                 any(name not in previous['model'] or not torch.equal(tensor,previous['model'][name])
@@ -217,6 +218,8 @@ def run(args, data, checkpoint, test):
             trainable = name.startswith(('gs_head.color_head.', 'gs_head.subpixel.', 'gs_head.multiscale_frequency.'))
         if args.feature_readout_only:
             trainable = name.startswith('gs_head.feature_residual.')
+        if args.source_raster_only:
+            trainable = name.startswith('gs_head.source_raster.')
         if args.leaf_position_only:
             trainable = name.startswith('gs_head.leaf_position.')
         parameter.requires_grad_(trainable or (name == 'log_metric_scale' and args.geometry == 'predicted'
@@ -238,7 +241,8 @@ def run(args, data, checkpoint, test):
         model.requires_grad_(False)
         model.gaussian_exposure = GaussianExposure().cuda()
         params = dict(model.gaussian_exposure.named_parameters())
-    audit_updates = args.gaussian_adapter_only or gauge_training or args.feature_readout_only or args.exposure_only
+    audit_updates = (args.gaussian_adapter_only or gauge_training or args.feature_readout_only
+                     or args.exposure_only or args.source_raster_only)
     perceptual = PerceptualMetrics("cuda") if args.lpips or args.lpips_weight else None
     appearance_teacher = load_rgb(args.assets) if args.rgb_teacher_weight else None
     event_intensity = {}
@@ -338,6 +342,12 @@ def run(args, data, checkpoint, test):
     def event_observation(seq,index):
         return tuple(torch.as_tensor(x, dtype=torch.float32) for x in data[seq].event_observation(index))
 
+    @lru_cache(maxsize=32)
+    def aligned_source_gray(seq, index):
+        depth = sample(seq, index)[3].numpy()
+        target, valid = data[seq].event_gray_supervision(index, depth)
+        return torch.from_numpy(target), torch.from_numpy(valid)
+
     @lru_cache(maxsize=4)
     def boundary_counts(seq, index):
         source = data[seq]
@@ -370,6 +380,7 @@ def run(args, data, checkpoint, test):
                               args.source_depth_control and source_control == 'both' and not empty),
                           reference_metric_depth=depth if source_control == 'reference_depth' else None,
                           leaf_allocation=leaf_allocation,
+                          return_source_raster=bool(training and args.source_raster_weight),
                           event_leaf_ranking=args.event_leaves, matched_leaf_budget=bool(boundary))
             if feature_control is not None:
                 swapped, audit = feature_swap(model, feature_donor, cloud, voxel.float(), field.float(), options)
@@ -456,6 +467,16 @@ def run(args, data, checkpoint, test):
                 event_loss = F.smooth_l1_loss(after-before,args.event_threshold*counts,
                                               beta=args.event_threshold)
         source_loss = teacher_loss = None
+        if training and args.source_raster_weight:
+            label, valid = (tensor.cuda() for tensor in aligned_source_gray(*item))
+            residual = cloud['source_raster_color'][0] - label
+            horizontal = valid[..., 1:] & valid[..., :-1]
+            vertical = valid[..., 1:, :] & valid[..., :-1, :]
+            color_loss = residual.masked_select(valid).abs().sum() / valid.sum().clamp_min(1)
+            x_loss = residual.diff(dim=-1).masked_select(horizontal).abs().sum() / horizontal.sum().clamp_min(1)
+            y_loss = residual.diff(dim=-2).masked_select(vertical).abs().sum() / vertical.sum().clamp_min(1)
+            source_loss = color_loss + .25 * (x_loss + y_loss)
+            coverage = dict(coverage or {}, aligned_source_pixels=int(valid.sum()))
         if training and (args.source_view_weight or args.leaf_color_weight):
             queries,source_k,labels = (torch.as_tensor(x,device=image.device,dtype=torch.float32)
                                        for x in data[item[0]].source_supervision(item[1]))
@@ -641,7 +662,7 @@ def run(args, data, checkpoint, test):
             l1 = ssim = event_loss = source_loss = teacher_loss = None
             perceptual_loss = squared_error = gradient_error = None
         else:
-            image,gray,_,event_loss,_,source_loss,teacher_loss = predict(item,training=True)
+            image,gray,_,event_loss,train_coverage,source_loss,teacher_loss = predict(item,training=True)
             l1 = (image-gray).abs().mean()
             _,ssim = gray_metrics(image,gray)
             loss = (1-args.ssim_weight)*l1 + args.ssim_weight*(1-ssim.mean())
@@ -655,7 +676,7 @@ def run(args, data, checkpoint, test):
             if event_loss is not None:
                 loss = loss + args.event_weight*event_loss
             if source_loss is not None:
-                loss = loss + (args.source_view_weight + args.leaf_color_weight)*source_loss
+                loss = loss + (args.source_view_weight + args.leaf_color_weight + args.source_raster_weight)*source_loss
             if teacher_loss is not None:
                 loss = loss + args.rgb_teacher_weight*teacher_loss
             perceptual_loss = None
@@ -691,8 +712,11 @@ def run(args, data, checkpoint, test):
                 if perceptual_loss is not None:
                     row['lpips_loss'] = float(perceptual_loss.detach())
                 if source_loss is not None:
-                    key = 'source_leaf_color_loss' if args.leaf_color_weight else 'source_view_loss'
+                    key = ('source_raster_loss' if args.source_raster_weight else
+                           'source_leaf_color_loss' if args.leaf_color_weight else 'source_view_loss')
                     row[key] = float(source_loss.detach())
+                    if args.source_raster_weight:
+                        row['aligned_source_pixels'] = train_coverage['aligned_source_pixels']
                 if teacher_loss is not None:
                     row['rgb_teacher_loss'] = float(teacher_loss.detach())
                 if squared_error is not None:
@@ -714,7 +738,7 @@ def run(args, data, checkpoint, test):
             tmp = args.out/'latest.pt.tmp'
             starting_weights = previous['model'] if (
                 args.color_head_only or args.leaf_position_only or args.gaussian_adapter_only or gauge_training
-                or args.feature_readout_only or args.exposure_only) else weights
+                or args.feature_readout_only or args.exposure_only or args.source_raster_only) else weights
             trained_weights = {name: parameter.detach().cpu() for name, parameter in params.items()}
             state = dict(starting_weights) if gauge_training or args.exposure_only else starting_weights | trained_weights
             if args.head != 'legacy':
@@ -763,6 +787,18 @@ def run(args, data, checkpoint, test):
 
 def main(args):
     frozen_validation = args.validation_only and args.steps == 0
+    if args.source_raster_only and (
+            not args.init_head or not args.steps or not args.validation_only or not args.known_source_intrinsics
+            or not args.dsec_temporal_cameras or not args.eventscape_cameras or args.target_offset != 4
+            or args.head != SOURCE_RASTER_HEAD or args.depth_gauge_training or args.gaussian_adapter_only
+            or args.color_head_only or args.leaf_position_only or args.feature_readout_only or args.exposure_only
+            or args.boundary or args.dsec_span_training
+            or any((args.event_weight, args.source_view_weight, args.leaf_color_weight, args.lpips_weight,
+                    args.mse_weight, args.gradient_weight, args.rgb_teacher_weight))):
+        raise ValueError('Source-raster training requires the frozen mixed temporal visibility head')
+    if (not np.isfinite(args.source_raster_weight) or args.source_raster_weight < 0
+            or args.source_raster_weight and not args.source_raster_only):
+        raise ValueError('Aligned source supervision belongs to the source-raster adapter')
     if args.photometric_oracle and not (frozen_validation and args.report_source_depth and args.init_head):
         raise ValueError('The target-fitted photometric diagnostic requires frozen fixed-window validation')
     if args.feature_swap and not (
@@ -972,7 +1008,7 @@ def main(args):
     if not args.lpips_weight:
         config.pop('lpips_weight')
     for key in ('mse_weight','gradient_weight','color_head_only','leaf_color_weight','leaf_position_only',
-                'gaussian_adapter_only','feature_readout_only','exposure_only'):
+                'gaussian_adapter_only','feature_readout_only','exposure_only','source_raster_only','source_raster_weight'):
         if not config[key]:
             config.pop(key)
     if not args.source_view_weight:
@@ -1121,6 +1157,10 @@ if __name__=='__main__':
                         help='Train only the residuals on the four Gaussian DVLT taps')
     parser.add_argument('--exposure-only', action='store_true',
                         help='Train only the query-independent exposure from the event-built scene')
+    parser.add_argument('--source-raster-only', action='store_true',
+                        help='Train only the local per-source color residual')
+    parser.add_argument('--source-raster-weight', type=float, default=0.,
+                        help='Weight on train-only aligned grayscale and gradient supervision')
     parser.add_argument('--depth-gauge-training', choices=DEPTH_GAUGE_ARMS,
                         help='Train only an event-conditioned relative-depth field or shared metric multiplier')
     parser.add_argument('--depth-gauge-render-weight', type=float, default=0.,
