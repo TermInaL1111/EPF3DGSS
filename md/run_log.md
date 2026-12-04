@@ -428,3 +428,6 @@
 ## 2026-12-04 固定源运动下的事件深度诊断
 
 - 两域 144 个固定短窗只用后一源帧的事件，固定离线 RGB-D PnP 源运动，比较动态投影在共同事件上的正负极性聚集度。实测相对常深度在 DSEC 26/27、EventScape 106/117 窗更好，平均比分别为 1.011／1.025。实测相对打乱深度分别赢 27/27、117/117 窗。共同有效像素过滤后，DSEC 只保留 6.9% 的抽样事件中位数，EventScape 为 91.8%。结果用于决定下一步冻结预测深度对照。 [逐窗与相机哈希](../results/event_motion_depth/validation_1204/validation.json) · [诊断入口](../scripts/audit_event_motion_depth.py)
+
+- 四个冻结模型使用各自已保存的 12k 权重，以已知源内参和真实／全零事件预测第二源深度。两域各一窗重载通过，有 6,224／16,424 条共同事件。分别计原尺度、比例对齐和相对原模型的聚集度变化。所有非深度修正张量与原模型逐项一致。两域完整固定验证已排在 GPU 0 的空间颜色训练完成后。 [两域联调](../results/event_motion_depth/validation_1204/predicted_smoke.json) · [重放](../scripts/run_event_motion_depth.sh)
+- 空间颜色两组的 4k 快照已齐备。修正了 systemd 把内嵌命令的组名提前展开为空值所致的等待，改由文件脚本读取快照并完成源灰度诊断，12k 训练继续运行。 [4k 重放入口](../scripts/replay_source_raster_milestone.sh)
