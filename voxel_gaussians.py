@@ -89,12 +89,34 @@ class SourceRasterColor(nn.Module):
         self.context = nn.Conv2d(width + 15, 16, 3, padding=1)
         self.detail = nn.Conv2d(16, 16, 3, dilation=2, padding=2)
         self.residual = nn.Conv2d(16, 4, 1)
+        self.blend_donor = None
+        self.blend_fraction = 0.
         nn.init.zeros_(self.residual.weight)
         nn.init.zeros_(self.residual.bias)
 
-    def forward(self, features, events):
-        context = F.gelu(self.context(torch.cat((F.avg_pool2d(features, 2), haar_high_bands(events)), 1)))
+    def configure_blend(self, state=None, fraction=0.):
+        self.blend_donor = None
+        self.blend_fraction = fraction
+        if state is not None:
+            if not 0. <= fraction <= 1.:
+                raise ValueError('A source logit blend must be a convex combination')
+            donor = SourceRasterColor(self.context.in_channels - 15).to(self.context.weight)
+            donor.load_state_dict(state)
+            self.blend_donor = donor.eval().requires_grad_(False)
+
+    def local_logits(self, inputs):
+        context = F.gelu(self.context(inputs))
         return F.pixel_shuffle(self.residual(context + F.gelu(self.detail(context))), 2)
+
+    def forward(self, features, events):
+        inputs = torch.cat((F.avg_pool2d(features, 2), haar_high_bands(events)), 1)
+        logits = self.local_logits(inputs)
+        if self.blend_donor is None or self.blend_fraction == 0.:
+            return logits
+        donor = self.blend_donor.local_logits(inputs)
+        if self.blend_fraction == 1.:
+            return donor
+        return logits.float().lerp(donor.float(), self.blend_fraction).to(logits.dtype)
 
 
 class SubpixelGaussianCandidates(nn.Module):

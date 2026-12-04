@@ -23,9 +23,13 @@ def load_rgb(assets, device='cuda'):
 
 def load_scene_weights(model, checkpoint):
     """Load a complete event-only Gaussian scene model and return (steps, use_f3)."""
+    current_raster = getattr(model.gs_head, 'source_raster', None)
+    if current_raster is not None:
+        current_raster.configure_blend()
     expected = {name for name,p in model.named_parameters() if p.requires_grad}
     gauge = checkpoint.get('depth_gauge')
     exposure = checkpoint.get('gaussian_exposure')
+    source_blend = checkpoint.get('source_raster_blend')
     model.configure_qk_band(checkpoint.get('qk_band'))
     steps, use_f3 = 12, True
     if isinstance(checkpoint.get('geometry'), str):
@@ -40,6 +44,11 @@ def load_scene_weights(model, checkpoint):
     if set(checkpoint) != expected:
         raise ValueError('Checkpoint must contain the complete geometry adapters and Gaussian head')
     model.load_state_dict(checkpoint,strict=False)
+    if source_blend is not None:
+        if (model.head_type != SOURCE_RASTER_HEAD or steps != 16 or use_f3 or gauge is not None or exposure is not None
+                or model.qk_adapter is not None or set(source_blend) != {'state', 'fraction', 'input_sha256'}):
+            raise ValueError('A source logit blend requires matched frozen source raster heads')
+        model.gs_head.source_raster.configure_blend(source_blend['state'], source_blend['fraction'])
     model.depth_gauge = None
     model.gaussian_exposure = None
     if gauge is not None:

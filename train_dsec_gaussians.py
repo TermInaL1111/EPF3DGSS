@@ -197,6 +197,8 @@ def run(args, data, checkpoint, test):
             new_weights = {name: tensor.detach().cpu() for name, tensor in model.state_dict().items()
                            if name.startswith(adapter)}
             previous = dict(previous, model=previous['model'] | new_weights)
+        if previous.get('source_raster_blend') is not None and args.steps:
+            raise ValueError('Source logit blends are frozen evaluation checkpoints')
         load_scene_weights(model,dict(previous,head=args.head))
     boundary = None
     if args.boundary:
@@ -211,7 +213,8 @@ def run(args, data, checkpoint, test):
             raise ValueError('Metric boundary checkpoint does not match the frozen DVLT and expected arms')
         metric_heads = {name:load_temporal_boundary(state['model'][name],'cuda') for name in METRIC_ARMS}
     for name, parameter in model.named_parameters():
-        trainable = name.startswith(('gs_head.', 'field_features.', 'geometry_features.'))
+        trainable = (name.startswith(('gs_head.', 'field_features.', 'geometry_features.'))
+                     and not name.startswith('gs_head.source_raster.blend_donor.'))
         if args.color_head_only:
             trainable = name.startswith(('gs_head.color_head.', 'gs_head.color_frequency.', 'gs_head.color_residual.'))
         if args.gaussian_adapter_only:
