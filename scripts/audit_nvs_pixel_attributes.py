@@ -82,6 +82,9 @@ def verify_run(arm, phase, width=504, work=WORK):
 def compare_geometry(a,b):
     assert a.keys()==b.keys()
     for key,row in a.items():
+        for field in ('sources', 'target'):
+            if field in row:
+                assert row[field] == b[key][field]
         for kind in ('matched','zero'):
             for label in ('gaussian_count','source_depth_pixels'):
                 name = f'{kind}_{label}'
@@ -125,6 +128,8 @@ def audit(phase, candidate='pixel', width=504, work=WORK):
             assert error < .002
             result['initial_control_error_db'] = error
         return result
+    short_reference = index(read(BASE.with_name('val_012000.json')), 144)
+    assert a[3].keys() == short_reference.keys()
     result['validation'] = {}
     for domain in ('dsec','eventscape'):
         keys = [k for k in a[3] if k[0].startswith('Town')==(domain=='eventscape')]

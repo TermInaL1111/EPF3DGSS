@@ -1,0 +1,85 @@
+{
+  "checkpoint_step": 4000,
+  "validation_step": 4034,
+  "base_sha256": "1bfdd08830ec526374190b706380d337c81631d3759e8c01882a2bdcfa82d389",
+  "train_order_sha256": "5366ba36bbd36cb03e9b0218b21d5e324982ac29b5361f42e55784850b4f6b62",
+  "distinct_training_windows": 4034,
+  "arms": {
+    "control": {
+      "checkpoint_sha256": "2d2752e12f67ce975504a85ecc2258427690fa85bf666053a3a10c6c01e99efe",
+      "initial_scores_sha256": "3f5c03dbb0e6bb7076af217ce7054b0638672f6bb583fcf1eb65b73616cf8850",
+      "validation_sha256": "8a7fba9755b064917fa1cc43ed62aa891880fc8583a66506d3299e488261804f",
+      "elapsed_seconds": 1947.318
+    },
+    "pixel": {
+      "checkpoint_sha256": "e2d9f406be954eb30bea2dccd8747a9ee8823c6511ce86dd28dee21f9b2e34a5",
+      "initial_scores_sha256": "206451288c1f337c91b0d2643322eea1d2d2c95574641212fc4f34b9b75605a3",
+      "validation_sha256": "416a31cb95ba9f0932ccb24cc53709ce4ff9e12e95650d9b31e217dff9a2e457",
+      "elapsed_seconds": 2010.044
+    }
+  },
+  "validation": {
+    "dsec": {
+      "queries": 27,
+      "control": {
+        "matched": {
+          "psnr": 17.088294170520925,
+          "ssim": 0.6801671341613487,
+          "lpips_vgg": 0.6508277235207734
+        },
+        "zero": {
+          "psnr": 9.422058405699554,
+          "ssim": 0.45572039264219777,
+          "lpips_vgg": 0.7418670234856782
+        }
+      },
+      "pixel": {
+        "matched": {
+          "psnr": 17.128873189290363,
+          "ssim": 0.6803574716603314,
+          "lpips_vgg": 0.650939976727521
+        },
+        "zero": {
+          "psnr": 9.426821267163312,
+          "ssim": 0.4565937706717738,
+          "lpips_vgg": 0.7424617784994619
+        }
+      },
+      "delta_psnr_db": {
+        "matched": 0.040579018769440825,
+        "zero": 0.004762861463758681
+      }
+    },
+    "eventscape": {
+      "queries": 117,
+      "control": {
+        "matched": {
+          "psnr": 18.747164123078697,
+          "ssim": 0.6995961485255477,
+          "lpips_vgg": 0.5000711085959377
+        },
+        "zero": {
+          "psnr": 15.824234726082565,
+          "ssim": 0.6430507378700452,
+          "lpips_vgg": 0.6120978705903404
+        }
+      },
+      "pixel": {
+        "matched": {
+          "psnr": 18.747942190903885,
+          "ssim": 0.6996890334492056,
+          "lpips_vgg": 0.4997393409920554
+        },
+        "zero": {
+          "psnr": 15.794769499037,
+          "ssim": 0.6420582479391342,
+          "lpips_vgg": 0.6130769507497804
+        }
+      },
+      "delta_psnr_db": {
+        "matched": 0.0007780678251869658,
+        "zero": -0.02946522704556457
+      }
+    }
+  }
+}
