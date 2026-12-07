@@ -22,7 +22,7 @@ from event_dvlt import EventDVLT, load_rgb, load_scene_weights, render, voxelize
 from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle, masked_source_raster_metrics
 from octree_allocation import ALLOCATION_MODES
-from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
+from voxel_gaussians import (PIXEL_ATTRIBUTES_HEAD, FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, SOURCE_RASTER_HEAD, SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD,
                              VISIBILITY_HEADS)
 
@@ -191,7 +191,8 @@ def run(args, data, checkpoint, test):
                    SURFACE_SUBPIXEL_HEAD: 'gs_head.subpixel.',
                    MULTISCALE_FREQUENCY_HEAD: 'gs_head.multiscale_frequency.',
                    FEATURE_READOUT_HEAD: 'gs_head.feature_residual.',
-                   SOURCE_RASTER_HEAD: 'gs_head.source_raster.'}.get(args.head)
+                   SOURCE_RASTER_HEAD: 'gs_head.source_raster.',
+                   PIXEL_ATTRIBUTES_HEAD: ('gs_head.depth_features.', 'gs_head.fusion_score.')}.get(args.head)
         add_adapter = adapter is not None and previous.get('head') in ('octree_pixel', 'octree_pixel_visibility_only')
         if ((previous.get('head') != args.head and not (shared_pixel_head or add_adapter)) or previous.get('boundary') or
                 any(name not in previous['model'] or not torch.equal(tensor,previous['model'][name])

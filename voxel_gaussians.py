@@ -14,10 +14,11 @@ MULTISCALE_FREQUENCY_HEAD = 'octree_pixel_visibility_multiscale_frequency'
 SUBPIXEL_FREQUENCY_HEAD = 'octree_pixel_visibility_subpixel_frequency'
 FEATURE_READOUT_HEAD = 'octree_pixel_visibility_feature_readout'
 SOURCE_RASTER_HEAD = 'octree_pixel_visibility_source_raster'
+PIXEL_ATTRIBUTES_HEAD = 'octree_pixel_visibility_pixel_attributes'
 VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility',
                     FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                     SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD, FEATURE_READOUT_HEAD,
-                    SOURCE_RASTER_HEAD)
+                    SOURCE_RASTER_HEAD, PIXEL_ATTRIBUTES_HEAD)
 
 
 def haar_high_bands(events):
@@ -205,7 +206,7 @@ class VoxelGaussianHead(nn.Module):
     def __init__(self, octree=False, per_pixel_color=False, center_color=False, voxel_size=None,
                  color_width=None, color_layers=1, color_frequency=False, color_residual=False,
                  leaf_position=False, subpixel=False, multiscale_frequency=False, feature_readout=False,
-                 source_raster=False, surface_subpixel=False):
+                 source_raster=False, surface_subpixel=False, pixel_attributes=False):
         super().__init__()
         self.octree = octree
         self.per_pixel_color = per_pixel_color
@@ -214,6 +215,12 @@ class VoxelGaussianHead(nn.Module):
         if voxel_size is not None:
             self.voxel_size_m = float(voxel_size)
         width = 24
+        self.depth_features = nn.Conv2d(2, width, 3, padding=1) if pixel_attributes else None
+        self.fusion_score = nn.Linear(width, 1, bias=False) if pixel_attributes else None
+        if self.depth_features is not None:
+            nn.init.zeros_(self.depth_features.weight)
+            nn.init.zeros_(self.depth_features.bias)
+            nn.init.zeros_(self.fusion_score.weight)
         self.projections = nn.ModuleList(nn.Conv2d(width, width, 1) for _ in range(4))
         self.refine = nn.ModuleList(
             nn.Sequential(nn.Conv2d(width, width, 3, padding=1), nn.GELU(),
@@ -304,6 +311,13 @@ class VoxelGaussianHead(nn.Module):
         fused = shallow + F.interpolate(fused, appearance.shape[-2:], mode='bilinear', align_corners=False)
         if adapter is not None:
             fused = fused + adapter(bands, 2, appearance.shape[-2:])
+        if self.depth_features is not None:
+            if view_geometry is None or confidence is None:
+                raise ValueError('Pixel attributes require source depth and confidence')
+            z = view_geometry[2].reshape(-1,1,*appearance.shape[-2:]).float().nan_to_num(nan=1., posinf=1., neginf=1.).clamp_min(.01).log()
+            z = (z - z.mean((-2,-1),keepdim=True)).clamp(-5,5)
+            certainty = confidence.reshape_as(z).float().nan_to_num(posinf=0,neginf=0).clamp_min(0).log1p()
+            fused = fused + self.depth_features(torch.cat((z, certainty),dim=1))
         dense = F.gelu(fused)
         color_map, color0, source_k = None, None, None
         if self.per_pixel_color:
@@ -445,14 +459,25 @@ class VoxelGaussianHead(nn.Module):
             leaves, moves = exchange_leaves(coords, leaves, priorities)
             exchanges.append(moves)
         centers, fused, widths, base_colors = [], [], [], []
+        pixel_logits = None
+        if self.fusion_score is not None:
+            pixel_logits = self.attributes(features).float()
+            # Bounded log scores keep normalization stable on large leaves.
+            pixel_weight = (3 * self.fusion_score(features).flatten().float().tanh()).exp()
+
         for factor, ids, support, selected in zip((4, 2, 1), memberships, counts, leaves, strict=True):
             count = len(support)
             sums = points.new_zeros(count).index_add_(0, ids, confidence)
             weighted = points.new_zeros(count, 3).index_add_(0, ids, points * confidence[:, None])
             mean = points.new_zeros(count, 3).index_add_(0, ids, points) / support[:, None]
             center = torch.where(sums[:, None] > 0, weighted / sums[:, None].clamp_min(1e-12), mean)
-            features_by_cell = features.new_zeros(count, features.shape[-1]).index_add_(
-                0, ids, features) / support[:, None]
+            if pixel_logits is None:
+                features_by_cell = features.new_zeros(count, features.shape[-1]).index_add_(
+                    0, ids, features) / support[:, None]
+            else:
+                mass = pixel_weight.new_zeros(count).index_add_(0, ids, pixel_weight).clamp_min(1e-8)
+                features_by_cell = pixel_logits.new_zeros(count, pixel_logits.shape[-1]).index_add_(
+                    0, ids, pixel_logits * pixel_weight[:,None]) / mass[:,None]
             rendered_center = center
             if offsets is not None:
                 delta = points.new_zeros(count, 3).index_add_(0, ids, offsets * confidence[:, None])
@@ -472,7 +497,10 @@ class VoxelGaussianHead(nn.Module):
             widths.append(points.new_full((len(selected), 1), self.voxel_size_m * factor))
             if colors is not None:
                 values = sampled_colors if sampled_colors is not None else colors
-                color_by_cell = values.new_zeros(count).index_add_(0, ids, values) / support
+                if pixel_logits is None:
+                    color_by_cell = values.new_zeros(count).index_add_(0, ids, values) / support
+                else:
+                    color_by_cell = values.new_zeros(count).index_add_(0, ids, values * pixel_weight) / mass
                 base = color_by_cell[selected]
                 if color0 is not None and source_k is not None:
                     uvz = center[selected] @ source_k.transpose(0, 1)
@@ -488,14 +516,16 @@ class VoxelGaussianHead(nn.Module):
                     base = self.visibility_color(center[selected], self.voxel_size_m * factor, base, view_appearance)
                 base_colors.append(base)
         cloud = self.decode_attributes(torch.cat(centers), torch.cat(fused), torch.cat(widths),
-                                       None if colors is None else torch.cat(base_colors))
+                                       None if colors is None else torch.cat(base_colors),
+                                       predecoded=pixel_logits is not None)
         if budget is not None and budget < len(cloud['opacity']):
             keep = torch.argsort(cloud['opacity'].detach(), descending=True, stable=True)[:budget].sort().values
             cloud = {key: value[keep] for key, value in cloud.items()}
         return cloud
 
-    def decode_attributes(self, centers, fused, voxel_size, base_color=None):
-        sizes, rotation, gray, opacity = self.attributes(fused).float().split((3, 4, 1, 1), dim=-1)
+    def decode_attributes(self, centers, fused, voxel_size, base_color=None, *, predecoded=False):
+        raw = fused if predecoded else self.attributes(fused).float()
+        sizes, rotation, gray, opacity = raw.split((3, 4, 1, 1), dim=-1)
         quaternion = F.normalize(rotation + rotation.new_tensor([1., 0., 0., 0.]), dim=-1)
         if base_color is not None:
             gray = (base_color[:, None] + .25 * torch.tanh(gray)).clamp(0, 1)
