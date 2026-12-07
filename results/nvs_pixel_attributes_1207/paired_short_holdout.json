@@ -1,0 +1,777 @@
+{
+  "reports": {
+    "dsec": {
+      "matched": {
+        "queries": 21,
+        "sequence_or_anchor_count": 1,
+        "metrics": {
+          "psnr": {
+            "original_mean": 19.029155095418293,
+            "candidate_mean": 19.12762823558989,
+            "candidate_minus_original": 0.09847314017159599,
+            "improved_queries": 16
+          },
+          "ssim": {
+            "original_mean": 0.7315927005949474,
+            "candidate_mean": 0.7322967194375538,
+            "candidate_minus_original": 0.0007040188426063174,
+            "improved_queries": 13
+          },
+          "lpips_vgg": {
+            "original_mean": 0.6258649258386522,
+            "candidate_mean": 0.6243791523433867,
+            "candidate_minus_original": -0.0014857734952654158,
+            "improved_queries": 18
+          },
+          "lpips_alex": {
+            "original_mean": 0.5525418888954889,
+            "candidate_mean": 0.5488116485731942,
+            "candidate_minus_original": -0.0037302403222946893,
+            "improved_queries": 19
+          }
+        }
+      },
+      "zero": {
+        "queries": 21,
+        "sequence_or_anchor_count": 1,
+        "metrics": {
+          "psnr": {
+            "original_mean": 9.464751152765183,
+            "candidate_mean": 9.622977620079403,
+            "candidate_minus_original": 0.1582264673142206,
+            "improved_queries": 21
+          },
+          "ssim": {
+            "original_mean": 0.454837000086194,
+            "candidate_mean": 0.46081967155138653,
+            "candidate_minus_original": 0.005982671465192523,
+            "improved_queries": 21
+          },
+          "lpips_vgg": {
+            "original_mean": 0.739817011924017,
+            "candidate_mean": 0.7392108213333857,
+            "candidate_minus_original": -0.0006061905906313942,
+            "improved_queries": 14
+          },
+          "lpips_alex": {
+            "original_mean": 0.7900139774594989,
+            "candidate_mean": 0.7821882650965736,
+            "candidate_minus_original": -0.007825712362925211,
+            "improved_queries": 21
+          }
+        }
+      },
+      "event_gain": {
+        "queries": 21,
+        "sequences": 1,
+        "real_delta_db": 0.09847314017159599,
+        "zero_delta_db": 0.1582264673142206,
+        "real_minus_zero_delta_db": -0.05975332714262463,
+        "real_minus_zero_cluster_percentiles_db": null,
+        "increased_real_minus_zero_queries": 9,
+        "by_sequence": {
+          "thun_00_a": {
+            "queries": 21,
+            "real_delta_db": 0.09847314017159599,
+            "zero_delta_db": 0.1582264673142206
+          }
+        }
+      }
+    },
+    "eventscape": {
+      "matched": {
+        "queries": 463,
+        "sequence_or_anchor_count": 116,
+        "metrics": {
+          "psnr": {
+            "original_mean": 18.111243149116795,
+            "candidate_mean": 18.12878008692105,
+            "candidate_minus_original": 0.017536937804253003,
+            "improved_queries": 297,
+            "paired_sequence_resample_95pct": [
+              0.011002695489121236,
+              0.024318403774463045
+            ]
+          },
+          "ssim": {
+            "original_mean": 0.6161091716449153,
+            "candidate_mean": 0.6165037084346714,
+            "candidate_minus_original": 0.0003945367897560993,
+            "improved_queries": 338,
+            "paired_sequence_resample_95pct": [
+              0.00030120543640366616,
+              0.0004890628167943717
+            ]
+          },
+          "lpips_vgg": {
+            "original_mean": 0.5578055436487589,
+            "candidate_mean": 0.5568186633658976,
+            "candidate_minus_original": -0.0009868802828613677,
+            "improved_queries": 375,
+            "paired_sequence_resample_95pct": [
+              -0.001130017334190484,
+              -0.0008457902044492331
+            ]
+          },
+          "lpips_alex": {
+            "original_mean": 0.4959362995032358,
+            "candidate_mean": 0.4949244402397271,
+            "candidate_minus_original": -0.001011859263508675,
+            "improved_queries": 346,
+            "paired_sequence_resample_95pct": [
+              -0.0012535077875333424,
+              -0.0007770228936908685
+            ]
+          }
+        }
+      },
+      "zero": {
+        "queries": 463,
+        "sequence_or_anchor_count": 116,
+        "metrics": {
+          "psnr": {
+            "original_mean": 15.494541067284075,
+            "candidate_mean": 15.233396105838388,
+            "candidate_minus_original": -0.2611449614456869,
+            "improved_queries": 12,
+            "paired_sequence_resample_95pct": [
+              -0.2829474360477538,
+              -0.2394405796809838
+            ]
+          },
+          "ssim": {
+            "original_mean": 0.5434940496608454,
+            "candidate_mean": 0.5366647927730182,
+            "candidate_minus_original": -0.00682925688782727,
+            "improved_queries": 2,
+            "paired_sequence_resample_95pct": [
+              -0.007403257678260739,
+              -0.006275166900314648
+            ]
+          },
+          "lpips_vgg": {
+            "original_mean": 0.716727832094897,
+            "candidate_mean": 0.7194894043724687,
+            "candidate_minus_original": 0.002761572277571676,
+            "improved_queries": 58,
+            "paired_sequence_resample_95pct": [
+              0.0024035914768228144,
+              0.0031359898215480918
+            ]
+          },
+          "lpips_alex": {
+            "original_mean": 0.7651594660967009,
+            "candidate_mean": 0.7568384602054407,
+            "candidate_minus_original": -0.008321005891260266,
+            "improved_queries": 446,
+            "paired_sequence_resample_95pct": [
+              -0.008800532472082031,
+              -0.007811024639314103
+            ]
+          }
+        }
+      },
+      "event_gain": {
+        "queries": 463,
+        "sequences": 116,
+        "real_delta_db": 0.017536937804253003,
+        "zero_delta_db": -0.2611449614456869,
+        "real_minus_zero_delta_db": 0.2786818992499399,
+        "real_minus_zero_cluster_percentiles_db": [
+          0.254576183598617,
+          0.30228366480245217
+        ],
+        "increased_real_minus_zero_queries": 450,
+        "by_sequence": {
+          "Town05/sequence_0": {
+            "queries": 4,
+            "real_delta_db": 0.00653839111328125,
+            "zero_delta_db": 0.06290340423583984
+          },
+          "Town05/sequence_1": {
+            "queries": 4,
+            "real_delta_db": 0.05734968185424805,
+            "zero_delta_db": -0.37520790100097656
+          },
+          "Town05/sequence_104": {
+            "queries": 4,
+            "real_delta_db": 0.010443687438964844,
+            "zero_delta_db": -0.35108232498168945
+          },
+          "Town05/sequence_105": {
+            "queries": 4,
+            "real_delta_db": 0.022947311401367188,
+            "zero_delta_db": -0.15135955810546875
+          },
+          "Town05/sequence_110": {
+            "queries": 4,
+            "real_delta_db": -0.0018382072448730469,
+            "zero_delta_db": -0.21321320533752441
+          },
+          "Town05/sequence_111": {
+            "queries": 4,
+            "real_delta_db": 0.0006074905395507812,
+            "zero_delta_db": -0.36229896545410156
+          },
+          "Town05/sequence_114": {
+            "queries": 4,
+            "real_delta_db": -0.02174234390258789,
+            "zero_delta_db": -0.35937023162841797
+          },
+          "Town05/sequence_115": {
+            "queries": 4,
+            "real_delta_db": -0.006137371063232422,
+            "zero_delta_db": -0.18871498107910156
+          },
+          "Town05/sequence_124": {
+            "queries": 4,
+            "real_delta_db": 0.0571894645690918,
+            "zero_delta_db": -0.1730787754058838
+          },
+          "Town05/sequence_125": {
+            "queries": 4,
+            "real_delta_db": -0.02776956558227539,
+            "zero_delta_db": -0.3873291015625
+          },
+          "Town05/sequence_126": {
+            "queries": 4,
+            "real_delta_db": -0.025527000427246094,
+            "zero_delta_db": -0.15633416175842285
+          },
+          "Town05/sequence_129": {
+            "queries": 4,
+            "real_delta_db": 0.0188596248626709,
+            "zero_delta_db": -0.15845870971679688
+          },
+          "Town05/sequence_13": {
+            "queries": 4,
+            "real_delta_db": 0.0009675025939941406,
+            "zero_delta_db": -0.25072789192199707
+          },
+          "Town05/sequence_130": {
+            "queries": 4,
+            "real_delta_db": 0.026964426040649414,
+            "zero_delta_db": -0.11697554588317871
+          },
+          "Town05/sequence_132": {
+            "queries": 4,
+            "real_delta_db": 0.043787479400634766,
+            "zero_delta_db": -0.4358711242675781
+          },
+          "Town05/sequence_134": {
+            "queries": 4,
+            "real_delta_db": 0.003924369812011719,
+            "zero_delta_db": -0.31061291694641113
+          },
+          "Town05/sequence_137": {
+            "queries": 4,
+            "real_delta_db": 0.029391765594482422,
+            "zero_delta_db": -0.09008145332336426
+          },
+          "Town05/sequence_138": {
+            "queries": 4,
+            "real_delta_db": 0.0360107421875,
+            "zero_delta_db": -0.2581360340118408
+          },
+          "Town05/sequence_14": {
+            "queries": 4,
+            "real_delta_db": -0.0037937164306640625,
+            "zero_delta_db": -0.13747191429138184
+          },
+          "Town05/sequence_140": {
+            "queries": 4,
+            "real_delta_db": 0.03998208045959473,
+            "zero_delta_db": -0.24622750282287598
+          },
+          "Town05/sequence_142": {
+            "queries": 4,
+            "real_delta_db": 0.010215520858764648,
+            "zero_delta_db": -0.2805192470550537
+          },
+          "Town05/sequence_144": {
+            "queries": 4,
+            "real_delta_db": 0.14046525955200195,
+            "zero_delta_db": -0.16754865646362305
+          },
+          "Town05/sequence_147": {
+            "queries": 4,
+            "real_delta_db": -0.012769699096679688,
+            "zero_delta_db": -0.23083782196044922
+          },
+          "Town05/sequence_148": {
+            "queries": 4,
+            "real_delta_db": -0.045003414154052734,
+            "zero_delta_db": -0.0726168155670166
+          },
+          "Town05/sequence_15": {
+            "queries": 4,
+            "real_delta_db": -0.003890514373779297,
+            "zero_delta_db": -0.19391322135925293
+          },
+          "Town05/sequence_150": {
+            "queries": 4,
+            "real_delta_db": 0.05644798278808594,
+            "zero_delta_db": -0.19394373893737793
+          },
+          "Town05/sequence_151": {
+            "queries": 4,
+            "real_delta_db": 0.036455631256103516,
+            "zero_delta_db": -0.43444156646728516
+          },
+          "Town05/sequence_153": {
+            "queries": 4,
+            "real_delta_db": -0.01598501205444336,
+            "zero_delta_db": -0.17983365058898926
+          },
+          "Town05/sequence_154": {
+            "queries": 4,
+            "real_delta_db": -0.03191232681274414,
+            "zero_delta_db": -0.37380480766296387
+          },
+          "Town05/sequence_155": {
+            "queries": 4,
+            "real_delta_db": 0.10339593887329102,
+            "zero_delta_db": -0.19334745407104492
+          },
+          "Town05/sequence_157": {
+            "queries": 4,
+            "real_delta_db": 0.0018687248229980469,
+            "zero_delta_db": -0.16735100746154785
+          },
+          "Town05/sequence_158": {
+            "queries": 4,
+            "real_delta_db": 0.0674905776977539,
+            "zero_delta_db": -0.44579172134399414
+          },
+          "Town05/sequence_16": {
+            "queries": 4,
+            "real_delta_db": 0.022916793823242188,
+            "zero_delta_db": -0.30165910720825195
+          },
+          "Town05/sequence_162": {
+            "queries": 4,
+            "real_delta_db": 0.0497899055480957,
+            "zero_delta_db": -0.6377053260803223
+          },
+          "Town05/sequence_166": {
+            "queries": 4,
+            "real_delta_db": 0.004820823669433594,
+            "zero_delta_db": -0.3544614315032959
+          },
+          "Town05/sequence_167": {
+            "queries": 4,
+            "real_delta_db": 0.021782398223876953,
+            "zero_delta_db": -0.3296177387237549
+          },
+          "Town05/sequence_168": {
+            "queries": 4,
+            "real_delta_db": 0.01535177230834961,
+            "zero_delta_db": -0.257396936416626
+          },
+          "Town05/sequence_170": {
+            "queries": 4,
+            "real_delta_db": 0.007571697235107422,
+            "zero_delta_db": -0.20391130447387695
+          },
+          "Town05/sequence_171": {
+            "queries": 4,
+            "real_delta_db": -0.004653453826904297,
+            "zero_delta_db": -0.2678816318511963
+          },
+          "Town05/sequence_172": {
+            "queries": 4,
+            "real_delta_db": -0.0011258125305175781,
+            "zero_delta_db": -0.3705024719238281
+          },
+          "Town05/sequence_173": {
+            "queries": 4,
+            "real_delta_db": -0.06371903419494629,
+            "zero_delta_db": -0.29308581352233887
+          },
+          "Town05/sequence_175": {
+            "queries": 4,
+            "real_delta_db": 0.023140430450439453,
+            "zero_delta_db": -0.20810294151306152
+          },
+          "Town05/sequence_176": {
+            "queries": 4,
+            "real_delta_db": -0.010126352310180664,
+            "zero_delta_db": -0.32152748107910156
+          },
+          "Town05/sequence_181": {
+            "queries": 4,
+            "real_delta_db": 0.029700756072998047,
+            "zero_delta_db": -0.4394676685333252
+          },
+          "Town05/sequence_182": {
+            "queries": 4,
+            "real_delta_db": 0.01683950424194336,
+            "zero_delta_db": -0.1591949462890625
+          },
+          "Town05/sequence_183": {
+            "queries": 4,
+            "real_delta_db": 0.03906965255737305,
+            "zero_delta_db": -0.2716336250305176
+          },
+          "Town05/sequence_184": {
+            "queries": 4,
+            "real_delta_db": 0.04765892028808594,
+            "zero_delta_db": -0.14438939094543457
+          },
+          "Town05/sequence_185": {
+            "queries": 4,
+            "real_delta_db": 0.05135703086853027,
+            "zero_delta_db": -0.483518123626709
+          },
+          "Town05/sequence_191": {
+            "queries": 4,
+            "real_delta_db": 0.04811906814575195,
+            "zero_delta_db": -0.4327554702758789
+          },
+          "Town05/sequence_192": {
+            "queries": 4,
+            "real_delta_db": 0.011676311492919922,
+            "zero_delta_db": -0.28940844535827637
+          },
+          "Town05/sequence_193": {
+            "queries": 4,
+            "real_delta_db": 0.034285545349121094,
+            "zero_delta_db": -0.2858889102935791
+          },
+          "Town05/sequence_194": {
+            "queries": 4,
+            "real_delta_db": 0.015408515930175781,
+            "zero_delta_db": -0.12807822227478027
+          },
+          "Town05/sequence_195": {
+            "queries": 4,
+            "real_delta_db": 0.014293193817138672,
+            "zero_delta_db": -0.26407432556152344
+          },
+          "Town05/sequence_196": {
+            "queries": 4,
+            "real_delta_db": 0.0135650634765625,
+            "zero_delta_db": -0.271848201751709
+          },
+          "Town05/sequence_197": {
+            "queries": 4,
+            "real_delta_db": 0.025122642517089844,
+            "zero_delta_db": -0.18662500381469727
+          },
+          "Town05/sequence_198": {
+            "queries": 4,
+            "real_delta_db": 0.041797637939453125,
+            "zero_delta_db": -0.33632659912109375
+          },
+          "Town05/sequence_2": {
+            "queries": 4,
+            "real_delta_db": -0.09951925277709961,
+            "zero_delta_db": -0.22164154052734375
+          },
+          "Town05/sequence_201": {
+            "queries": 4,
+            "real_delta_db": -0.06994009017944336,
+            "zero_delta_db": -0.40613389015197754
+          },
+          "Town05/sequence_202": {
+            "queries": 4,
+            "real_delta_db": -0.0268857479095459,
+            "zero_delta_db": -0.2113790512084961
+          },
+          "Town05/sequence_203": {
+            "queries": 4,
+            "real_delta_db": 0.015902042388916016,
+            "zero_delta_db": -0.09838390350341797
+          },
+          "Town05/sequence_205": {
+            "queries": 4,
+            "real_delta_db": 0.07525444030761719,
+            "zero_delta_db": -0.4667658805847168
+          },
+          "Town05/sequence_217": {
+            "queries": 4,
+            "real_delta_db": -0.01219630241394043,
+            "zero_delta_db": -0.21960115432739258
+          },
+          "Town05/sequence_218": {
+            "queries": 4,
+            "real_delta_db": 0.03728342056274414,
+            "zero_delta_db": -0.4239315986633301
+          },
+          "Town05/sequence_225": {
+            "queries": 4,
+            "real_delta_db": 0.037947654724121094,
+            "zero_delta_db": -0.3819315433502197
+          },
+          "Town05/sequence_226": {
+            "queries": 4,
+            "real_delta_db": -0.011636972427368164,
+            "zero_delta_db": -0.24027371406555176
+          },
+          "Town05/sequence_227": {
+            "queries": 4,
+            "real_delta_db": 0.08858919143676758,
+            "zero_delta_db": -0.30178356170654297
+          },
+          "Town05/sequence_229": {
+            "queries": 4,
+            "real_delta_db": 0.0480809211730957,
+            "zero_delta_db": -0.22812891006469727
+          },
+          "Town05/sequence_240": {
+            "queries": 4,
+            "real_delta_db": 0.025687694549560547,
+            "zero_delta_db": -0.22578787803649902
+          },
+          "Town05/sequence_241": {
+            "queries": 4,
+            "real_delta_db": 0.06297540664672852,
+            "zero_delta_db": -0.20384550094604492
+          },
+          "Town05/sequence_246": {
+            "queries": 4,
+            "real_delta_db": -0.0029230117797851562,
+            "zero_delta_db": -0.07653355598449707
+          },
+          "Town05/sequence_247": {
+            "queries": 4,
+            "real_delta_db": 0.024361610412597656,
+            "zero_delta_db": -0.38692641258239746
+          },
+          "Town05/sequence_248": {
+            "queries": 4,
+            "real_delta_db": 0.053118228912353516,
+            "zero_delta_db": -0.37784790992736816
+          },
+          "Town05/sequence_257": {
+            "queries": 4,
+            "real_delta_db": -0.018383502960205078,
+            "zero_delta_db": -0.12218284606933594
+          },
+          "Town05/sequence_258": {
+            "queries": 4,
+            "real_delta_db": 0.07578277587890625,
+            "zero_delta_db": -0.16060495376586914
+          },
+          "Town05/sequence_259": {
+            "queries": 4,
+            "real_delta_db": 0.04863691329956055,
+            "zero_delta_db": -0.4929203987121582
+          },
+          "Town05/sequence_261": {
+            "queries": 4,
+            "real_delta_db": 0.024660110473632812,
+            "zero_delta_db": -0.21370768547058105
+          },
+          "Town05/sequence_262": {
+            "queries": 4,
+            "real_delta_db": -0.022060394287109375,
+            "zero_delta_db": -0.12800288200378418
+          },
+          "Town05/sequence_263": {
+            "queries": 4,
+            "real_delta_db": 0.06432628631591797,
+            "zero_delta_db": -0.4215431213378906
+          },
+          "Town05/sequence_264": {
+            "queries": 4,
+            "real_delta_db": 0.08534908294677734,
+            "zero_delta_db": -0.1558976173400879
+          },
+          "Town05/sequence_265": {
+            "queries": 4,
+            "real_delta_db": 0.06385946273803711,
+            "zero_delta_db": -0.44849252700805664
+          },
+          "Town05/sequence_266": {
+            "queries": 4,
+            "real_delta_db": 0.04573965072631836,
+            "zero_delta_db": -0.2734379768371582
+          },
+          "Town05/sequence_271": {
+            "queries": 4,
+            "real_delta_db": 0.01450967788696289,
+            "zero_delta_db": -0.288555383682251
+          },
+          "Town05/sequence_278": {
+            "queries": 4,
+            "real_delta_db": 0.015056133270263672,
+            "zero_delta_db": -0.41812729835510254
+          },
+          "Town05/sequence_279": {
+            "queries": 4,
+            "real_delta_db": -0.006279945373535156,
+            "zero_delta_db": -0.49321460723876953
+          },
+          "Town05/sequence_282": {
+            "queries": 4,
+            "real_delta_db": 0.03217601776123047,
+            "zero_delta_db": -0.29181504249572754
+          },
+          "Town05/sequence_287": {
+            "queries": 4,
+            "real_delta_db": 0.01629328727722168,
+            "zero_delta_db": -0.22974872589111328
+          },
+          "Town05/sequence_288": {
+            "queries": 4,
+            "real_delta_db": -0.010799407958984375,
+            "zero_delta_db": -0.06833839416503906
+          },
+          "Town05/sequence_29": {
+            "queries": 4,
+            "real_delta_db": -0.028652667999267578,
+            "zero_delta_db": -0.18671607971191406
+          },
+          "Town05/sequence_293": {
+            "queries": 4,
+            "real_delta_db": -0.007039785385131836,
+            "zero_delta_db": -0.3908097743988037
+          },
+          "Town05/sequence_298": {
+            "queries": 4,
+            "real_delta_db": 0.07391786575317383,
+            "zero_delta_db": -0.29575371742248535
+          },
+          "Town05/sequence_299": {
+            "queries": 4,
+            "real_delta_db": -0.09063506126403809,
+            "zero_delta_db": -0.28314828872680664
+          },
+          "Town05/sequence_30": {
+            "queries": 4,
+            "real_delta_db": 0.020188570022583008,
+            "zero_delta_db": -0.2767937183380127
+          },
+          "Town05/sequence_301": {
+            "queries": 4,
+            "real_delta_db": -0.02124500274658203,
+            "zero_delta_db": -0.31521058082580566
+          },
+          "Town05/sequence_31": {
+            "queries": 4,
+            "real_delta_db": 0.02325582504272461,
+            "zero_delta_db": -0.03052520751953125
+          },
+          "Town05/sequence_32": {
+            "queries": 4,
+            "real_delta_db": 0.046761512756347656,
+            "zero_delta_db": -0.2524135112762451
+          },
+          "Town05/sequence_4": {
+            "queries": 4,
+            "real_delta_db": 0.01575469970703125,
+            "zero_delta_db": -0.1944115161895752
+          },
+          "Town05/sequence_5": {
+            "queries": 4,
+            "real_delta_db": 0.0008521080017089844,
+            "zero_delta_db": -0.30460143089294434
+          },
+          "Town05/sequence_53": {
+            "queries": 4,
+            "real_delta_db": -0.020673751831054688,
+            "zero_delta_db": -0.38240838050842285
+          },
+          "Town05/sequence_54": {
+            "queries": 4,
+            "real_delta_db": 0.03350353240966797,
+            "zero_delta_db": -0.33995747566223145
+          },
+          "Town05/sequence_60": {
+            "queries": 4,
+            "real_delta_db": -0.016834735870361328,
+            "zero_delta_db": 0.013071060180664062
+          },
+          "Town05/sequence_61": {
+            "queries": 4,
+            "real_delta_db": 0.029127120971679688,
+            "zero_delta_db": -0.15454697608947754
+          },
+          "Town05/sequence_62": {
+            "queries": 4,
+            "real_delta_db": 0.022992610931396484,
+            "zero_delta_db": -0.19061493873596191
+          },
+          "Town05/sequence_63": {
+            "queries": 3,
+            "real_delta_db": 0.03808466593424479,
+            "zero_delta_db": -0.12275314331054688
+          },
+          "Town05/sequence_64": {
+            "queries": 4,
+            "real_delta_db": 0.041823387145996094,
+            "zero_delta_db": -0.38431453704833984
+          },
+          "Town05/sequence_7": {
+            "queries": 4,
+            "real_delta_db": -0.013351917266845703,
+            "zero_delta_db": -0.24817132949829102
+          },
+          "Town05/sequence_71": {
+            "queries": 4,
+            "real_delta_db": 0.05392932891845703,
+            "zero_delta_db": -0.1516714096069336
+          },
+          "Town05/sequence_72": {
+            "queries": 4,
+            "real_delta_db": 0.03746795654296875,
+            "zero_delta_db": -0.23531508445739746
+          },
+          "Town05/sequence_73": {
+            "queries": 4,
+            "real_delta_db": -0.028375625610351562,
+            "zero_delta_db": -0.11480093002319336
+          },
+          "Town05/sequence_74": {
+            "queries": 4,
+            "real_delta_db": 0.02720952033996582,
+            "zero_delta_db": -0.33808207511901855
+          },
+          "Town05/sequence_83": {
+            "queries": 4,
+            "real_delta_db": -0.009645700454711914,
+            "zero_delta_db": -0.14549875259399414
+          },
+          "Town05/sequence_84": {
+            "queries": 4,
+            "real_delta_db": -0.03314495086669922,
+            "zero_delta_db": -0.20372486114501953
+          },
+          "Town05/sequence_87": {
+            "queries": 4,
+            "real_delta_db": 0.03643178939819336,
+            "zero_delta_db": -0.13091301918029785
+          },
+          "Town05/sequence_88": {
+            "queries": 4,
+            "real_delta_db": 0.06154966354370117,
+            "zero_delta_db": -0.4382033348083496
+          },
+          "Town05/sequence_91": {
+            "queries": 4,
+            "real_delta_db": 0.04521989822387695,
+            "zero_delta_db": -0.16409611701965332
+          },
+          "Town05/sequence_93": {
+            "queries": 4,
+            "real_delta_db": -0.011510372161865234,
+            "zero_delta_db": -0.10109949111938477
+          },
+          "Town05/sequence_94": {
+            "queries": 4,
+            "real_delta_db": 0.007918357849121094,
+            "zero_delta_db": -0.38458776473999023
+          }
+        }
+      }
+    }
+  },
+  "input_sha256": {
+    "final/validation.json": "2efbe9ede703efc352fbf41c32aa10cab25711dec7241d227d285863fc2aaad4",
+    "final/control_holdout/val_test_dsec.json": "8456e0557c6a8be3c482878abb9e2f920cdb1f0807182fb0ec04c5a8256e36a2",
+    "final/pixel_holdout/val_test_dsec.json": "cebc5cbb80712c78eea6eb62fdeb86c7ec6381b566c109353a2040f65690f5d7",
+    "final/control_holdout/val_test_eventscape.json": "e0f68a9c9d7fec55088a424e37689c4355070d72c3caa7b386dc7b11d0a29fae",
+    "final/pixel_holdout/val_test_eventscape.json": "17aa6fa4d67a369c974a0cd6352d433b6c67bf775137553db9603df236083bf9"
+  }
+}

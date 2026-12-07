@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
+from audit_validation_event_gain import compare as compare_event_gain
+
 
 RASTER = 'source_raster_color/strict_holdout_1204'
 EXPOSURE = 'event_exposure/evaluation_1204'
@@ -124,12 +126,43 @@ def audit(results):
                 differences='candidate minus its recorded original replay', reports=report, input_sha256=hashes)
 
 
+def audit_pixel_first(results):
+    root = results / 'nvs_pixel_attributes_1207'
+    hashes = {}
+
+    def load(name):
+        raw = (root / name).read_bytes()
+        hashes[name] = sha256(raw).hexdigest()
+        return json.loads(raw)
+
+    gate = load('final/validation.json')
+    assert gate['selected']
+    report = {}
+    for domain, count in (('dsec', 21), ('eventscape', 463)):
+        name = f'val_test_{domain}.json'
+        base, candidate = [by_key(load(f'final/{arm}_holdout/{name}'), lambda row: (row['sequence'], row['frame']))
+                           for arm in ('control', 'pixel')]
+        assert base.keys() == candidate.keys() and len(base) == count
+        keys = sorted(base)
+        assert all(base[k][field] == candidate[k][field] for k in keys for field in ('sources', 'target'))
+        report[domain] = {}
+        for mode in MODES:
+            arrays = [np.array([[rows[k][f'{mode}_{metric}'] for metric in METRICS] for k in keys])
+                      for rows in (base, candidate)]
+            report[domain][mode] = score_pairs(*arrays, [k[0] for k in keys], clustered=domain == 'eventscape')
+        base_psnr, candidate_psnr = ({k: tuple(rows[k][f'{mode}_psnr'] for mode in MODES) for k in keys}
+                                     for rows in (base, candidate))
+        report[domain]['event_gain'] = compare_event_gain(candidate_psnr, base_psnr, keys)
+    return dict(reports=report, input_sha256=hashes)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('results', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--pixel-first', action='store_true')
     args = parser.parse_args()
-    report = audit(args.results)
+    report = audit_pixel_first(args.results) if args.pixel_first else audit(args.results)
     with args.output.open('x') as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write('\n')

@@ -6,6 +6,12 @@ run=/data/userwj/epf-runs
 deps=/data/userwj/projects/epf-deps
 work="$run/nvs_pixel_attributes_1207"
 candidate=${1:?pixel, sparse or appearance}
+mode=${2:-parallel}
+case "$mode" in
+    parallel) ;;
+    spare-gpu1) [[ "$candidate" == pixel ]];;
+    *) exit 2;;
+esac
 case "$candidate" in
     pixel)
         units=(epf-1207-pixel-attributes-finish.timer epf-1207-pixel-attributes-finish.service)
@@ -38,7 +44,9 @@ arm() (
     weight="$work/${name}_train/step_012000.pt"
     head=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["head"])' "$work/${name}_train/config.json")
     folder="$replay/$name"
-    exec 9>"$run/epf-gpu$1.lock"
+    lock="$run/epf-gpu$1.lock"
+    if [[ "$mode" == spare-gpu1 ]]; then lock="$run/epf-gpu1-pixel-replay.lock"; fi
+    exec 9>"$lock"
     flock 9
     python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fields" \
         "$run/eventscape_realm_20k/geometry/latest.pt" "$folder" \
@@ -51,13 +59,18 @@ arm() (
         --report-source-geometry --preview "$folder/thun.png" --save-query-rasters "$folder/rasters_thun"
 )
 
-arm 0 "$control" &
-first=$!
-arm 1 "$candidate" &
-second=$!
-failed=0
-wait "$first" || failed=1
-wait "$second" || failed=1
-if [[ "$failed" == 1 ]]; then exit 1; fi
+if [[ "$mode" == spare-gpu1 ]]; then
+    arm 1 "$control"
+    arm 1 "$candidate"
+else
+    arm 0 "$control" &
+    first=$!
+    arm 1 "$candidate" &
+    second=$!
+    failed=0
+    wait "$first" || failed=1
+    wait "$second" || failed=1
+    if [[ "$failed" == 1 ]]; then exit 1; fi
+fi
 python scripts/audit_nvs_holdout_rasters.py "$replay" "$work" "$control" "$candidate" > "$replay/audit.tmp"
 mv "$replay/audit.tmp" "$replay/audit.json"
