@@ -29,7 +29,7 @@ def verify_rasters(folder, row, mode_scores):
     return target_hash
 
 
-def audit(replay, work, control, candidate):
+def audit(replay, work, control, candidate, wide_only=False):
     arms = (control, candidate)
     roster = ROOT.parent / 'dsec_wide_nvs/cameras.json'
     manifest = read(roster)
@@ -47,20 +47,21 @@ def audit(replay, work, control, candidate):
         weight = work / f'{arm}_train/step_012000.pt'
         training = read(weight.with_name('config.json'))
         assert all('thun_00_a' not in training[split] for split in ('train', 'val'))
-        assert Path(read(folder/'config.json')['init_head']) == weight
         summary = {'weight_sha256': digest(weight)}
-        for domain, count in (('dsec', 21), ('eventscape', 463)):
-            name = f'val_test_{domain}.json'
-            a = index(read(work/f'{arm}_holdout'/name), count)
-            b = index(read(folder/name), count)
-            assert a.keys() == b.keys()
-            for key, row in b.items():
-                for kind in ('matched', 'zero'):
-                    for metric in ('psnr', 'ssim', 'lpips_vgg'):
-                        assert abs(row[f'{kind}_{metric}'] - a[key][f'{kind}_{metric}']) < .002
-                target = verify_rasters(folder, row, {k:row[f'{k}_psnr'] for k in ('matched', 'zero')})
-                assert targets.setdefault((domain, key), target) == target
-            summary[domain] = dict(queries=count, scores=scores(b))
+        if not wide_only:
+            assert Path(read(folder/'config.json')['init_head']) == weight
+            for domain, count in (('dsec', 21), ('eventscape', 463)):
+                name = f'val_test_{domain}.json'
+                a = index(read(work/f'{arm}_holdout'/name), count)
+                b = index(read(folder/name), count)
+                assert a.keys() == b.keys()
+                for key, row in b.items():
+                    for kind in ('matched', 'zero'):
+                        for metric in ('psnr', 'ssim', 'lpips_vgg'):
+                            assert abs(row[f'{kind}_{metric}'] - a[key][f'{kind}_{metric}']) < .002
+                    target = verify_rasters(folder, row, {k:row[f'{k}_psnr'] for k in ('matched', 'zero')})
+                    assert targets.setdefault((domain, key), target) == target
+                summary[domain] = dict(queries=count, scores=scores(b))
         wide = read(folder/'thun.json')
         assert wide['camera_manifest_sha256'] == result['camera_manifest_sha256']
         assert wide['weights_sha256'] == summary['weight_sha256']
@@ -85,5 +86,7 @@ if __name__ == '__main__':
     parser.add_argument('work', type=Path)
     parser.add_argument('control')
     parser.add_argument('candidate')
+    parser.add_argument('--wide-only', action='store_true')
     args = parser.parse_args()
-    print(json.dumps(audit(args.replay, args.work, args.control, args.candidate), indent=2, allow_nan=False))
+    report = audit(args.replay, args.work, args.control, args.candidate, args.wide_only)
+    print(json.dumps(report, indent=2, allow_nan=False))

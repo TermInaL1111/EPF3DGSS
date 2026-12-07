@@ -24,7 +24,7 @@ def set_text(shape, text):
         span.text = ''
 
 
-def table_rows(slide, data, rgb=None):
+def table_rows(slide, data, rgb=None, head=None):
     table = slide.find('.//' + DRAWING + 'tbl')
     header, subheader, *old = table.findall(DRAWING + 'tr')
     direct_template, epf_template = map(deepcopy, old[:2])
@@ -32,12 +32,17 @@ def table_rows(slide, data, rgb=None):
         table.remove(row)
     header.set('h', '280000')
     subheader.set('h', '280000')
-    row_height = 267000 if rgb is not None else 328000
+    row_height = 225000 if head is not None else (267000 if rgb is not None else 328000)
     row_count = 0
-    for protocol, key, baseline in GROUPS:
+    groups = list(GROUPS)
+    if head is not None:
+        groups.insert(1, ('短窗 · 预测源位姿', 'head', 'EPF 504 原头'))
+    for protocol, key, baseline in groups:
         labels = [baseline, '224', '504']
         if key == 'short' and rgb is not None:
             labels.extend(('224（原损失）','504（原损失）'))
+        if key == 'head':
+            labels = [baseline, '504 像素属性']
         for label in labels:
             row_count += 1
             row = deepcopy(direct_template if label == baseline else epf_template)
@@ -50,8 +55,12 @@ def table_rows(slide, data, rgb=None):
                 cells[0].set('vMerge', '1')
             values = [protocol if label == baseline else '', label if label == baseline else f'EPF {label}']
             for domain in ('dsec', 'eventscape'):
-                group = data[domain][key]
-                if key != 'short':
+                if key == 'head':
+                    group = {baseline: head['holdout'][domain]['control'],
+                             labels[1]: head['holdout'][domain]['pixel']}
+                else:
+                    group = data[domain][key]
+                if key in ('direct', 'log_affine'):
                     strict = group['outside_train_and_validation']
                     assert strict['224']['queries'] == strict['504']['queries']
                     assert strict['224']['inceventgs'] == strict['504']['inceventgs']
@@ -77,7 +86,9 @@ def table_rows(slide, data, rgb=None):
             frame.find('{*}xfrm/' + DRAWING + 'ext').set('cy', str(2*280000 + row_count*row_height))
 
 
-def update(deck, data, output, rgb=None):
+def update(deck, data, output, rgb=None, head=None):
+    if head is not None and (not head['selected'] or 'pixel' not in head):
+        raise ValueError('The pixel-first head must pass validation before displaying holdout scores')
     with ZipFile(deck) as source:
         slide = etree.fromstring(source.read(SLIDE))
         text = {
@@ -89,13 +100,16 @@ def update(deck, data, output, rgb=None):
         }
         if rgb is not None:
             text['TextBox 9'] = '原损失对照从同一高斯头各训 12k。其余 EPF 504 从对应 224 权重续训 12k。'
+        if head is not None:
+            text['TextBox 7'] = '短窗统一用标定内参，DSEC 21 窗、EventScape 463 窗。两组短窗的源位姿条件见表。'
+            text['TextBox 9'] = '504 像素属性对照同初值、同损失各训 12k。原损失对照同初值各训 12k。'
         for shape in slide.findall('.//{*}sp'):
             name = shape.find('.//{*}cNvPr').get('name')
             if name in text:
                 set_text(shape, text.pop(name))
         if text:
             raise ValueError(f'Slide layout changed. Missing shapes: {list(text)}')
-        table_rows(slide, data, rgb)
+        table_rows(slide, data, rgb, head)
         with ZipFile(output, 'w') as result:
             for member in source.infolist():
                 result.writestr(member, etree.tostring(slide, encoding='UTF-8', xml_declaration=True)
@@ -107,8 +121,10 @@ if __name__ == '__main__':
     for name in ('deck', 'results', 'output'):
         parser.add_argument(name,type=Path)
     parser.add_argument('--rgb-audit',type=Path)
+    parser.add_argument('--head-holdout-audit',type=Path)
     args = parser.parse_args()
     if args.deck.resolve() == args.output.resolve():
         parser.error('Use a separate output file')
     rgb = json.loads(args.rgb_audit.read_text()) if args.rgb_audit else None
-    update(args.deck, json.loads(args.results.read_text()), args.output, rgb)
+    head = json.loads(args.head_holdout_audit.read_text()) if args.head_holdout_audit else None
+    update(args.deck, json.loads(args.results.read_text()), args.output, rgb, head)
