@@ -353,6 +353,7 @@ def evaluate(args):
     manifest = json.loads(args.cameras.read_text())
     chain = None
     target_offsets = manifest['target_offsets']
+    event_window_us = args.event_window_us or manifest['event_window_us']
     if args.pose_chain:
         report = json.loads(args.pose_chain.read_text())
         if report['weights_sha256'] != file_sha256(args.weights):
@@ -375,7 +376,7 @@ def evaluate(args):
             continue
         if chain is not None and sequence['used_as_validation']!=(args.chain_split=='validation'):
             continue
-        with closing(DSECSequence(args.root, name, window_us=manifest['event_window_us'], monocular=True)) as source:
+        with closing(DSECSequence(args.root, name, window_us=event_window_us, monocular=True)) as source:
             intrinsics = source.calib['intrinsics']
             event_k = camera_matrix(intrinsics['camRect0']['camera_matrix'])
             rgb_cal = intrinsics['camRect1']
@@ -439,6 +440,8 @@ def evaluate(args):
                for label, values in rows[0]['scores'].items()}
     report = dict(method=args.method, weights_sha256=file_sha256(args.weights),
                   camera_manifest_sha256=file_sha256(args.cameras),metrics=metrics,results=rows)
+    if args.event_window_us is not None:
+        report['event_window_us'] = event_window_us
     if args.metric_readouts:
         report['metric_readouts_sha256'] = {arm:file_sha256(path) for arm,path in
                                             zip(('scale','constant','conditioned'),args.metric_readouts,strict=True)}
@@ -464,6 +467,9 @@ if __name__ == '__main__':
     parser.add_argument('--assets', type=Path)
     parser.add_argument('--sequences', nargs='+')
     parser.add_argument('--per-sequence', type=int)
+    parser.add_argument('--event-window-us', type=int,
+                        help='Use a different preceding event duration on the same camera queries')
+
     parser.add_argument('--preview', type=lambda s: Path(s).resolve())
     parser.add_argument('--photometric-oracle', action='store_true',
                         help='Report target-fitted brightness controls separately from raw NVS metrics')
@@ -486,6 +492,9 @@ if __name__ == '__main__':
     parser.add_argument('--chain-split',choices=('validation','strict_holdout'),default='validation')
     parser.add_argument('--chain-speed',type=Path,help='Use the same training-only speed readout for both six-input arms')
     args = parser.parse_args()
+    if args.event_window_us is not None and (args.event_window_us <= 0 or args.pose_chain):
+        parser.error('An event-window override must be positive and cannot reuse a pose-chain estimate')
+
     if args.method == 'epf' and args.assets is None:
         parser.error('EPF requires --assets')
     if (args.geometry_controls or args.metric_readouts or args.direction_readouts or args.pose_chain

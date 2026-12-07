@@ -13,15 +13,22 @@ case "${1:-}" in
     *) exit 2;;
 esac
 export CUDA_VISIBLE_DEVICES=$gpu
+lock="$run/epf-gpu$gpu.lock"
+controls=(--geometry-controls --report-source-geometry --photometric-oracle)
 case "${2:-}" in
     smoke) cohort=(--sequences zurich_city_01_a --per-sequence 1);;
     validation) cohort=(--sequences zurich_city_01_{a,b,c,d,e,f});;
+    20ms)
+        cohort=(--sequences zurich_city_01_{a,b,c,d,e,f})
+        controls=(--event-window-us 20000 --report-source-geometry --photometric-oracle)
+        lock="$run/epf-gpu$gpu-trace.lock"
+        ;;
     *) exit 2;;
 esac
 mkdir -p "$work/wide_controls"
 out="$work/wide_controls/${1}_${2}"
-exec 9>"$run/epf-gpu$gpu.lock"
+exec 9>"$lock"
 flock 9
 python -u evaluate_dsec_wide_nvs.py epf "$EPF_DSEC" "$run/dsec_wide_nvs/cameras.json" \
     "$deps/fast-feature-fields" "$weights" "$out.json" --assets "$EPF_ASSETS" --preview "$out.png" \
-    --geometry-controls --report-source-geometry --photometric-oracle "${cohort[@]}"
+    "${controls[@]}" "${cohort[@]}"
