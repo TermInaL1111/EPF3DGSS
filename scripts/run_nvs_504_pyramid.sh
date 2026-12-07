@@ -26,9 +26,17 @@ case "${2:-}" in
 esac
 mkdir -p "$work"
 unit=epf-1207-exposure-short-train.service
-if [[ $gpu == 1 ]]; then unit=epf-1207-exposure-varying-train.service; fi
+rgb_unit=epf-1207-rgb-224.service
+if [[ $gpu == 1 ]]; then
+    unit=epf-1207-exposure-varying-train.service
+    rgb_unit=epf-1207-rgb-504.service
+fi
 lock="$run/epf-gpu$gpu.lock"
-if systemctl --user is-active --quiet "$unit"; then lock="$run/epf-gpu$gpu-pyramid.lock"; fi
+if systemctl --user is-active --quiet "$unit" || {
+    [[ $2 == holdout ]] && systemctl --user is-active --quiet "$rgb_unit"
+}; then
+    lock="$run/epf-gpu$gpu-pyramid.lock"
+fi
 exec 9>"$lock"
 flock 9
 geometry="$run/eventscape_realm_20k/geometry/latest.pt"
