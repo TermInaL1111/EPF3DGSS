@@ -210,6 +210,7 @@ class VoxelGaussianHead(nn.Module):
         self.octree = octree
         self.per_pixel_color = per_pixel_color
         self.center_color = center_color
+        self.fixed_pyramid = False
         if voxel_size is not None:
             self.voxel_size_m = float(voxel_size)
         width = 24
@@ -286,6 +287,8 @@ class VoxelGaussianHead(nn.Module):
         ph, pw = pyramid[0].shape[-2:]
         camera_wh = (pw * 14, ph * 14)
         sizes = (((ph + 1) // 2, (pw + 1) // 2), (ph, pw), (2*ph, 2*pw), (4*ph, 4*pw))
+        if self.fixed_pyramid:
+            sizes = ((6, 8), (12, 16), (24, 32), (48, 64))
         fused = None
         adapter = self.multiscale_frequency
         bands = adapter.bands(appearance[:, -5:]) if adapter is not None else None

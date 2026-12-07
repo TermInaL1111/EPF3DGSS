@@ -204,6 +204,10 @@ def run(args, data, checkpoint, test):
         if previous.get('source_raster_blend') is not None and args.steps:
             raise ValueError('Source logit blends are frozen evaluation checkpoints')
         load_scene_weights(model,dict(previous,head=args.head))
+        if getattr(model.gs_head, 'fixed_pyramid', False) and args.image_size != 504:
+            raise ValueError('Use --image-size 504 with a fixed-pyramid checkpoint')
+    if args.fixed_gs_pyramid:
+        model.gs_head.fixed_pyramid = True
     boundary = None
     if args.boundary:
         boundary_source = torch.load(args.boundary, weights_only=True, map_location='cpu')
@@ -817,6 +821,8 @@ def run(args, data, checkpoint, test):
             payload = dict(model=state, step=step, geometry=args.geometry, f3=use_field, head=args.head)
             if args.image_size != 224:
                 payload['image_size'] = args.image_size
+            if getattr(model.gs_head, 'fixed_pyramid', False):
+                payload['fixed_gs_pyramid'] = True
             if gauge_training:
                 payload['depth_gauge'] = dict(arm=gauge_training, base_sha256=gauge_base_hash,
                                               model=trained_weights)
@@ -860,6 +866,8 @@ def run(args, data, checkpoint, test):
 
 def main(args):
     frozen_validation = args.validation_only and args.steps == 0
+    if args.fixed_gs_pyramid and (args.image_size != 504 or args.head != 'octree_pixel_visibility_only'):
+        raise ValueError('Fixed Gaussian pyramid requires the 504 visibility head')
     if args.report_source_raster and not (
             frozen_validation and args.report_source_depth and args.init_head and args.target_offset == 4
             and args.known_source_intrinsics and args.head in ('octree_pixel_visibility_only', SOURCE_RASTER_HEAD)):
@@ -1121,7 +1129,7 @@ def main(args):
                 'event_detail_control','report_source_depth','report_source_raster','leaf_allocation_study'):
         if not config[key]:
             config.pop(key)
-    for option in ('reference_sources', 'refit_training_scale'):
+    for option in ('reference_sources', 'refit_training_scale', 'fixed_gs_pyramid'):
         if not config[option]:
             config.pop(option)
     if args.image_size == 224:
@@ -1221,6 +1229,8 @@ if __name__=='__main__':
     parser.add_argument('--test-limit',type=int,help='Limit scored test windows per domain for integration checks')
     parser.add_argument('--reference-sources', action='store_true', help='Use reference source K and poses for the EvGGS comparison')
     parser.add_argument('--refit-training-scale', action='store_true', help='Recompute shared scale on training frames at the requested resolution')
+    parser.add_argument('--fixed-gs-pyramid', action='store_true',
+                        help='Use the original 224 head pyramid while keeping 504 geometry and camera coordinates')
     parser.add_argument('--image-size',type=int,default=224,choices=(224,504),help='Geometry/head feature resolution; 504 uses 504x378')
     parser.add_argument('--test-window', action='append', nargs=2, metavar=('SEQUENCE', 'START'),
                         help='Replay explicitly selected frozen held-out windows')

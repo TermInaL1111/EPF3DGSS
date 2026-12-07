@@ -30,6 +30,9 @@ def load_scene_weights(model, checkpoint):
     gauge = checkpoint.get('depth_gauge')
     exposure = checkpoint.get('gaussian_exposure')
     source_blend = checkpoint.get('source_raster_blend')
+    fixed_pyramid = checkpoint.get('fixed_gs_pyramid', False)
+    if fixed_pyramid and (checkpoint.get('image_size') != 504 or checkpoint.get('head') != 'octree_pixel_visibility_only'):
+        raise ValueError('Fixed Gaussian pyramid checkpoints require the 504 visibility head')
     model.configure_qk_band(checkpoint.get('qk_band'))
     steps, use_f3 = 12, True
     if isinstance(checkpoint.get('geometry'), str):
@@ -44,6 +47,8 @@ def load_scene_weights(model, checkpoint):
     if set(checkpoint) != expected:
         raise ValueError('Checkpoint must contain the complete geometry adapters and Gaussian head')
     model.load_state_dict(checkpoint,strict=False)
+    if hasattr(model.gs_head, 'fixed_pyramid'):
+        model.gs_head.fixed_pyramid = fixed_pyramid
     if source_blend is not None:
         if (model.head_type != SOURCE_RASTER_HEAD or steps != 16 or use_f3 or gauge is not None or exposure is not None
                 or model.qk_adapter is not None or set(source_blend) != {'state', 'fraction', 'input_sha256'}):
