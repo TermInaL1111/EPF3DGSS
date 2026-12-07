@@ -70,8 +70,8 @@ def update(deck, data, output):
             'TextBox 3': '224 与 504 输入下的新视角合成',
             'TextBox 5': '表 2   DSEC / EventScape（PSNR / SSIM / LPIPS-VGG）',
             'TextBox 7': '短窗使用参考源位姿与标定内参。DSEC 21 窗，EventScape 463 窗。',
-            'TextBox 8': '严格留出每域 2 片段 × 4 查询。校正仅用于评分。短窗头与留出头使用各自权重。',
-            'TextBox 9': 'EPF 504 由对应 EPF 224 权重续训 12k 步。全零事件与等预算对照见逐窗归档。',
+            'TextBox 8': '未来帧留出每域 2 片段 × 4 查询，含 DSEC 验证序列 Zurich 01a。校正仅用于评分。',
+            'TextBox 9': '短窗与留出使用各自的高斯头。504 由对应 224 权重续训 12k 步。',
         }
         for shape in slide.findall('.//{*}sp'):
             name = shape.find('.//{*}cNvPr').get('name')

@@ -117,6 +117,8 @@ def page():
     external = RESULTS / 'external_nvs'
     ref = read(external / 'pixel_center_comparison.json')
     scenes = read(RESULTS / 'inceventgs_local/benchmark_comparison.json')['scenes']
+    config = read(ROOT / 'visibility_train/config.json')
+    train_sequences, validation_sequences = set(config['train']), set(config['val'])
     for domain, count in [('dsec',21), ('eventscape',463)]:
         baseline = index(read(external / f'epf_pixel_centers_{domain}.json'),count)
         short = {'EvGGS': ref[domain]['evggs']}
@@ -127,11 +129,12 @@ def page():
                 for metric in METRICS:
                     assert abs(means(data.values(),'matched_')[metric]-ref[domain]['aligned'][metric]) < .002
             short[label] = scores(data)
-        table[domain] = {'short':short}
+        table[domain] = {'short': short, 'common_scene_split': {}, 'mapping_seconds': {}}
         for mode in ('direct','log_affine'):
             group = {}
             for width in ('224','504'):
                 rows = []
+                sequence_disjoint = []
                 for scene, info in scenes.items():
                     if info['dataset'] != domain:
                         continue
@@ -140,14 +143,27 @@ def page():
                     for key in ('fit_event_sha256','fit_event_count','fit_frames','inc_checkpoint_sha256','query_intrinsics','query_image_size'):
                         assert new[key] == old[key], (scene,key)
                     assert len(new['fit_frames']) == 14 and len(new['results']) == 4
+                    assert new['sequence'] not in train_sequences
+                    in_validation = new['sequence'] in validation_sequences
+                    table[domain]['common_scene_split'][scene] = 'validation' if in_validation else 'test'
+                    table[domain]['mapping_seconds'].setdefault(width, {})[scene] = {
+                        name: new['metrics'][name]['seconds'] for name in ('epf', 'inceventgs')}
                     for x,y in zip(new['results'],old['results'],strict=True):
                         assert x['frame_id'] == y['frame_id'] and x['query_c2w'] == y['query_c2w']
+                        assert x['scores']['epf_zero']['query_in_model_frame'] == x['scores']['epf']['query_in_model_frame']
                         for name in (['inceventgs','epf'] if width=='224' else ['inceventgs']):
                             assert abs(x['scores'][name][mode]['psnr']-y['scores'][name][mode]['psnr']) < .01
                         rows.append(x['scores'])
+                        if not in_validation:
+                            sequence_disjoint.append(x['scores'])
                 assert len(rows) == 8
                 group['IncEventGS'] = means([r['inceventgs'][mode] for r in rows])
                 group[width] = {k:means([r[n][mode] for r in rows]) for k,n in [('matched','epf'),('zero','epf_zero')]}
+                group.setdefault('outside_train_and_validation', {})[width] = {
+                    'queries': len(sequence_disjoint),
+                    **{name: means([r[name][mode] for r in sequence_disjoint])
+                       for name in ('inceventgs', 'epf', 'epf_zero')}
+                }
             table[domain][mode] = group
     return table
 

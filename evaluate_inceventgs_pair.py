@@ -210,7 +210,16 @@ def evaluate(args):
             raise ValueError('Zero control must use identical source intervals')
         arms.append(('epf_zero', empty, options, poses, elapsed, positions))
     for name, cloud, options, prediction, seconds, ids in arms:
-        scale, rotation, translation, errors = similarity(prediction,refs[ids])
+        # Hold query cameras fixed for the event ablation. An all-zero
+        # trajectory can be degenerate and cannot establish a camera gauge.
+        if name == 'epf_zero':
+            scale, rotation, translation = epf_alignment
+            errors = np.linalg.norm(scale * prediction[:, :3, 3] @ rotation.T
+                                    + translation - refs[ids, :3, 3], axis=1)
+        else:
+            scale, rotation, translation, errors = similarity(prediction, refs[ids])
+            if name == 'epf':
+                epf_alignment = scale, rotation, translation
         query = query_in_method_frame(queries,rotation,translation,scale)
         rendered = render(cloud,options,query,k,w,h)
         raw_images[name] = rendered.cpu().numpy()
@@ -241,6 +250,8 @@ def evaluate(args):
                 log_affine_metrics='one EventNeRF gamma/log transform per method and scene; pooled PSNR, '
                 '7x7 uniform SSIM and LPIPS Alex/VGG after correction',
                 source_alignment='Sim(3) fit on fitted source centers only, query poses transformed into model gauge',
+                **({'zero_control_alignment': 'Reuses real-event EPF source Sim(3) and query cameras'}
+                   if getattr(args, 'zero_control', False) else {}),
                 float_renders=dict(path=str(payload.resolve()),sha256=hash_file(payload)),
                 metrics=summary,results=rows)
 
@@ -249,7 +260,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('clip','workspace','root','assets','epf_weights','out','preview'):
         parser.add_argument(name,type=Path)
-    parser.add_argument('--zero-control', action='store_true', help='Also score a zero voxel input, refitting its own source trajectory')
+    parser.add_argument('--zero-control', action='store_true', help='Also score a zero voxel input using the real-event EPF query cameras')
     args = parser.parse_args()
     result = evaluate(args)
     args.out.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
