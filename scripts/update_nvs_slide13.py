@@ -24,7 +24,7 @@ def set_text(shape, text):
         span.text = ''
 
 
-def table_rows(slide, data):
+def table_rows(slide, data, rgb=None):
     table = slide.find('.//' + DRAWING + 'tbl')
     header, subheader, *old = table.findall(DRAWING + 'tr')
     direct_template, epf_template = map(deepcopy, old[:2])
@@ -32,19 +32,27 @@ def table_rows(slide, data):
         table.remove(row)
     header.set('h', '280000')
     subheader.set('h', '280000')
+    row_height = 267000 if rgb is not None else 328000
+    row_count = 0
     for protocol, key, baseline in GROUPS:
-        for label in (baseline, '224', '504'):
+        labels = [baseline, '224', '504']
+        if key == 'short' and rgb is not None:
+            labels.extend(('224（原损失）','504（原损失）'))
+        for label in labels:
+            row_count += 1
             row = deepcopy(direct_template if label == baseline else epf_template)
-            row.set('h', '328000')
+            row.set('h', str(row_height))
             cells = row.findall(DRAWING + 'tc')
             cells[0].attrib.clear()
             if label == baseline:
-                cells[0].set('rowSpan', '3')
+                cells[0].set('rowSpan', str(len(labels)))
             else:
                 cells[0].set('vMerge', '1')
-            values = [protocol if label == baseline else '', f'EPF {label}' if label.isdigit() else label]
+            values = [protocol if label == baseline else '', label if label == baseline else f'EPF {label}']
             for domain in ('dsec', 'eventscape'):
                 group = data[domain][key]
+                if label.endswith('（原损失）'):
+                    group = {label: rgb['holdout'][domain][f'scores_{label[:3]}']}
                 values.extend(
                     [format(group[label].get('matched', group[label])[m], spec)
                      for m, spec in [('psnr', '.3f'), ('ssim', '.4f'), ('lpips_vgg', '.4f')]]
@@ -60,10 +68,10 @@ def table_rows(slide, data):
             table.append(row)
     for frame in slide.findall('.//{*}graphicFrame'):
         if frame.find('.//' + DRAWING + 'tbl') is not None:
-            frame.find('{*}xfrm/' + DRAWING + 'ext').set('cy', str(2*280000 + 9*328000))
+            frame.find('{*}xfrm/' + DRAWING + 'ext').set('cy', str(2*280000 + row_count*row_height))
 
 
-def update(deck, data, output):
+def update(deck, data, output, rgb=None):
     with ZipFile(deck) as source:
         slide = etree.fromstring(source.read(SLIDE))
         text = {
@@ -73,13 +81,15 @@ def update(deck, data, output):
             'TextBox 8': '未来帧留出每域 2 片段 × 4 查询，含 DSEC 验证序列 Zurich 01a。校正仅用于评分。',
             'TextBox 9': '短窗与留出使用各自的高斯头。504 由对应 224 权重续训 12k 步。',
         }
+        if rgb is not None:
+            text['TextBox 9'] = '原损失对照从同一高斯头各训 12k。其余 EPF 504 从对应 224 权重续训 12k。'
         for shape in slide.findall('.//{*}sp'):
             name = shape.find('.//{*}cNvPr').get('name')
             if name in text:
                 set_text(shape, text.pop(name))
         if text:
             raise ValueError(f'Slide layout changed. Missing shapes: {list(text)}')
-        table_rows(slide, data)
+        table_rows(slide, data, rgb)
         with ZipFile(output, 'w') as result:
             for member in source.infolist():
                 result.writestr(member, etree.tostring(slide, encoding='UTF-8', xml_declaration=True)
@@ -90,7 +100,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('deck', 'results', 'output'):
         parser.add_argument(name,type=Path)
+    parser.add_argument('--rgb-audit',type=Path)
     args = parser.parse_args()
     if args.deck.resolve() == args.output.resolve():
         parser.error('Use a separate output file')
-    update(args.deck, json.loads(args.results.read_text()), args.output)
+    rgb = json.loads(args.rgb_audit.read_text()) if args.rgb_audit else None
+    update(args.deck, json.loads(args.results.read_text()), args.output, rgb)
