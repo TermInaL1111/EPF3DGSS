@@ -8,22 +8,32 @@ root="$run/nvs_504_1207"
 work="$root/scale"
 export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
 export TORCH_EXTENSIONS_DIR="$run/epf_render_attribute_extensions"
-case "${1:-}" in
+arm=${1:?depth, joint, span-short or span-varying}
+span=()
+case "$arm" in
     depth) gpu=0; rendering=();;
     joint) gpu=1; rendering=(--depth-gauge-render-weight 32);;
+    span-short|span-varying)
+        arm=${arm#span-}
+        work="$root/scale_span_training"
+        gpu=0
+        if [[ $arm == varying ]]; then gpu=1; fi
+        rendering=(--depth-gauge-render-weight 32)
+        span=(--dsec-span-training "$run/span_training_20261204/dsec_train.json" --dsec-span-sources "$arm")
+        ;;
     *) exit 2;;
 esac
 export CUDA_VISIBLE_DEVICES=$gpu
 init="$root/visibility_train/step_012000.pt"
-train=(--depth-gauge-training scale "${rendering[@]}")
+train=(--depth-gauge-training scale "${rendering[@]}" "${span[@]}")
 case "${2:-}" in
     smoke) steps=24; limit=4; save=24;;
     base) steps=0; limit=4; save=0; train=();;
-    replay) steps=0; limit=4; save=0; train=(); init="$work/${1}_smoke/step_000024.pt";;
+    replay) steps=0; limit=4; save=0; train=(); init="$work/${arm}_smoke/step_000024.pt";;
     train) steps=12000; limit=144; save=4000; test -s "$work/smoke.json";;
     *) exit 2;;
 esac
-dest="$work/${1}_${2}"
+dest="$work/${arm}_${2}"
 mkdir -p "$work"
 exec 9>"$run/epf-gpu$gpu.lock"
 flock 9

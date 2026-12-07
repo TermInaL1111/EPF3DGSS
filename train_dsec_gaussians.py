@@ -950,7 +950,8 @@ def main(args):
                     args.mse_weight, args.gradient_weight))):
         raise ValueError('Exposure training requires the frozen mixed temporal visibility head')
     if bool(args.dsec_span_training) != bool(args.dsec_span_sources) or (
-            args.dsec_span_training and not (args.feature_readout_only or args.exposure_only)):
+            args.dsec_span_training and not (args.feature_readout_only or args.exposure_only
+                                             or args.depth_gauge_training == 'scale')):
         raise ValueError('DSEC span supervision requires frozen geometry training and an explicit source policy')
     if args.report_source_depth and not (args.dsec_temporal_cameras and args.eventscape_root and args.init_head):
         raise ValueError('Source depth reporting requires frozen mixed temporal evaluation')

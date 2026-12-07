@@ -12,20 +12,30 @@ from summarize_depth_gauge import frames, short_metrics, training_order, wide_me
 WORK = ROOT / 'scale'
 
 
-def audit(phase):
+def audit(phase, vary_span=False):
     smoke = phase == 'smoke'
+    work = ROOT/'scale_span_training' if vary_span else WORK
+    arms = ('short','varying') if vary_span else ('depth','joint')
     initial = ROOT / 'visibility_train/step_012000.pt'
     validation = (index(read(WORK/'depth_base/val_000000.json'),4) if smoke else
                   index(read(ROOT/'visibility_train/val_012000.json'),144))
-    results, orders = {}, []
-    for arm in ('depth','joint'):
-        folder = WORK / f'{arm}_{phase}'
+    results, orders, varied_sources, targets = {}, [], {}, []
+    for arm in arms:
+        folder = work / f'{arm}_{phase}'
         cfg = read(folder/'config.json')
         assert cfg['depth_gauge_training']=='scale' and cfg['image_size']==504
-        assert cfg.get('depth_gauge_render_weight',0)==(32 if arm=='joint' else 0)
+        assert cfg.get('depth_gauge_render_weight',0)==(32 if vary_span or arm=='joint' else 0)
         assert Path(cfg['init_head'])==initial
         check = training_order(folder,phase)
-        orders.append(check.pop('schedule'))
+        order = check.pop('schedule')
+        orders.append([row[:3] for row in order] if vary_span else order)
+        if vary_span:
+            assert cfg['dsec_span_sources']==arm
+            assert cfg['dsec_span_training_sha256']==digest(Path(cfg['dsec_span_training']))
+            logs = [json.loads(record) for record in (folder/'train.jsonl').read_text().splitlines()]
+            rows = [row for row in logs if 'sources' in row]
+            targets.append([(row['step'],row['sources'][0],row['target']) for row in rows])
+            varied_sources[arm] = [row['sources'][1]-row['sources'][0] for row in rows]
         baseline = index(read(folder/'val_000000.json'),4 if smoke else 144)
         rows = index(read(folder/f'val_{24 if smoke else 12000:06d}.json'),len(baseline))
         assert baseline.keys()==rows.keys()
@@ -33,7 +43,7 @@ def audit(phase):
             assert abs(baseline[key]['matched_psnr']-validation[key]['matched_psnr'])<.002
         results[arm] = dict(training=check)
         if smoke:
-            replay = index(read(WORK/f'{arm}_replay/val_000000.json'),4)
+            replay = index(read(work/f'{arm}_replay/val_000000.json'),4)
             assert rows.keys()==replay.keys()
             residual = max(abs(rows[k][field]-replay[k][field]) for k in rows
                            for field in ('matched_psnr','zero_psnr'))
@@ -68,11 +78,33 @@ def audit(phase):
                 and results[arm]['wide']['all']['delta_psnr_db']['epf_predicted']>=WIDE_PSNR_MIN_GAIN
                 and results[arm]['wide']['extrapolation']['delta_psnr_db']['epf_predicted']>=0)
     assert orders[0]==orders[1]
-    return dict(initial_sha256=digest(initial), arms=results)
+    report = dict(initial_sha256=digest(initial), arms=results)
+    if vary_span:
+        assert targets[0] and targets[0]==targets[1]
+        assert set(varied_sources['short'])=={2} and set(varied_sources['varying'])<={12,24,50}
+        report['source_spans'] = {arm:{str(span):count for span,count in span_counts(values)}
+                                  for arm,values in varied_sources.items()}
+        if not smoke:
+            domains = results['short']['short']
+            report['varying_minus_short'] = {
+                'short':{d:results['varying']['short'][d]['nvs']['matched']['psnr']-domains[d]['nvs']['matched']['psnr']
+                         for d in domains},
+                'wide':{d:results['varying']['wide'][d]['nvs']['epf_predicted']['psnr']
+                          -results['short']['wide'][d]['nvs']['epf_predicted']['psnr']
+                        for d in results['short']['wide']},
+            }
+    return report
+
+
+def span_counts(values):
+    from collections import Counter
+
+    return sorted(Counter(values).items())
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase',choices=('smoke','train'))
+    parser.add_argument('--vary-span',action='store_true')
     args = parser.parse_args()
-    print(json.dumps(audit(args.phase),indent=2,allow_nan=False))
+    print(json.dumps(audit(args.phase,args.vary_span),indent=2,allow_nan=False))

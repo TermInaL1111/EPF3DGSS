@@ -5,10 +5,17 @@ source scripts/server_env.sh
 run=/data/userwj/epf-runs
 deps=/data/userwj/projects/epf-deps
 work="$run/nvs_504_1207/scale"
-while systemctl --user is-active --quiet epf-1207-scale-depth-train.service epf-1207-scale-joint-train.service; do
+units=(epf-1207-scale-depth-train.service epf-1207-scale-joint-train.service)
+audit_args=()
+if [[ ${1:-} == span ]]; then
+    work="$run/nvs_504_1207/scale_span_training"
+    units=(epf-1207-scale-spanfit-short-train.service epf-1207-scale-spanfit-varying-train.service)
+    audit_args=(--vary-span)
+fi
+while systemctl --user is-active --quiet "${units[@]}"; do
     sleep 180
 done
-python scripts/audit_nvs_504_scale.py train > "$work/selection.tmp"
+python scripts/audit_nvs_504_scale.py train "${audit_args[@]}" > "$work/selection.tmp"
 mv "$work/selection.tmp" "$work/selection.json"
 selected=$(python - "$work/selection.json" <<'PY'
 import json,sys
