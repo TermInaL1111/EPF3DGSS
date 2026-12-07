@@ -11,8 +11,11 @@ from audit_nvs_504 import RESULTS, ROOT, compare_resolutions, digest, index, rea
 WORK = ROOT / 'rgb_objective'
 
 
-def verify_run(width, phase):
-    run = WORK / f'{width}_{phase}'
+def verify_run(width, phase, run=None, input_manifest=None):
+    if run is None:
+        run = WORK / f'{width}_{phase}'
+    if input_manifest is None:
+        input_manifest = WORK / f'{width}.inputs.sha256'
     config = read(run/'config.json')
     steps = 24 if phase=='smoke' else 12000
     count = 4 if phase=='smoke' else 144
@@ -30,7 +33,7 @@ def verify_run(width, phase):
     changed = {name.split('.')[0] for name in state['model'] if not torch.equal(
         state['model'][name],original['model'][name])}
     assert 'gs_head' in changed and changed <= {'gs_head','geometry_features','field_features','log_metric_scale'}
-    for line in (WORK/f'{width}.inputs.sha256').read_text().splitlines():
+    for line in input_manifest.read_text().splitlines():
         sha,path = line.split(maxsplit=1)
         assert digest(Path(path))==sha
     rows = [json.loads(line) for line in (run/'train.jsonl').read_text().splitlines()]

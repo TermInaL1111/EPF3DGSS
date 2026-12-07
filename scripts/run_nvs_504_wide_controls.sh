@@ -18,9 +18,10 @@ controls=(--geometry-controls --report-source-geometry --photometric-oracle)
 case "${2:-}" in
     smoke) cohort=(--sequences zurich_city_01_a --per-sequence 1);;
     validation) cohort=(--sequences zurich_city_01_{a,b,c,d,e,f});;
-    20ms)
+    20ms|100ms)
         cohort=(--sequences zurich_city_01_{a,b,c,d,e,f})
-        controls=(--event-window-us 20000 --report-source-geometry --photometric-oracle)
+        duration=${2%ms}
+        controls=(--event-window-us "$((duration * 1000))" --report-source-geometry --photometric-oracle)
         lock="$run/epf-gpu$gpu-trace.lock"
         ;;
     *) exit 2;;

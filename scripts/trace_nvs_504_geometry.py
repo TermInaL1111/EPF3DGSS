@@ -43,7 +43,7 @@ def data_schedule_audit():
                 except ValueError:
                     continue
                 with closing(data):
-                    assert data.source_offsets == (0,2) and data.target_offset == 4
+                    assert data.source_offsets == (0,2) and data.target_offset == 4 and data.window_us == 50000
                     windows.extend((sequence,i) for i in data.indices)
             for sequence in eventscape[split]:
                 if sequence not in es:
@@ -70,7 +70,7 @@ def data_schedule_audit():
         assert [(row['sequence'],row['frame']) for row in scores] == val
     manifests = {directory.name: {split:sha256((directory/f'{split}.json').read_bytes()).hexdigest()
                                   for split in ('train','val','test')} for directory in (dsec_dir, es_dir)}
-    return dict(train_windows=len(train), validation_windows=len(val), steps_compared=len(order), seed=11,
+    return dict(train_windows=len(train), validation_windows=len(val), steps_compared=len(order), seed=11, dsec_window_us=50000,
                 manifests_sha256=manifests)
 
 

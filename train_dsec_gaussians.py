@@ -149,11 +149,11 @@ def geometry_audit(cloud, depth, intrinsics, poses, query, query_k):
     )
 
 
-def rgb_appearance_loss(teacher, source_gray, source_rgb):
+def rgb_appearance_loss(teacher, source_gray, source_rgb, image_size=(168, 224)):
     """Match the frozen DVLT image encoder on paired source-camera images."""
     rgb = source_rgb.permute(0, 3, 1, 2)[None].float() / 255
-    rgb = F.interpolate(rgb[0], (168, 224), mode='area')[None]
-    render_rgb = F.interpolate(source_gray[:, None], (168, 224), mode='area')
+    rgb = F.interpolate(rgb[0], image_size, mode='area')[None]
+    render_rgb = F.interpolate(source_gray[:, None], image_size, mode='area')
     render_rgb = render_rgb.expand(-1, 3, -1, -1)[None]
     with torch.autocast(source_gray.device.type, dtype=torch.bfloat16):
         with torch.no_grad():
@@ -525,7 +525,9 @@ def run(args, data, checkpoint, test):
                 source_loss = (1-args.ssim_weight)*source_l1 + args.ssim_weight*(1-source_ssim.mean())
                 if appearance_teacher is not None:
                     rgb = torch.as_tensor(data[item[0]].source_rgb(item[1]), device=image.device)
-                    teacher_loss = rgb_appearance_loss(appearance_teacher, source_images, rgb)
+                    teacher_width = args.rgb_teacher_image_size
+                    teacher_loss = rgb_appearance_loss(appearance_teacher, source_images, rgb,
+                                                       (teacher_width * 3 // 4, teacher_width))
         return image,gray/255,count,event_loss,coverage,source_loss,teacher_loss
 
     @lru_cache(maxsize=32)
@@ -964,6 +966,8 @@ def main(args):
         raise ValueError('Source-view supervision requires EventScape or DSEC temporal cameras')
     if not np.isfinite(args.rgb_teacher_weight) or args.rgb_teacher_weight < 0:
         raise ValueError('RGB teacher weight must be finite and nonnegative')
+    if args.rgb_teacher_image_size != 224 and (not args.rgb_teacher_weight or args.image_size != 504):
+        raise ValueError('A 504 RGB teacher grid requires supervised 504 Gaussian training')
     if args.rgb_teacher_weight and (not args.source_view_weight or not args.steps):
         raise ValueError('RGB appearance distillation requires training with source-view supervision')
     if not 0 <= args.ssim_weight <= 1:
@@ -1110,6 +1114,8 @@ def main(args):
         config.pop('source_view_weight')
     if not args.rgb_teacher_weight:
         config.pop('rgb_teacher_weight')
+    if args.rgb_teacher_image_size == 224:
+        config.pop('rgb_teacher_image_size')
     if not args.source_camera_control:
         config.pop('source_camera_control')
     if not args.target_pixel_centers:
@@ -1280,6 +1286,8 @@ if __name__=='__main__':
                         help='Compare budget-matched activity and temporal-entropy leaf allocation')
     parser.add_argument('--leaf-color-weight',type=float,default=0.,
                         help='Supervise visible leaf gray using the calibrated source frames')
+    parser.add_argument('--rgb-teacher-image-size', type=int, choices=(224,504), default=224,
+                        help='Input width for frozen RGB feature supervision')
     parser.add_argument('--rgb-teacher-weight',type=float,default=0.,
                         help='Training-only weight of DVLT RGB encoder token loss on the two source renders')
     parser.add_argument('--source-camera-control',action='store_true',
