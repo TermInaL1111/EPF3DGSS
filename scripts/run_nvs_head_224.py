@@ -1,5 +1,6 @@
 """Train a matched 224 pair for the selected 504 Gaussian head."""
 
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import fcntl
@@ -9,8 +10,8 @@ import subprocess
 import sys
 
 from archive_nvs_504 import write_json
-from audit_nvs_504 import digest, read
-from audit_nvs_pixel_attributes import BASE, HEADS, ROOT, WORK as REFERENCE, audit, verify_run
+from audit_nvs_504 import digest, index, read, scores
+from audit_nvs_pixel_attributes import BASE, HEADS, ROOT, WORK as REFERENCE, audit, compare_geometry, verify_run
 
 
 WORK = ROOT.parent / 'nvs_head_224_1207'
@@ -33,19 +34,20 @@ def selected_head():
 
 
 @contextmanager
-def gpu_slot(gpu):
-    with (ROOT.parent / f'epf-gpu{gpu}.lock').open('a') as lock:
+def gpu_slot(gpu, spare=False):
+    suffix = '-pixel-transfer' if spare else ''
+    with (ROOT.parent / f'epf-gpu{gpu}{suffix}.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu))
 
 
-def run_arm(arm, gpu, phase, appearance):
+def run_arm(arm, gpu, phase, appearance, spare=False):
     deps = Path('/data/userwj/projects/epf-deps')
     run = ROOT.parent
     args = [sys.executable, '-u']
     folder = WORK / f'{arm}_{phase}'
     final = WORK / f'{arm}_train/step_012000.pt'
-    with gpu_slot(gpu) as env:
+    with gpu_slot(gpu, spare) as env:
         if phase in ('wide', 'thun'):
             folder = final.parent if phase == 'wide' else WORK / f'{arm}_holdout'
             sequences = ZURICH if phase == 'wide' else ('thun_00_a',)
@@ -72,6 +74,9 @@ def run_arm(arm, gpu, phase, appearance):
             opts.extend(('--val-limit', '4', '--validation-only'))
         elif phase == 'holdout':
             opts.append('--save-query-rasters')
+        elif phase == 'transfer':
+            init = REFERENCE / f'{arm}_train/step_012000.pt'
+            opts.extend(('--val-limit', '144', '--validation-only'))
         geometry = run / 'eventscape_realm_20k/geometry/latest.pt'
         dsec = run / 'dsec_temporal_cameras'
         eventscape = run / 'eventscape_rgbd_cameras'
@@ -96,6 +101,33 @@ def prepare_comparison(arms):
         assert low == high and low_order == high_order and low_windows.keys() == high_windows.keys()
         suffix = f'{arm}_train.inputs.sha256'
         assert (WORK / suffix).read_bytes() == (REFERENCE / suffix).read_bytes()
+
+
+def frozen_transfer(gpu, spare=False):
+    WORK.mkdir(parents=True, exist_ok=True)
+    scores_by_arm = {}
+    results = read(REFERENCE / VALIDATION_FILES['pixel'])
+    assert results['selected']
+    for arm in ('control', 'pixel'):
+        run_arm(arm, gpu, 'transfer', False, spare)
+        checkpoint = REFERENCE / f'{arm}_train/step_012000.pt'
+        assert digest(checkpoint) == results[arm]['sha256']
+        low = WORK / f'{arm}_transfer/val_000000.json'
+        high = REFERENCE / f'{arm}_train/val_012000.json'
+        rows = {width: index(read(path), 144) for width, path in ((224, low), (504, high))}
+        assert rows[224].keys() == rows[504].keys()
+        for key in rows[224]:
+            a, b = rows[224][key], rows[504][key]
+            assert all(a[field] == b[field] for field in ('sources', 'target', 'matched_source_depth_pixels'))
+        scores_by_arm[arm] = dict(checkpoint_sha256=digest(checkpoint),
+                                  validation_sha256={224: digest(low), 504: digest(high)}, domains={})
+        for domain in ('dsec', 'eventscape'):
+            keys = [key for key in rows[224] if key[0].startswith('Town') == (domain == 'eventscape')]
+            values = {width: scores({key: windows[key] for key in keys}) for width, windows in rows.items()}
+            scores_by_arm[arm]['domains'][domain] = dict(queries=len(keys), scores=values)
+    first, second = (index(read(WORK / f'{arm}_transfer/val_000000.json'), 144) for arm in ('control', 'pixel'))
+    compare_geometry(first, second)
+    write_json(WORK / 'frozen_transfer.json', scores_by_arm)
 
 
 def main():
@@ -132,4 +164,11 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--frozen-transfer', type=int, choices=(0, 1), metavar='GPU')
+    parser.add_argument('--spare-slot', action='store_true')
+    options = parser.parse_args()
+    if options.frozen_transfer is None:
+        main()
+    else:
+        frozen_transfer(options.frozen_transfer, options.spare_slot)
