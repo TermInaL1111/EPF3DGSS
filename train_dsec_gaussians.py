@@ -976,9 +976,17 @@ def main(args):
             or any((args.event_weight, args.source_view_weight, args.leaf_color_weight, args.lpips_weight,
                     args.mse_weight, args.gradient_weight))):
         raise ValueError('Exposure training requires the frozen mixed temporal visibility head')
+    span_head_training = (
+        args.head == PIXEL_ATTRIBUTES_HEAD and args.init_head and args.steps and args.validation_only
+        and args.geometry == 'predicted' and args.known_source_intrinsics and args.target_offset == 4
+        and args.dsec_temporal_cameras and args.eventscape_cameras
+        and not any((args.boundary, args.depth_gauge_training, args.exposure_only, args.feature_readout_only,
+                     args.gaussian_adapter_only, args.color_head_only, args.leaf_position_only,
+                     args.source_raster_only, args.source_raster_weight, args.source_view_weight,
+                     args.event_weight, args.rgb_teacher_weight)))
     if bool(args.dsec_span_training) != bool(args.dsec_span_sources) or (
             args.dsec_span_training and not (args.feature_readout_only or args.exposure_only
-                                             or args.depth_gauge_training == 'scale')):
+                                             or args.depth_gauge_training == 'scale' or span_head_training)):
         raise ValueError('DSEC span supervision requires frozen geometry training and an explicit source policy')
     if args.report_source_depth and not (args.dsec_temporal_cameras and args.eventscape_root and args.init_head):
         raise ValueError('Source depth reporting requires frozen mixed temporal evaluation')
