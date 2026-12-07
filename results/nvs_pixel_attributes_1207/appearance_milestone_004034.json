@@ -1,0 +1,129 @@
+{
+  "checkpoint_step": 4000,
+  "validation_step": 4034,
+  "base_sha256": "1bfdd08830ec526374190b706380d337c81631d3759e8c01882a2bdcfa82d389",
+  "train_order_sha256": "5366ba36bbd36cb03e9b0218b21d5e324982ac29b5361f42e55784850b4f6b62",
+  "distinct_training_windows": 4034,
+  "arms": {
+    "appearance_control": {
+      "checkpoint_sha256": "eeaea2665f5875f6d44dc5af4cb11e1ac562db85d0be9a6beb449801269e012a",
+      "initial_scores_sha256": "6288c717a0d12db92c8988ff22dbdb413d729106ede251f4f25c59f1e61333b3",
+      "validation_sha256": "0e9d41e5683740a502575070ce64112e3cf854060a3bcd85033d183b50634718",
+      "elapsed_seconds": 2171.795
+    },
+    "appearance": {
+      "checkpoint_sha256": "0c29988b1b1d935fba7075d6d0f50191ceb78c2e5c41ec0050a28052b9b103ea",
+      "initial_scores_sha256": "9f66d8070a0a26427646bd38f2a5e86336b31420953c10e90c60b1d09a586201",
+      "validation_sha256": "0bf642c1e7a60a1cae8a3e44d785a502948c41dd27805132e709b3d23b24d607",
+      "elapsed_seconds": 1949.024
+    }
+  },
+  "validation": {
+    "dsec": {
+      "queries": 27,
+      "control": {
+        "matched": {
+          "psnr": 16.882673228228533,
+          "ssim": 0.6761062917885957,
+          "lpips_vgg": 0.653643113595468
+        },
+        "zero": {
+          "psnr": 9.376956851394088,
+          "ssim": 0.45331396328078377,
+          "lpips_vgg": 0.7436493767632378
+        }
+      },
+      "appearance": {
+        "matched": {
+          "psnr": 16.970726507681388,
+          "ssim": 0.6760069043548019,
+          "lpips_vgg": 0.6551640453162016
+        },
+        "zero": {
+          "psnr": 9.605631757665563,
+          "ssim": 0.45690683523813885,
+          "lpips_vgg": 0.7446851597891914
+        }
+      },
+      "delta_psnr_db": {
+        "matched": 0.08805327945285374,
+        "zero": 0.22867490627147533
+      },
+      "aligned_source_gray": {
+        "matched": {
+          "control": {
+            "psnr": 19.078557572005927,
+            "aligned_pixels": 1244195
+          },
+          "appearance": {
+            "psnr": 19.069520997954488,
+            "aligned_pixels": 1244195
+          }
+        },
+        "zero": {
+          "control": {
+            "psnr": 14.56541936818747,
+            "aligned_pixels": 1244195
+          },
+          "appearance": {
+            "psnr": 13.290649573323265,
+            "aligned_pixels": 1244195
+          }
+        }
+      }
+    },
+    "eventscape": {
+      "queries": 117,
+      "control": {
+        "matched": {
+          "psnr": 18.71735378819653,
+          "ssim": 0.6969078845447965,
+          "lpips_vgg": 0.5085794077469752
+        },
+        "zero": {
+          "psnr": 16.24142570984669,
+          "ssim": 0.6496996721650801,
+          "lpips_vgg": 0.6092096373566196
+        }
+      },
+      "appearance": {
+        "matched": {
+          "psnr": 18.71605656289647,
+          "ssim": 0.696431282748524,
+          "lpips_vgg": 0.509557888803319
+        },
+        "zero": {
+          "psnr": 15.866451768793612,
+          "ssim": 0.6468456199026515,
+          "lpips_vgg": 0.6082718260267861
+        }
+      },
+      "delta_psnr_db": {
+        "matched": -0.0012972253000634348,
+        "zero": -0.37497394105308074
+      },
+      "aligned_source_gray": {
+        "matched": {
+          "control": {
+            "psnr": 18.152363207165422,
+            "aligned_pixels": 71884800
+          },
+          "appearance": {
+            "psnr": 18.105056509154636,
+            "aligned_pixels": 71884800
+          }
+        },
+        "zero": {
+          "control": {
+            "psnr": 15.754583445374486,
+            "aligned_pixels": 71884800
+          },
+          "appearance": {
+            "psnr": 15.490225236621074,
+            "aligned_pixels": 71884800
+          }
+        }
+      }
+    }
+  }
+}
