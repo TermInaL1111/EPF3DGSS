@@ -15,10 +15,11 @@ SUBPIXEL_FREQUENCY_HEAD = 'octree_pixel_visibility_subpixel_frequency'
 FEATURE_READOUT_HEAD = 'octree_pixel_visibility_feature_readout'
 SOURCE_RASTER_HEAD = 'octree_pixel_visibility_source_raster'
 PIXEL_ATTRIBUTES_HEAD = 'octree_pixel_visibility_pixel_attributes'
+SPARSE_CONTEXT_HEAD = 'octree_pixel_visibility_sparse_context'
 VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility',
                     FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                     SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD, FEATURE_READOUT_HEAD,
-                    SOURCE_RASTER_HEAD, PIXEL_ATTRIBUTES_HEAD)
+                    SOURCE_RASTER_HEAD, PIXEL_ATTRIBUTES_HEAD, SPARSE_CONTEXT_HEAD)
 
 
 def haar_high_bands(events):
@@ -198,6 +199,48 @@ class SubpixelGaussianCandidates(nn.Module):
         return descriptor, sampled_color, world
 
 
+class VoxelNeighborhood(nn.Module):
+    """Use occupied face neighbors to refine the descriptor of each output leaf."""
+
+    def __init__(self, width):
+        super().__init__()
+        self.residual = nn.Sequential(nn.Linear(2 * width, width), nn.GELU(), nn.Linear(width, width))
+        nn.init.zeros_(self.residual[-1].weight)
+        nn.init.zeros_(self.residual[-1].bias)
+
+    @staticmethod
+    def mean_neighbors(grid, features, selected):
+        if not len(selected):
+            return features[selected]
+        # Relative integer coordinates keep the key space small. Check each
+        # axis before accepting a match so border cells cannot wrap.
+        local = grid - grid.amin(0)
+        dimensions = local.amax(0) + 1
+        nx, ny, nz = dimensions.tolist()
+        if nx * ny * nz > torch.iinfo(torch.int64).max:
+            raise ValueError('Voxel neighborhood key exceeds int64')
+        stride = grid.new_tensor((ny * nz, nz, 1))
+        keys, order = (local * stride).sum(1).sort()
+        centers = local[selected]
+        total = features.new_zeros(len(selected), features.shape[-1])
+        count = features.new_zeros(len(selected), 1)
+        steps = torch.eye(3, device=grid.device, dtype=grid.dtype)
+        for axis in steps.unbind():
+            for sign in (-1, 1):
+                neighbor = centers + sign * axis
+                key = (neighbor * stride).sum(1)
+                position = torch.searchsorted(keys, key).clamp_max(len(keys) - 1)
+                present = ((neighbor >= 0) & (neighbor < dimensions)).all(1) & (keys[position] == key)
+                total = total + features[order[position]].masked_fill(~present[:, None], 0.)
+                count = count + present[:, None]
+        return torch.where(count > 0, total / count.clamp_min(1), features[selected])
+
+    def forward(self, grid, features, selected):
+        own = features[selected]
+        neighbor = self.mean_neighbors(grid, features, selected)
+        return own + self.residual(torch.cat((own, neighbor - own), dim=1)).to(own.dtype)
+
+
 class VoxelGaussianHead(nn.Module):
     """Reassemble recurrent features, fuse them spatially, then fuse in 3D."""
 
@@ -206,7 +249,7 @@ class VoxelGaussianHead(nn.Module):
     def __init__(self, octree=False, per_pixel_color=False, center_color=False, voxel_size=None,
                  color_width=None, color_layers=1, color_frequency=False, color_residual=False,
                  leaf_position=False, subpixel=False, multiscale_frequency=False, feature_readout=False,
-                 source_raster=False, surface_subpixel=False, pixel_attributes=False):
+                 source_raster=False, surface_subpixel=False, pixel_attributes=False, sparse_context=False):
         super().__init__()
         self.octree = octree
         self.per_pixel_color = per_pixel_color
@@ -215,6 +258,7 @@ class VoxelGaussianHead(nn.Module):
         if voxel_size is not None:
             self.voxel_size_m = float(voxel_size)
         width = 24
+        self.neighborhood = VoxelNeighborhood(width) if sparse_context else None
         self.depth_features = nn.Conv2d(2, width, 3, padding=1) if pixel_attributes else None
         self.fusion_score = nn.Linear(width, 1, bias=False) if pixel_attributes else None
         if self.depth_features is not None:
@@ -465,7 +509,7 @@ class VoxelGaussianHead(nn.Module):
             # Bounded log scores keep normalization stable on large leaves.
             pixel_weight = (3 * self.fusion_score(features).flatten().float().tanh()).exp()
 
-        for factor, ids, support, selected in zip((4, 2, 1), memberships, counts, leaves, strict=True):
+        for factor, grid, ids, support, selected in zip((4, 2, 1), coords, memberships, counts, leaves, strict=True):
             count = len(support)
             sums = points.new_zeros(count).index_add_(0, ids, confidence)
             weighted = points.new_zeros(count, 3).index_add_(0, ids, points * confidence[:, None])
@@ -493,7 +537,9 @@ class VoxelGaussianHead(nn.Module):
                                               adjusted_sum / adjusted_mass[:, None].clamp_min(1e-12),
                                               center)
             centers.append(rendered_center[selected])
-            fused.append(features_by_cell[selected])
+            feature = (features_by_cell[selected] if self.neighborhood is None
+                       else self.neighborhood(grid, features_by_cell, selected))
+            fused.append(feature)
             widths.append(points.new_full((len(selected), 1), self.voxel_size_m * factor))
             if colors is not None:
                 values = sampled_colors if sampled_colors is not None else colors
