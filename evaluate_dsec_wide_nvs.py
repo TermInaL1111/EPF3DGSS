@@ -352,7 +352,7 @@ def evggs_renderer(args):
 def evaluate(args):
     manifest = json.loads(args.cameras.read_text())
     chain = None
-    target_offsets = manifest['target_offsets']
+    target_offsets = args.target_offsets or manifest['target_offsets']
     event_window_us = args.event_window_us or manifest['event_window_us']
     if args.pose_chain:
         report = json.loads(args.pose_chain.read_text())
@@ -370,7 +370,11 @@ def evaluate(args):
     rows = []
     offsets = manifest['source_offsets']
     if offsets != [0, 50]:
-        raise ValueError('Expected sources separated by 50 frames')
+        raise ValueError('Expected the original 50-frame camera manifest')
+    if args.second_source_offset is not None:
+        offsets = [0, args.second_source_offset]
+    if set(offsets) & set(target_offsets):
+        raise ValueError('A source frame cannot also be a query')
     for name, sequence in manifest['sequences'].items():
         if args.sequences and name not in args.sequences:
             continue
@@ -386,7 +390,13 @@ def evaluate(args):
             event_from_rgb = on_gpu(np.linalg.inv(rectified_transform(source.calib, 1, 0)))
             for span in sequence['windows'][:args.per_sequence]:
                 frames = span['frames']
+                if max(*offsets, *target_offsets) >= len(frames):
+                    raise ValueError(f'Source or target offset exceeds available cameras in {name}/{frames[0]}')
                 packets = [source.packet(0, frames[o]) for o in offsets]
+                if args.second_source_offset is not None:
+                    if any(not packet.shape[1] or packet[2].min() < -event_window_us or packet[2].max() >= 0
+                           for packet in packets):
+                        raise ValueError(f'Invalid source event interval in {name}/{frames[0]}')
                 event_poses = on_gpu(np.asarray(span['event_c2w'])[offsets])
                 reference_depth = None
                 if (args.geometry_controls or args.metric_readouts or args.direction_readouts
@@ -407,6 +417,10 @@ def evaluate(args):
                     if np.abs(pose_times[:,None]-source.times[[frames[i] for i in target_offsets]]).min() < manifest['event_window_us']:
                         raise ValueError(f'Pose-source events overlap a query time at {name}/{frames[0]}')
                 views, metadata = build(packets, event_k, event_poses, reference_depth, elapsed, pose_chain)
+                source_displacement = span['source_displacement_m']
+                if args.second_source_offset is not None:
+                    source_displacement = float((event_poses[1,:3,3]-event_poses[0,:3,3]).norm())
+                    metadata.update(source_elapsed_seconds=elapsed,source_event_counts=[packet.shape[1] for packet in packets])
                 for offset in target_offsets:
                     index = frames[offset]
                     target_path = source.root / f'images/left/rectified/{index:06}.png'
@@ -427,7 +441,7 @@ def evaluate(args):
                             for label in labels
                         }
                     rows.append(dict(sequence=name, sources=[frames[o] for o in offsets], target=index,
-                                     target_offset=offset, source_displacement_m=span['source_displacement_m'],
+                                     target_offset=offset, source_displacement_m=source_displacement,
                                      scores=scores, **metadata, **photometry))
                     if args.preview and len(rows) == 1:
                         panel = torch.cat([target[0], *(img[0] for img in images.values())], dim=-1)
@@ -442,6 +456,10 @@ def evaluate(args):
                   camera_manifest_sha256=file_sha256(args.cameras),metrics=metrics,results=rows)
     if args.event_window_us is not None:
         report['event_window_us'] = event_window_us
+    if args.second_source_offset is not None:
+        report['gaussian_input_offsets'] = offsets
+    if args.target_offsets is not None:
+        report['target_offsets'] = target_offsets
     if args.metric_readouts:
         report['metric_readouts_sha256'] = {arm:file_sha256(path) for arm,path in
                                             zip(('scale','constant','conditioned'),args.metric_readouts,strict=True)}
@@ -467,6 +485,10 @@ if __name__ == '__main__':
     parser.add_argument('--assets', type=Path)
     parser.add_argument('--sequences', nargs='+')
     parser.add_argument('--per-sequence', type=int)
+    parser.add_argument('--target-offsets', type=int, nargs='+',
+                        help='Use other query frames in the same frozen camera manifest')
+    parser.add_argument('--second-source-offset', type=int,
+                        help='Use this second source offset without changing the fixed query cameras')
     parser.add_argument('--event-window-us', type=int,
                         help='Use a different preceding event duration on the same camera queries')
 
@@ -492,6 +514,11 @@ if __name__ == '__main__':
     parser.add_argument('--chain-split',choices=('validation','strict_holdout'),default='validation')
     parser.add_argument('--chain-speed',type=Path,help='Use the same training-only speed readout for both six-input arms')
     args = parser.parse_args()
+    if args.target_offsets is not None and (min(args.target_offsets)<=0
+            or len(set(args.target_offsets))!=len(args.target_offsets) or args.pose_chain):
+        parser.error('Target-offset overrides must be positive and unique and cannot reuse a pose chain')
+    if args.second_source_offset is not None and (args.second_source_offset <= 0 or args.pose_chain):
+        parser.error('A source-offset override must be positive and cannot reuse a pose-chain estimate')
     if args.event_window_us is not None and (args.event_window_us <= 0 or args.pose_chain):
         parser.error('An event-window override must be positive and cannot reuse a pose-chain estimate')
 
