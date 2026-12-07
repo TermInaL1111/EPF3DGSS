@@ -14,8 +14,8 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2, allow_nan=False) + '\n')
 
 
-def copy_run(stage, name):
-    source = ROOT / name
+def copy_run(stage, name, root=ROOT, input_suffix='.sha256'):
+    source = root / name
     target = stage / name
     target.mkdir()
     for path in sorted(source.iterdir()):
@@ -27,7 +27,7 @@ def copy_run(stage, name):
                     shutil.copyfileobj(input_stream, output_stream)
         elif path.suffix in ('.png', '.json'):
             shutil.copyfile(path, target / path.name)
-    inputs = source.with_suffix('.sha256')
+    inputs = source.with_suffix(input_suffix)
     if inputs.is_file():
         shutil.copyfile(inputs, target / 'inputs.sha256')
 

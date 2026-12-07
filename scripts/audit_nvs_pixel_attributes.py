@@ -51,7 +51,7 @@ def verify_run(arm, phase):
     assert [row['step'] for row in steps]==list(range(1,step+1))
     assert all(row['mse_loss']>=0 for row in steps)
     gradients = {name: max(row.get('parameter_grad_norms', {}).get(name, 0) for row in steps[:2])
-                 for name in NEW[arm]}
+                 for name in sorted(NEW[arm])}
     assert all(state[name].abs().max().item() > 0 and gradient > 0 for name, gradient in gradients.items())
     rows = index(read(folder/f'val_{step:06d}.json'),count)
     report = dict(sha256=digest(weight), steps=step, validation=scores(rows))
