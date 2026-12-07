@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/server_env.sh
 arm=${1:?short or visibility}
-phase=${2:?smoke, train, replay or test}
+phase=${2:?smoke, train, replay, base224, base504, test, test224, scratch224 or scratch504}
 gpu=${3:?GPU 0 or 1}
 case "$gpu" in 0|1) export CUDA_VISIBLE_DEVICES="$gpu";; *) exit 2;; esac
 run=/data/userwj/epf-runs
@@ -43,6 +43,11 @@ PY
   base224|base504)
     width=${phase#base}
     extra=(--steps 0 --validation-only --val-limit 144) ;;
+  scratch224|scratch504)
+    [[ "$arm" == visibility ]]
+    width=${phase#scratch}
+    init="$work/$phase/step_012000.pt"
+    extra=(--steps 0) ;;
   test224) width=224
     extra=(--steps 0) ;;
   test) init="$work/${arm}_train/step_012000.pt"

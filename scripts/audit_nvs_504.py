@@ -85,7 +85,7 @@ def audit(arm, smoke):
     return report
 
 
-def scratch():
+def scratch(holdout=False):
     dirs = [ROOT / f'scratch{width}' for width in (224,504)]
     configs = [read(d / 'config.json') for d in dirs]
     for width, config in zip((224,504),configs):
@@ -105,11 +105,36 @@ def scratch():
     assert ids[0] == ids[1] and all(seq in configs[0]['train'] for seq,_ in ids[0])
     records = [index(read(d / 'val_012000.json'),144) for d in dirs]
     assert records[0].keys() == records[1].keys()
-    return dict(initial_parameters_sha256=digest(dirs[0] / 'initial_parameters.json'),
-                training_steps=12000, validation_windows=144,
-                results={d.name:dict(scale=c['scale'],sha256=digest(d / 'step_012000.pt'),**scores(rows))
-                         for d,c,rows in zip(dirs,scales,records)},
-                delta_db=fmean(records[1][k]['matched_psnr']-records[0][k]['matched_psnr'] for k in records[0]))
+    results = dict(initial_parameters_sha256=digest(dirs[0] / 'initial_parameters.json'),
+                   training_steps=12000, validation_windows=144,
+                   checkpoints={d.name:dict(scale=c['scale'],sha256=digest(d / 'step_012000.pt'))
+                                for d,c in zip(dirs,scales,strict=True)})
+    results['validation'] = {
+        domain: compare_resolutions(records, [i for i in records[0] if i[0].startswith('Town') == (domain == 'eventscape')])
+        for domain in ('dsec', 'eventscape')
+    }
+    if holdout:
+        results['holdout'] = {}
+        for width, d in zip((224,504),dirs,strict=True):
+            cfg = read(ROOT / f'visibility_scratch{width}/config.json')
+            assert Path(cfg['init_head']) == d / 'step_012000.pt'
+            assert cfg.get('image_size',224) == width and cfg['known_source_intrinsics'] and not cfg['steps']
+        for domain, count in [('dsec',21), ('eventscape',463)]:
+            baseline = index(read(RESULTS / f'external_nvs/epf_pixel_centers_{domain}.json'), count)
+            rows = [index(read(ROOT / f'visibility_scratch{width}/val_test_{domain}.json'), count) for width in (224,504)]
+            assert rows[0].keys() == rows[1].keys() == baseline.keys()
+            assert all(seq not in configs[0]['train'] and seq not in configs[0]['val'] for seq, _ in baseline)
+            results['holdout'][domain] = compare_resolutions(rows, baseline)
+    return results
+
+
+def compare_resolutions(records, keys):
+    a,b = records
+    return dict(windows=len(keys),
+                scores_224=scores({i:a[i] for i in keys}), scores_504=scores({i:b[i] for i in keys}),
+                delta={input_type:{m:fmean(b[i][input_type+'_'+m]-a[i][input_type+'_'+m] for i in keys)
+                                   for m in METRICS} for input_type in ('matched','zero')},
+                improved=sum(b[i]['matched_psnr'] > a[i]['matched_psnr'] for i in keys))
 
 
 def page():
@@ -170,8 +195,13 @@ def page():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=['smoke','validation','page','scratch'])
+    parser.add_argument('stage', choices=['smoke','validation','page','scratch','scratch-holdout'])
     parser.add_argument('--arm', choices=ARMS)
     args = parser.parse_args()
-    result = scratch() if args.stage == 'scratch' else page() if args.stage == 'page' else {a:audit(a,args.stage=='smoke') for a in ([args.arm] if args.arm else ARMS)}
+    if args.stage == 'page':
+        result = page()
+    elif args.stage in ('scratch', 'scratch-holdout'):
+        result = scratch(holdout=args.stage == 'scratch-holdout')
+    else:
+        result = {a:audit(a,args.stage=='smoke') for a in ([args.arm] if args.arm else ARMS)}
     print(json.dumps(result,indent=2,allow_nan=False))
