@@ -258,7 +258,7 @@ def run(args, data, checkpoint, test):
         model.gaussian_exposure = GaussianExposure().cuda()
         params = dict(model.gaussian_exposure.named_parameters())
     audit_updates = (args.image_size == 504 or args.gaussian_adapter_only or gauge_training or args.feature_readout_only
-                     or args.exposure_only or args.source_raster_only or args.rgb_teacher_weight)
+                     or args.exposure_only or args.source_raster_only or args.rgb_teacher_weight or args.mse_weight)
     perceptual = PerceptualMetrics("cuda") if args.lpips or args.lpips_weight else None
     appearance_teacher = load_rgb(args.assets) if args.rgb_teacher_weight else None
     event_intensity = {}

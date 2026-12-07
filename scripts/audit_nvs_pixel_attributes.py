@@ -32,13 +32,13 @@ NEW = {
 BASE = ROOT / 'visibility_train/step_012000.pt'
 
 
-def verify_run(arm, phase):
-    folder = WORK/f'{arm}_{phase}'
+def verify_run(arm, phase, width=504, work=WORK):
+    folder = work/f'{arm}_{phase}'
     cfg = read(folder/'config.json')
     step = 24 if phase=='smoke' else 12000
     count = 4 if phase=='smoke' else 144
     appearance_supervision = arm in ('appearance_control', 'appearance')
-    assert cfg['image_size']==504 and cfg['steps']==step and cfg['mse_weight']==1
+    assert cfg.get('image_size', 224)==width and cfg['steps']==step and cfg['mse_weight']==1
     assert cfg.get('source_raster_weight', 0) == (.5 if appearance_supervision else 0)
     assert cfg['validation_only'] and cfg['known_source_intrinsics'] and Path(cfg['init_head'])==BASE
     head_type = cfg.pop('head')
@@ -50,7 +50,7 @@ def verify_run(arm, phase):
     weight = folder/f'step_{step:06d}.pt'
     before = torch.load(BASE,map_location='cpu',weights_only=True)['model']
     after = torch.load(weight,map_location='cpu',weights_only=True)
-    assert after['head']==head_type and after['image_size']==504 and after['step']==step
+    assert after['head']==head_type and after.get('image_size', 224)==width and after['step']==step
     state = after['model']
     assert set(state)==set(before)|NEW[arm]
     changes = {key for key in before if not torch.equal(before[key],state[key])}
@@ -69,7 +69,7 @@ def verify_run(arm, phase):
     rows = index(read(folder/f'val_{step:06d}.json'),count)
     report = dict(sha256=digest(weight), steps=step, validation=scores(rows))
     if phase=='smoke':
-        replay = index(read(WORK/f'{arm}_replay/val_000000.json'),count)
+        replay = index(read(work/f'{arm}_replay/val_000000.json'),count)
         assert rows.keys()==replay.keys()
         error = max(abs(rows[i][k]-replay[i][k]) for i in rows for k in ('matched_psnr','zero_psnr'))
         assert error < .002
@@ -109,16 +109,16 @@ def source_gray_scores(control, candidate, keys, mode):
     return score(a), score(b)
 
 
-def audit(phase, candidate='pixel'):
+def audit(phase, candidate='pixel', width=504, work=WORK):
     fit = 'smoke' if phase=='smoke' else 'train'
     arms = ('appearance_control' if candidate == 'appearance' else 'control', candidate)
-    a,b = (verify_run(arm,fit) for arm in arms)
+    a,b = (verify_run(arm,fit,width,work) for arm in arms)
     assert a[1:3]==b[1:3]
     compare_geometry(a[3],b[3])
     result = {'base_sha256':digest(BASE),'control':a[0],candidate:b[0]}
     if phase=='smoke':
         if candidate in ('sparse', 'appearance'):
-            initial_a, initial_b = (index(read(WORK/f'{arm}_smoke/val_000000.json'), 4) for arm in arms)
+            initial_a, initial_b = (index(read(work/f'{arm}_smoke/val_000000.json'), 4) for arm in arms)
             compare_geometry(initial_a, initial_b)
             error = max(abs(initial_a[i][k] - initial_b[i][k])
                         for i in initial_a for k in ('matched_psnr', 'zero_psnr'))
@@ -138,11 +138,11 @@ def audit(phase, candidate='pixel'):
             for mode in ('matched', 'zero'):
                 first, second = source_gray_scores(a[3], b[3], keys, mode)
                 result['validation'][domain]['aligned_source_gray'][mode] = dict(control=first, appearance=second)
-    expected = read(ROOT/'wide_controls/504_validation.json')
+    expected = read(ROOT/f'wide_controls/{width}_validation.json')
     identity = {frames(row) for row in expected['results']}
     wide = {}
     for arm, model in zip(arms,(a,b),strict=True):
-        report = read(WORK/f'{arm}_train/wide.json')
+        report = read(work/f'{arm}_train/wide.json')
         assert report['camera_manifest_sha256']==expected['camera_manifest_sha256']
         assert report['weights_sha256']==model[0]['sha256']
         wide[arm] = {frames(row):row for row in report['results']}
@@ -152,6 +152,15 @@ def audit(phase, candidate='pixel'):
                           for k in sorted(identity) if group=='all' or k[-1]>50)
                for mode in ('epf_predicted','epf_zero')}
         for group in ('all','extrapolation')}
+    result['wide_scores'] = {
+        arm: {
+            group: {mode: {metric: fmean(rows[k]['scores'][mode][metric]
+                                        for k in sorted(identity) if group == 'all' or k[-1] > 50)
+                           for metric in ('psnr', 'ssim', 'lpips_vgg')}
+                    for mode in ('epf_predicted', 'epf_zero')}
+            for group in ('all', 'extrapolation')
+        } for arm, rows in wide.items()
+    }
     delta = [v['psnr_delta_db']['matched'] for v in result['validation'].values()]
     # Require a useful gain somewhere while protecting both short domains and long-range renders.
     gains = [*delta,result['wide_delta_db']['all']['epf_predicted']]
@@ -162,7 +171,7 @@ def audit(phase, candidate='pixel'):
         result['holdout'] = {}
         for domain,count in (('dsec',21),('eventscape',463)):
             reference = index(read(RESULTS/f'external_nvs/epf_pixel_centers_{domain}.json'),count)
-            a_test,b_test = (index(read(WORK/f'{arm}_holdout/val_test_{domain}.json'),count) for arm in arms)
+            a_test,b_test = (index(read(work/f'{arm}_holdout/val_test_{domain}.json'),count) for arm in arms)
             assert a_test.keys()==b_test.keys()==reference.keys()
             compare_geometry(a_test,b_test)
             result['holdout'][domain] = {'control':scores(a_test),candidate:scores(b_test)}
@@ -173,5 +182,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase',choices=('smoke','train','holdout'))
     parser.add_argument('--candidate', choices=('pixel', 'sparse', 'appearance'), default='pixel')
+    parser.add_argument('--width', type=int, choices=(224, 504), default=504)
+    parser.add_argument('--work', type=Path, default=WORK)
     args = parser.parse_args()
-    print(json.dumps(audit(args.phase, args.candidate),indent=2,allow_nan=False))
+    print(json.dumps(audit(args.phase, args.candidate, args.width, args.work),indent=2,allow_nan=False))
