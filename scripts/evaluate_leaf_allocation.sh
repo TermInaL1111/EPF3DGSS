@@ -14,6 +14,15 @@ out="${4:-$run/leaf_allocation_20261203}"
 cameras="$run/dsec_wide_nvs/cameras.json"
 geometry="$base/event_dvlt_realm_20k.pt"
 scene="$base/octree_visibility_12k.pt"
+width=${EPF_ALLOCATION_WIDTH:-224}
+case "$width" in
+    224) ;;
+    504)
+        geometry="$run/eventscape_realm_20k/geometry/latest.pt"
+        scene="$run/nvs_504_1207/visibility_train/step_012000.pt"
+        ;;
+    *) exit 2;;
+esac
 export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
 export TORCH_EXTENSIONS_DIR="$run/epf_render_attribute_extensions"
 lock="$run/epf-gpu$device.lock"
@@ -46,7 +55,7 @@ case "$mode" in
         python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$f3" "$geometry" "$out/short" \
             --eventscape-root /data/userwj/datasets/EventScape --eventscape-cameras "$run/eventscape_rgbd_cameras" \
             --dsec-temporal-cameras "$run/dsec_temporal_cameras" --head octree_pixel_visibility_only \
-            --geometry predicted --known-source-intrinsics --target-offset 4 --steps 0 \
+            --geometry predicted --known-source-intrinsics --target-offset 4 --steps 0 --image-size "$width" \
             --report-source-depth --leaf-allocation-study --init-head "$scene" --lpips --seed 11 "${short[@]}"
         ;;
     wide)

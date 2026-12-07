@@ -43,14 +43,14 @@ def paired(rows, real, zero):
     return dict(queries=len(rows), means=summary, psnr_delta=change, paired_real_psnr=uncertainty)
 
 
-def verify_short(work, results, phase, wide_hash):
+def verify_short(work, results, phase, wide_hash, resolution=224):
     holding = phase == 'holdout'
     smoke = phase == 'smoke'
     short = work / 'short'
     config = read_json(short / 'config.json')
     if (config['steps'] or not config['leaf_allocation_study'] or not config['known_source_intrinsics']
             or bool(config.get('validation_only')) == holding
-            or config['head'] != 'octree_pixel_visibility_only'):
+            or config['head'] != 'octree_pixel_visibility_only' or config.get('image_size',224)!=resolution):
         raise ValueError('Expected the frozen visibility head and pre-registered short protocol')
     checked = hashes(work / 'short.sha256')
     base = Path(config['init_head'])
@@ -67,7 +67,10 @@ def verify_short(work, results, phase, wide_hash):
         filename = f'val_test_{domain}.json' if holding else 'val_000000.json'
         folder = 'visibility_fusion/test_visibility' if holding else 'warm_geometry_interpolation/original'
         subset = lambda rows: [row for row in rows if row['sequence'].startswith('Town') == (domain == 'eventscape')]
-        reference = indexed(subset(read_json(results / folder / filename)), 'sequence', 'frame')
+        reference_file = results / folder / filename
+        if resolution == 504:
+            reference_file = results / 'nvs_resolution_1207/final/visibility_train/val_012000.json'
+        reference = indexed(subset(read_json(reference_file)), 'sequence', 'frame')
         rows = indexed(subset(read_json(short / filename)), 'sequence', 'frame')
         if len(rows) != expected or (rows.keys() - reference.keys() if smoke else rows.keys() != reference.keys()):
             raise ValueError(f'{domain}: unexpected short windows')
@@ -95,9 +98,10 @@ def verify_short(work, results, phase, wide_hash):
     return report
 
 
-def verify_wide(work, results, phase):
+def verify_wide(work, results, phase, resolution=224):
     report = read_json(work / 'wide.json')
-    prior = read_json(results / 'warm_geometry_swap/dsec.json')
+    file = 'warm_geometry_swap/dsec.json' if resolution == 224 else 'nvs_resolution_1207/wide_controls/504_validation.json'
+    prior = read_json(results / file)
     camera = results / 'dsec_wide_nvs/cameras.json'
     if (report['weights_sha256'] != prior['weights_sha256']
             or report['camera_manifest_sha256'] != prior['camera_manifest_sha256']
@@ -130,9 +134,11 @@ def verify_wide(work, results, phase):
     return groups, report['weights_sha256'], report['camera_manifest_sha256']
 
 
-def summarize(work, results, phase):
-    wide, weights, cameras = verify_wide(work, results, phase)
-    short = verify_short(work, results, phase, weights)
+def summarize(work, results, phase, resolution=224):
+    if resolution == 504 and phase != 'validation':
+        raise ValueError('The archived 504 baseline covers the fixed validation cohort')
+    wide, weights, cameras = verify_wide(work, results, phase,resolution)
+    short = verify_short(work, results, phase, weights,resolution)
     eligible = (all(row['psnr_delta']['entropy']['matched'] >= -SHORT_PSNR_TOLERANCE for row in short.values())
                 and wide['all']['psnr_delta']['entropy']['epf_predicted'] >= WIDE_PSNR_MIN_GAIN
                 and wide['extrapolation']['psnr_delta']['entropy']['epf_predicted'] >= 0)
@@ -148,8 +154,9 @@ if __name__ == '__main__':
     parser.add_argument('phase', choices=('smoke','validation','holdout'))
     for key in ('work', 'results', 'out'):
         parser.add_argument(key, type=Path)
+    parser.add_argument('--resolution',type=int,choices=(224,504),default=224)
     args = parser.parse_args()
-    result = summarize(args.work, args.results, args.phase)
+    result = summarize(args.work, args.results, args.phase,args.resolution)
     with args.out.open('x') as stream:
         json.dump(result, stream, indent=2, allow_nan=False)
         stream.write('\n')
