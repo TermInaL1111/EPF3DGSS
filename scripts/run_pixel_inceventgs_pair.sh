@@ -15,6 +15,18 @@ if [[ ${2:-} == spare-slot ]]; then lock="$run/epf-gpu$gpu-pixel-transfer.lock";
 exec 9>"$lock"
 flock 9
 python -c 'import json,sys; sys.exit(not json.load(open(sys.argv[1]))["selected"])' "$work/validation_audit.json"
+if [[ ${3:-} == validation-views ]]; then
+    for views in 13 7 4; do
+        folder="$work/inceventgs_view_validation/$views"
+        mkdir -p "$folder"
+        for clip in dsec_zurich_01_a_2 dsec_zurich_01_b_2; do
+            python -u evaluate_inceventgs_pair.py "$run/inceventgs/$clip" "$run/inceventgs/${clip}_holdout14" \
+                "$EPF_DSEC" "$EPF_ASSETS" "$work/pixel_train/step_012000.pt" "$folder/$clip.json" "$folder/$clip.png" \
+                --zero-control --epf-gs-view-count "$views"
+        done
+    done
+    exit 0
+fi
 for arm in control pixel; do
     folder="$work/inceventgs_pair_holdout/$arm"
     mkdir -p "$folder"

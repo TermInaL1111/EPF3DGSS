@@ -104,11 +104,24 @@ def epf_cloud(args, meta, events, times, positions, *, zero=False):
         batch.zero_()
     k = resize_intrinsics(np.array(meta['intrinsics']), native, (width,height))
     intrinsics = torch.from_numpy(k).float().cuda()[None,None].expand(1,len(positions),3,3)
+    select = getattr(args, 'epf_gs_view_count', None)
+    hook = None
+    if select is not None:
+        if model.head_type != 'octree_pixel_visibility_pixel_attributes':
+            raise ValueError('Gaussian source selection requires the frozen pixel-first head')
+        selected = gaussian_view_indices(len(positions), select)
+        hook = model.gs_head.register_forward_pre_hook(
+            lambda _module, inputs, keywords: select_gaussian_views(inputs, keywords, selected),
+            with_kwargs=True)
     torch.cuda.synchronize()
     start = perf_counter()
-    with torch.autocast('cuda', dtype=torch.bfloat16):
-        cloud = model(batch, batch.new_zeros((1,len(positions),32,96,128)), steps=steps,
-                      source_cameras=(intrinsics,None), return_geometry=True, image_size=(height,width))
+    try:
+        with torch.autocast('cuda', dtype=torch.bfloat16):
+            cloud = model(batch, batch.new_zeros((1,len(positions),32,96,128)), steps=steps,
+                          source_cameras=(intrinsics,None), return_geometry=True, image_size=(height,width))
+    finally:
+        if hook is not None:
+            hook.remove()
     torch.cuda.synchronize()
     seconds = perf_counter()-start
     raw = cloud['fitted_c2w'][0]
@@ -116,6 +129,27 @@ def epf_cloud(args, meta, events, times, positions, *, zero=False):
     poses[:, :3, 3] *= cloud['metric_scale']
     items = tuple(cloud[k][0].float() for k in ('centers','quats','scales','opacity','gray'))
     return items, dict(packed=False, eps2d=.25), poses.double().cpu().numpy(), seconds, int(intervals[-1]-intervals[0])
+
+
+def gaussian_view_indices(count, selected):
+    if not 2 <= selected <= count:
+        raise ValueError('Select between two and all available source views')
+    return np.linspace(0, count - 1, selected, dtype=int).tolist()
+
+
+def select_gaussian_views(inputs, keywords, selected):
+    pyramid, appearance, points, valid = inputs
+    view_geometry = keywords['view_geometry']
+    views = appearance.shape[0]
+    assert points.shape[0] == view_geometry[0].shape[0] == 1
+    assert keywords['boundary'] is None and keywords['source_intrinsics'] is None
+    assert keywords.get('allocation_detail') is None
+    points = points.reshape(1, views, -1, 3)[:, selected].flatten(1, 2)
+    valid = valid.reshape(1, views, -1)[:, selected].flatten(1, 2)
+    confidence = keywords['confidence'].reshape(1, views, -1)[:, selected].flatten(1, 2)
+    geometry = tuple(x[:, selected] if x is not None else None for x in view_geometry)
+    pyramid = [features[selected] for features in pyramid]
+    return (pyramid, appearance[selected], points, valid), dict(keywords, confidence=confidence, view_geometry=geometry)
 
 
 def render(cloud, options, queries, k, w, h):
@@ -250,6 +284,9 @@ def evaluate(args):
                 log_affine_metrics='one EventNeRF gamma/log transform per method and scene; pooled PSNR, '
                 '7x7 uniform SSIM and LPIPS Alex/VGG after correction',
                 source_alignment='Sim(3) fit on fitted source centers only, query poses transformed into model gauge',
+                **({'epf_gaussian_source_frames': [fitted['frame_ids'][positions[i]] for i in
+                        gaussian_view_indices(len(positions), args.epf_gs_view_count)]}
+                   if getattr(args, 'epf_gs_view_count', None) is not None else {}),
                 **({'zero_control_alignment': 'Reuses real-event EPF source Sim(3) and query cameras'}
                    if getattr(args, 'zero_control', False) else {}),
                 float_renders=dict(path=str(payload.resolve()),sha256=hash_file(payload)),
@@ -261,6 +298,8 @@ if __name__ == '__main__':
     for name in ('clip','workspace','root','assets','epf_weights','out','preview'):
         parser.add_argument(name,type=Path)
     parser.add_argument('--zero-control', action='store_true', help='Also score a zero voxel input using the real-event EPF query cameras')
+    parser.add_argument('--epf-gs-view-count', type=int,
+                        help='Keep all EPF recurrent inputs but use only this many views for Gaussian decoding')
     args = parser.parse_args()
     result = evaluate(args)
     args.out.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
