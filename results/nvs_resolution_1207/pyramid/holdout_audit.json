@@ -1,0 +1,355 @@
+{
+  "steps": 12000,
+  "validation_windows": 144,
+  "training_scale": 7.997208833694458,
+  "geometry_sha256": "8e866eecf4466c15eead4eb1a4b751270cf5c79dc826842bac34b61947e55de2",
+  "initial_sha256": "85f11db7598a1addaf4ad10bc53b72c4aeadb756ce9833ab3d46de73ee0a4506",
+  "arms": {
+    "fixed": {
+      "weights_sha256": "4e34360c0960a87c1dbd7eb05660538bd4b7e1a5ffe08953ea17a2a6e2189c20",
+      "validation": {
+        "matched": {
+          "psnr": 17.938784367508358,
+          "ssim": 0.6796371690515015,
+          "lpips_vgg": 0.5776594185994731
+        },
+        "zero": {
+          "psnr": 14.342781841754913,
+          "ssim": 0.5823898507903019,
+          "lpips_vgg": 0.632888812571764
+        }
+      },
+      "long": {
+        "all": {
+          "queries": 72,
+          "nvs": {
+            "epf_predicted": {
+              "psnr": 13.683996717135111,
+              "ssim": 0.598932890014516,
+              "lpips_vgg": 0.6778211734361119,
+              "lpips_alex": 0.7641045418050554
+            },
+            "epf_zero": {
+              "psnr": 9.206115980943045,
+              "ssim": 0.3253372104081791,
+              "lpips_vgg": 0.7253853695260154,
+              "lpips_alex": 0.8362191153897179
+            }
+          },
+          "geometry": {
+            "absrel": 0.21081250492069456,
+            "delta1": 0.6735161013073392,
+            "scale": 1.6168695092201233,
+            "unscaled_absrel": 0.38749823802047306,
+            "unscaled_delta1": 0.15296753221708867,
+            "point_absrel": 0.3395811195174853,
+            "point_inlier25": 0.5407646116283205,
+            "metric_point_absrel": 0.47271189010805553,
+            "source_displacement_m": 4.403943962521023,
+            "displacement_absolute_error_m": 14.382451322343615,
+            "translation_error_m": 15.22508335279094,
+            "translation_direction_error_deg": 23.18725060423215,
+            "pose_auc3": 0.19444444444444445,
+            "pose_auc20": 0.753968253968254,
+            "pose_auc30": 0.8082437275985663
+          }
+        },
+        "extrapolation": {
+          "queries": 18,
+          "nvs": {
+            "epf_predicted": {
+              "psnr": 11.666731463538277,
+              "ssim": 0.5614667899078793,
+              "lpips_vgg": 0.6900602678457896,
+              "lpips_alex": 0.806291338470247
+            },
+            "epf_zero": {
+              "psnr": 8.396371920903524,
+              "ssim": 0.1668748534672583,
+              "lpips_vgg": 0.6997868915398916,
+              "lpips_alex": 0.8558505276838938
+            }
+          },
+          "geometry": {
+            "absrel": 0.21081250492069456,
+            "delta1": 0.6735161013073392,
+            "scale": 1.6168695092201233,
+            "unscaled_absrel": 0.38749823802047306,
+            "unscaled_delta1": 0.15296753221708867,
+            "point_absrel": 0.3395811195174853,
+            "point_inlier25": 0.5407646116283205,
+            "metric_point_absrel": 0.47271189010805553,
+            "source_displacement_m": 4.403943962521023,
+            "displacement_absolute_error_m": 14.382451322343615,
+            "translation_error_m": 15.22508335279094,
+            "translation_direction_error_deg": 23.18725060423215,
+            "pose_auc3": 0.19444444444444445,
+            "pose_auc20": 0.753968253968254,
+            "pose_auc30": 0.8082437275985663
+          }
+        }
+      },
+      "short": {
+        "dsec": {
+          "matched": {
+            "psnr": 16.662788567719637,
+            "ssim": 0.6764624957685117,
+            "lpips_vgg": 0.6363370882140266
+          },
+          "zero": {
+            "psnr": 8.900894906785753,
+            "ssim": 0.4347637384026139,
+            "lpips_vgg": 0.7321363709591053
+          }
+        },
+        "eventscape": {
+          "matched": {
+            "psnr": 18.233244936690372,
+            "ssim": 0.6803697859629606,
+            "lpips_vgg": 0.5641184179191916
+          },
+          "zero": {
+            "psnr": 15.598601903670874,
+            "ssim": 0.6164574151874608,
+            "lpips_vgg": 0.609985529866993
+          }
+        }
+      },
+      "holdout": {
+        "short": {
+          "dsec": {
+            "matched": {
+              "psnr": 18.162819362822034,
+              "ssim": 0.7228944613820031,
+              "lpips_vgg": 0.6256149893715268
+            },
+            "zero": {
+              "psnr": 8.48677517118908,
+              "ssim": 0.4140584795247941,
+              "lpips_vgg": 0.731482153847104
+            }
+          },
+          "eventscape": {
+            "matched": {
+              "psnr": 17.892151684277,
+              "ssim": 0.5923836618726248,
+              "lpips_vgg": 0.6574985410688248
+            },
+            "zero": {
+              "psnr": 15.542849779643971,
+              "ssim": 0.525338134034406,
+              "lpips_vgg": 0.6908650426576256
+            }
+          }
+        },
+        "wide": {
+          "queries": 12,
+          "nvs": {
+            "epf_predicted": {
+              "psnr": 15.649048964182535,
+              "ssim": 0.6877007037401199,
+              "lpips_vgg": 0.6521186530590057,
+              "lpips_alex": 0.6652754992246628
+            },
+            "epf_zero": {
+              "psnr": 9.113632837931315,
+              "ssim": 0.3814508484210819,
+              "lpips_vgg": 0.7211048702398936,
+              "lpips_alex": 0.7896906733512878
+            }
+          },
+          "geometry": {
+            "absrel": 0.2879091550906499,
+            "delta1": 0.5585368176301321,
+            "scale": 1.3151965936024983,
+            "unscaled_absrel": 0.3122909466425578,
+            "unscaled_delta1": 0.3696883072455724,
+            "point_absrel": 0.3930059274037679,
+            "point_inlier25": 0.3735468238592148,
+            "metric_point_absrel": 0.40343204140663147,
+            "source_displacement_m": 4.443341255187988,
+            "displacement_absolute_error_m": 12.439687410990397,
+            "translation_error_m": 12.4539794921875,
+            "translation_direction_error_deg": 3.7626925309499106,
+            "pose_auc3": 0.08333333333333333,
+            "pose_auc20": 0.8095238095238094,
+            "pose_auc30": 0.8709677419354839
+          }
+        }
+      }
+    },
+    "dynamic": {
+      "weights_sha256": "91c1eb59bd701bfcb29c75ad2bb474c4fcd30a3b31de781e9dfa1667e39048cd",
+      "validation": {
+        "matched": {
+          "psnr": 17.929413318634033,
+          "ssim": 0.6777522121038702,
+          "lpips_vgg": 0.5870977855390973
+        },
+        "zero": {
+          "psnr": 14.163748549090492,
+          "ssim": 0.5983050242066383,
+          "lpips_vgg": 0.6219643292327722
+        }
+      },
+      "long": {
+        "all": {
+          "queries": 72,
+          "nvs": {
+            "epf_predicted": {
+              "psnr": 14.196565018759834,
+              "ssim": 0.600185241136286,
+              "lpips_vgg": 0.6817496518294016,
+              "lpips_alex": 0.7619653559393353
+            },
+            "epf_zero": {
+              "psnr": 9.520897143416935,
+              "ssim": 0.33520694389719413,
+              "lpips_vgg": 0.7236547859178649,
+              "lpips_alex": 0.8459786565767394
+            }
+          },
+          "geometry": {
+            "absrel": 0.21081250492069456,
+            "delta1": 0.6735161013073392,
+            "scale": 1.6168695092201233,
+            "unscaled_absrel": 0.38749823802047306,
+            "unscaled_delta1": 0.15296753221708867,
+            "point_absrel": 0.3395811195174853,
+            "point_inlier25": 0.5407646116283205,
+            "metric_point_absrel": 0.47271189010805553,
+            "source_displacement_m": 4.403943962521023,
+            "displacement_absolute_error_m": 14.382451322343615,
+            "translation_error_m": 15.22508335279094,
+            "translation_direction_error_deg": 23.18725060423215,
+            "pose_auc3": 0.19444444444444445,
+            "pose_auc20": 0.753968253968254,
+            "pose_auc30": 0.8082437275985663
+          }
+        },
+        "extrapolation": {
+          "queries": 18,
+          "nvs": {
+            "epf_predicted": {
+              "psnr": 12.527825938330757,
+              "ssim": 0.5694591899712881,
+              "lpips_vgg": 0.6924251384205289,
+              "lpips_alex": 0.7980092134740617
+            },
+            "epf_zero": {
+              "psnr": 8.530425469080607,
+              "ssim": 0.17096428509749886,
+              "lpips_vgg": 0.7012028992176056,
+              "lpips_alex": 0.8564797441164652
+            }
+          },
+          "geometry": {
+            "absrel": 0.21081250492069456,
+            "delta1": 0.6735161013073392,
+            "scale": 1.6168695092201233,
+            "unscaled_absrel": 0.38749823802047306,
+            "unscaled_delta1": 0.15296753221708867,
+            "point_absrel": 0.3395811195174853,
+            "point_inlier25": 0.5407646116283205,
+            "metric_point_absrel": 0.47271189010805553,
+            "source_displacement_m": 4.403943962521023,
+            "displacement_absolute_error_m": 14.382451322343615,
+            "translation_error_m": 15.22508335279094,
+            "translation_direction_error_deg": 23.18725060423215,
+            "pose_auc3": 0.19444444444444445,
+            "pose_auc20": 0.753968253968254,
+            "pose_auc30": 0.8082437275985663
+          }
+        }
+      },
+      "short": {
+        "dsec": {
+          "matched": {
+            "psnr": 16.66435146331787,
+            "ssim": 0.6726199057367113,
+            "lpips_vgg": 0.6479535191147415
+          },
+          "zero": {
+            "psnr": 9.546146710713705,
+            "ssim": 0.46719417638248867,
+            "lpips_vgg": 0.732796499022731
+          }
+        },
+        "eventscape": {
+          "matched": {
+            "psnr": 18.22135066986084,
+            "ssim": 0.6789365904962915,
+            "lpips_vgg": 0.5730541547139486
+          },
+          "zero": {
+            "psnr": 15.22934897333129,
+            "ssim": 0.628561373704519,
+            "lpips_vgg": 0.5963876746658586
+          }
+        }
+      },
+      "holdout": {
+        "short": {
+          "dsec": {
+            "matched": {
+              "psnr": 18.164854049682617,
+              "ssim": 0.715380262760889,
+              "lpips_vgg": 0.6391142209370931
+            },
+            "zero": {
+              "psnr": 9.048316228957404,
+              "ssim": 0.44184868392490206,
+              "lpips_vgg": 0.7335303965068999
+            }
+          },
+          "eventscape": {
+            "matched": {
+              "psnr": 17.865235814780448,
+              "ssim": 0.5915652283710744,
+              "lpips_vgg": 0.6625642028534644
+            },
+            "zero": {
+              "psnr": 15.318304403811757,
+              "ssim": 0.5429002065251765,
+              "lpips_vgg": 0.6893687203172474
+            }
+          }
+        },
+        "wide": {
+          "queries": 12,
+          "nvs": {
+            "epf_predicted": {
+              "psnr": 15.477813959121704,
+              "ssim": 0.6857230464617411,
+              "lpips_vgg": 0.6601575265328089,
+              "lpips_alex": 0.6770024051268896
+            },
+            "epf_zero": {
+              "psnr": 9.301114400227865,
+              "ssim": 0.38166822407705087,
+              "lpips_vgg": 0.7143174360195795,
+              "lpips_alex": 0.7900884797175726
+            }
+          },
+          "geometry": {
+            "absrel": 0.2879091550906499,
+            "delta1": 0.5585368176301321,
+            "scale": 1.3151965936024983,
+            "unscaled_absrel": 0.3122909466425578,
+            "unscaled_delta1": 0.3696883072455724,
+            "point_absrel": 0.3930059274037679,
+            "point_inlier25": 0.3735468238592148,
+            "metric_point_absrel": 0.40343204140663147,
+            "source_displacement_m": 4.443341255187988,
+            "displacement_absolute_error_m": 12.439687410990397,
+            "translation_error_m": 12.4539794921875,
+            "translation_direction_error_deg": 3.7626925309499106,
+            "pose_auc3": 0.08333333333333333,
+            "pose_auc20": 0.8095238095238094,
+            "pose_auc30": 0.8709677419354839
+          }
+        }
+      }
+    }
+  }
+}
