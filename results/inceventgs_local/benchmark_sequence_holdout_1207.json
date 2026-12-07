@@ -1,0 +1,145 @@
+{
+  "cohorts": [
+    {
+      "selection_sha256": "2d6c03d7492215360537609115d7edecfa735f9820281a63cc3adcc2ac0d2654",
+      "results_sha256": "e10b9c8e0689b60fd9c2e7ec59d502a92227b2efdde764cb2aa3b296629f4676",
+      "scenes": [
+        "dsec_thun_00_a_2",
+        "dsec_zurich_01_a_2",
+        "eventscape_town05_seq0_0",
+        "eventscape_town05_seq1_0"
+      ]
+    },
+    {
+      "selection_sha256": "39ffc15a9552290a3e177619c5b47419839bfc9fbe168791fc20e7661c6bed87",
+      "results_sha256": "508095e75c7b57f73124290eb40ea80ad5e1b8ccd313b11465ca5502c3d13403",
+      "scenes": [
+        "dsec_zurich_01_b_2",
+        "eventscape_town05_seq105_0"
+      ]
+    }
+  ],
+  "strict_datasets": {
+    "dsec": {
+      "scenes": 1,
+      "targets": 4,
+      "methods": {
+        "inceventgs": {
+          "metrics": {
+            "direct": {
+              "psnr": 3.750219941139221,
+              "ssim": 0.24594782292842865,
+              "lpips_vgg": 0.7194460183382034,
+              "lpips_alex": 0.8777597397565842
+            },
+            "log_affine": {
+              "ssim": 0.4257950633764267,
+              "psnr": 10.387364364863302,
+              "lpips_vgg": 0.7149822264909744,
+              "lpips_alex": 0.8279698342084885,
+              "psnr_pooled": 10.38707380303013
+            }
+          },
+          "seconds": [
+            2354.3223115974106
+          ],
+          "source_ate_m": [
+            0.019446895180081154
+          ]
+        },
+        "epf": {
+          "metrics": {
+            "direct": {
+              "psnr": 9.153533458709717,
+              "ssim": 0.4151247814297676,
+              "lpips_vgg": 0.6735544502735138,
+              "lpips_alex": 0.778258353471756
+            },
+            "log_affine": {
+              "ssim": 0.4801223874092102,
+              "psnr": 10.903490487662626,
+              "lpips_vgg": 0.7095236778259277,
+              "lpips_alex": 0.8163515776395798,
+              "psnr_pooled": 10.903338314281271
+            }
+          },
+          "seconds": [
+            1.9473073580302298
+          ],
+          "source_ate_m": [
+            0.06641671493856104
+          ]
+        }
+      }
+    },
+    "eventscape": {
+      "scenes": 3,
+      "targets": 12,
+      "methods": {
+        "inceventgs": {
+          "metrics": {
+            "direct": {
+              "psnr": 6.273879647254944,
+              "ssim": 0.41593055923779804,
+              "lpips_vgg": 0.7405892461538315,
+              "lpips_alex": 0.8658786763747534
+            },
+            "log_affine": {
+              "ssim": 0.509413885573546,
+              "psnr": 15.539528733809867,
+              "lpips_vgg": 0.6814118574062983,
+              "lpips_alex": 0.7648308376471201,
+              "psnr_pooled": 15.539347192200927
+            }
+          },
+          "seconds": [
+            2440.103379753884,
+            2176.760201381985,
+            2163.561403072905
+          ],
+          "source_ate_m": [
+            0.17141811938683196,
+            0.03165765469412832,
+            0.0234201829994226
+          ]
+        },
+        "epf": {
+          "metrics": {
+            "direct": {
+              "psnr": 10.883099555969238,
+              "ssim": 0.37489254027605057,
+              "lpips_vgg": 0.7185779611269633,
+              "lpips_alex": 0.8009366343418757
+            },
+            "log_affine": {
+              "ssim": 0.5105274394154549,
+              "psnr": 14.85900586911274,
+              "lpips_vgg": 0.6790418873230616,
+              "lpips_alex": 0.801855261127154,
+              "psnr_pooled": 14.858962207275127
+            }
+          },
+          "seconds": [
+            1.6346225538291037,
+            1.5072228582575917,
+            1.7847578339278698
+          ],
+          "source_ate_m": [
+            0.03263512772415391,
+            0.02908311112044205,
+            0.03469281616547304
+          ]
+        }
+      }
+    }
+  },
+  "scene_splits": {
+    "dsec_thun_00_a_2": "strict_holdout",
+    "dsec_zurich_01_a_2": "sequence_validation",
+    "eventscape_town05_seq0_0": "town05_test",
+    "eventscape_town05_seq1_0": "town05_test",
+    "dsec_zurich_01_b_2": "sequence_validation",
+    "eventscape_town05_seq105_0": "town05_test"
+  },
+  "aggregation": "unweighted scene-level average on sequences outside training and validation"
+}

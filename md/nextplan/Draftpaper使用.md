@@ -30,3 +30,12 @@ project=/home/userwj/EPF3DGSS/draftpaper/event-only-pose-free-feed-forward-3d-ga
 `status` 返回当前论文阶段、计划状态和发布条件。`inspect-evidence-bindings` 返回登记数、回执、缺失项及证据注册表路径。注册表中的每条记录含有数值、单位、方法、数据划分、聚合方式、源文件哈希和对应回执。用回执里的 `source_locator` 可以定位源文件中的原值。报告里的表格以及逐窗数据可以沿链接直接核对。 [12.03 研究报告](1203.md)
 
 截至 2026-12-02，已核验 **731 条结果记录、8 份登记回执**，未完成绑定和工件漂移均为 0。现阶段可用于编写和核对结果，论文仍处于研究计划阶段。 [Draftpaper-loop 中文手册](https://github.com/xiejhhhhhh/Draftpaper_loop/blob/main/README.zh-CN.md)
+
+## 12 月 7 日待作者确认的证据
+
+已登记的 731 条记录和 8 份回执仍可读取，回执与既有来源一致。当前研究计划存在 14 项尚待对账的外部工件，仍可制作研究证据预览。以下两项供本批核查，后续高斯头训练结果单独核验。
+
+| 证据 | 可引用范围 |
+|---|---|
+| [DSEC 224／504 配对复算](../../results/monocular_geometry/deja_audit_1204/comparison.md) | 207 个同窗的原尺度深度、对齐深度、预测／标定内参点图及 ATE |
+| [IncEventGS 六片段复算](../../results/inceventgs_local/benchmark_six_scenes_1203.json) · [严格留出](../../results/inceventgs_local/benchmark_sequence_holdout_1207.json) | 同事件和查询的直接／校正 NVS 与建图计时，DSEC 序列级留出只采用 Thun |

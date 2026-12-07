@@ -557,3 +557,9 @@
 
 - 重算原 EventScape 20k 学生和冻结 RGB 教师在同一 207 窗上的指标。学生的预测 K／标定 K 点图 AbsRel 变化分别为 −0.0515／−0.0157，ATE 七条序列均下降。原尺度深度 AbsRel 增加 0.0183，对齐深度变化为 −0.0109，按七条序列重采样的 95% 区间为 [−0.0197, +0.0015]。
 - 复核 Déjà-Events §IV-A。论文学生与教师用预测内参生成点图，DEVO 模块基线用标定内参。保留 EPF 已知源内参的 NVS 协议。入口 `python3 scripts/summarize_dsec_deja.py`。
+
+## 2026-12-07 IncEventGS 六片段 CPU 重放
+
+- 原四片段与独立两片段的事件区间、参考相机、目标像素、权重哈希和 IncEventGS 优化时间通过共同输入复算，两份审计逐字节一致。六片段浮点渲染的直接与校正 PSNR、SSIM、LPIPS 通过 CPU 重放。场景均值的 108 个指标与归档最大差为 0.000048。
+- 六片段汇总和已有 Draftpaper 绑定来源保留原哈希。另生成 `benchmark_sequence_holdout_1207.json`，DSEC 严格留出只含 Thun 四查询，EventScape 含三个 Town05 测试片段的 12 查询。复算入口 `scripts/summarize_inceventgs_combined.py --sequence-holdout`。
+- Draftpaper 的 731 条记录和 8 份回执仍可读，现有回执无漂移。两项新复算已列入本批证据预览，留待作者确认。
