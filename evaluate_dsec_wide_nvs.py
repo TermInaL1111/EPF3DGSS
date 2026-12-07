@@ -14,7 +14,7 @@ import numpy as np
 import torch
 
 from dsec_data import DSECSequence, camera_matrix, rectified_transform, resize_intrinsics
-from image_metrics import PerceptualMetrics, gray_metrics
+from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle
 
 
 CHAIN_SOURCE_OFFSETS = (0,10,20,30,40,50)
@@ -127,6 +127,11 @@ def epf_renderer(args):
     model = EventDVLT(args.assets).cuda().eval()
     baseline_weights = torch.load(args.weights, map_location='cpu', weights_only=True)
     steps, use_f3 = load_scene_weights(model, baseline_weights)
+    width = baseline_weights.get('image_size', 224)
+    image_size = (width * 3 // 4, width)
+    if width != 224 and (args.metric_readouts or args.direction_readouts or args.geometry_swap
+                         or args.feature_swap or args.pose_chain):
+        raise ValueError('The geometry adapters and donors require their original 224 geometry')
     feature_donor = None
     if args.feature_swap:
         from nvs_feature_swap import feature_swap, load_swap_model
@@ -174,9 +179,9 @@ def epf_renderer(args):
         feature, detail = (tuple(torch.stack([encoder(p) for p in packets])[None].cuda()
                                  for encoder in fields) if fields else
                            (voxel.new_zeros((1,2,32,96,128)), voxel.new_zeros((1,2,32,240,320))))
-        intrinsics = on_gpu(resize_intrinsics(source_k, (640, 480), (224, 168)))[None, None].expand(1, 2, -1, -1)
+        intrinsics = on_gpu(resize_intrinsics(source_k, (640, 480), image_size[::-1]))[None, None].expand(1, 2, -1, -1)
         clouds = {}
-        metadata = {}
+        metadata = {'input_image_size': list(image_size)} if width != 224 else {}
         for label, inputs, reference in (
             ('epf_predicted', (voxel, feature, detail), None),
             ('epf_reference', (voxel, feature, detail), poses[None]),
@@ -187,7 +192,8 @@ def epf_renderer(args):
                 should_swap = feature_donor is not None and label != 'epf_reference'
                 should_audit = audit_readout and label != 'epf_reference'
                 should_reallocate = args.leaf_allocation_study and label != 'epf_reference'
-                options = dict(detail_field=detail_f.float(), steps=steps, source_cameras=(intrinsics, reference))
+                options = dict(detail_field=detail_f.float(), steps=steps, source_cameras=(intrinsics, reference),
+                               image_size=image_size)
                 clouds[label] = model(x.float(), f.float(), **options,
                                       return_geometry=should_swap or should_audit or should_reallocate or (
                                           (args.geometry_controls or refined is not None) and label == 'epf_predicted'))
@@ -219,11 +225,12 @@ def epf_renderer(args):
         if args.geometry_controls:
             from nvs_geometry_controls import reference_controls
 
-            variants, metadata = reference_controls(clouds['epf_predicted'], poses[None], reference_depth)
+            variants, source_controls = reference_controls(clouds['epf_predicted'], poses[None], reference_depth)
+            metadata.update(source_controls)
             for label, (pose, options) in variants.items():
                 with torch.autocast('cuda', dtype=torch.bfloat16):
                     clouds[f'epf_{label}'] = model(voxel.float(), feature.float(), detail_field=detail.float(),
-                                                   steps=steps, source_cameras=(intrinsics, pose), **options)
+                                                   steps=steps, source_cameras=(intrinsics, pose), image_size=image_size, **options)
         if refined is not None:
             original = clouds['epf_predicted']
             inputs = (voxel.float(), feature.float(), detail.float())
@@ -410,9 +417,17 @@ def evaluate(args):
                     for label, prediction in images.items():
                         psnr, ssim = gray_metrics(prediction, target)
                         scores[label] = dict(psnr=float(psnr[0]), ssim=float(ssim[0]), **perceptual(prediction, target))
+                    photometry = {}
+                    if args.photometric_oracle:
+                        labels = [label for label in ('epf_predicted', 'epf_reference', 'epf_zero') if label in images]
+                        photometry['target_fitted_photometry'] = {
+                            label: {stat: float(value[0]) for stat, value in
+                                    gray_photometric_oracle(images[label], target).items()}
+                            for label in labels
+                        }
                     rows.append(dict(sequence=name, sources=[frames[o] for o in offsets], target=index,
                                      target_offset=offset, source_displacement_m=span['source_displacement_m'],
-                                     scores=scores, **metadata))
+                                     scores=scores, **metadata, **photometry))
                     if args.preview and len(rows) == 1:
                         panel = torch.cat([target[0], *(img[0] for img in images.values())], dim=-1)
                         if not cv2.imwrite(str(args.preview), panel.mul(255).round().byte().cpu().numpy()):
@@ -450,6 +465,8 @@ if __name__ == '__main__':
     parser.add_argument('--sequences', nargs='+')
     parser.add_argument('--per-sequence', type=int)
     parser.add_argument('--preview', type=lambda s: Path(s).resolve())
+    parser.add_argument('--photometric-oracle', action='store_true',
+                        help='Report target-fitted brightness controls separately from raw NVS metrics')
     parser.add_argument('--geometry-controls', action='store_true',
                         help='Also isolate pose components, source depth and source depth scale')
     parser.add_argument('--report-source-geometry', action='store_true',
