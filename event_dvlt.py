@@ -245,7 +245,7 @@ class EventDVLT(nn.Module):
                 source_cameras=None, depth_refinement=None, event_leaf_ranking=False, matched_leaf_budget=False,
                 appearance_inputs=None, depth_readout=None, reference_metric_depth=None,
                 detail_field=None, metric_readout=None, gaussian_features=None, leaf_allocation=None,
-                return_source_raster=False):
+                return_source_raster=False, image_size=(168,224)):
         b,s = voxel.shape[:2]
         if leaf_allocation is not None and (self.head_type not in VISIBILITY_HEADS
                                             or event_leaf_ranking or matched_leaf_budget):
@@ -277,16 +277,17 @@ class EventDVLT(nn.Module):
         if gaussian_features is not None and not use_voxels:
             raise ValueError('Gaussian feature replacement requires a voxel head')
         feature_states = [] if use_voxels else None
-        tokens,pos,hidden = self.geometry(voxel,field,steps,mask_fraction,feature_states=feature_states)
+        h,w = image_size
+        tokens,pos,hidden = self.geometry(voxel,field,steps,mask_fraction,feature_states=feature_states,image_size=(h,w))
         n = self.backbone
         source_valid = None
         raw = None
         if calibrated_geometry is None:
-            raw = n._decode(tokens,168,224,b,s,pos)
+            raw = n._decode(tokens,h,w,b,s,pos)
             # The published DVLT ray fit recovers poses up to scale.
             with torch.no_grad(), torch.autocast("cuda",enabled=False):
                 rays = raw["rays"].float()
-                poses,intrinsic = rays_to_pose(rays,torch.ones_like(rays[...,0]),168,224,14)
+                poses,intrinsic = rays_to_pose(rays,torch.ones_like(rays[...,0]),h,w,14)
                 relative = torch.linalg.solve(poses[:,:1],poses)
                 fitted_intrinsics = intrinsic
             if source_cameras is not None:
@@ -299,7 +300,7 @@ class EventDVLT(nn.Module):
             metric_depth, intrinsic, relative = calibrated_geometry
             source_valid = metric_depth > 0
         def patch_grid(state):
-            return state[:,n.patch_start_idx:].transpose(1,2).reshape(b*s,768,12,16)
+            return state[:,n.patch_start_idx:].transpose(1,2).reshape(b*s,768,h//14,w//14)
 
         size = (480,640)
         def resize(x):
@@ -313,7 +314,7 @@ class EventDVLT(nn.Module):
             depth_prediction, depth_confidence = ((raw['depth'],raw['depth_conf'])
                                                   if depth_readout is None else depth_readout)
             scale = self.log_metric_scale.exp()
-            coarse_depth = depth_prediction.reshape(b*s,1,168,224).float()
+            coarse_depth = depth_prediction.reshape(b*s,1,h,w).float()
             depth = resize(coarse_depth)
             if depth_refinement is not None:
                 confidence = depth_confidence.reshape_as(coarse_depth).float()
@@ -338,7 +339,7 @@ class EventDVLT(nn.Module):
         if metric_readout is not None:
             relative = relative.clone()
             relative[..., :3, 3] *= translation_scale
-            confidence = depth_confidence.reshape(b,s,168,224).float()
+            confidence = depth_confidence.reshape(b,s,h,w).float()
             depth, relative = metric_readout(voxel, depth.reshape(b,s,480,640), confidence, relative)
             depth = depth.reshape(b*s,1,480,640)
             translation_scale = 1.
@@ -353,8 +354,8 @@ class EventDVLT(nn.Module):
         # Scale the predicted intrinsics using the pixel-center convention of the resize.
         k = intrinsic.reshape(b*s,3,3)
         y,x = torch.meshgrid(torch.arange(480,device=k.device),torch.arange(640,device=k.device),indexing="ij")
-        xx = ((x+.5)*224/640-.5-k[:,0,2,None,None])/k[:,0,0,None,None].clamp_min(1)
-        yy = ((y+.5)*168/480-.5-k[:,1,2,None,None])/k[:,1,1,None,None].clamp_min(1)
+        xx = ((x+.5)*w/640-.5-k[:,0,2,None,None])/k[:,0,0,None,None].clamp_min(1)
+        yy = ((y+.5)*h/480-.5-k[:,1,2,None,None])/k[:,1,1,None,None].clamp_min(1)
         local = torch.stack([xx,yy,torch.ones_like(xx)],-1)*depth[:,0,:,:,None]
         local = local.reshape(b,s,-1,3)
         if feature_states is not None:
@@ -366,7 +367,7 @@ class EventDVLT(nn.Module):
             valid = torch.isfinite(points).all(-1) & (depth.reshape(b,-1) > 0)
             confidence = None
             if self.head_type in ('octree', 'octree_pixel', *VISIBILITY_HEADS, 'octree_pixel_center', 'octree_pixel_fine', 'octree_pixel_deep', 'vg2gt_octree'):
-                confidence = resize(depth_confidence.reshape(b*s,1,168,224).float()).reshape(b,-1)
+                confidence = resize(depth_confidence.reshape(b*s,1,h,w).float()).reshape(b,-1)
             view_args = {}
             if self.head_type in VISIBILITY_HEADS:
                 pose = relative.float().clone()
@@ -406,7 +407,7 @@ class EventDVLT(nn.Module):
                 result['metric_scale'] = scale
             return result
         center = local @ relative[:,:,:3,:3].transpose(-1,-2) + translation_scale*relative[:,:,:3,3][:,:,None]
-        sigma = depth/(k[:,0,0,None,None,None].clamp_min(1)*640/224)
+        sigma = depth/(k[:,0,0,None,None,None].clamp_min(1)*640/w)
         sizes = sigma*log_size.clamp(-3,3).exp()
         quat = F.normalize(quat+quat.new_tensor([1.,0,0,0])[None,:,None,None],dim=1)
         if fixed:

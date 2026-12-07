@@ -80,11 +80,14 @@ def inc_cloud(state):
     return tuple(t.cuda() for t in cloud), options
 
 
-def epf_cloud(args, meta, events, times, positions):
+def epf_cloud(args, meta, events, times, positions, *, zero=False):
     from event_dvlt import EventDVLT, load_scene_weights, voxelize
 
     model = EventDVLT(args.assets).cuda().eval()
-    steps, use_f3 = load_scene_weights(model, torch.load(args.epf_weights, map_location='cpu', weights_only=True))
+    checkpoint = torch.load(args.epf_weights, map_location='cpu', weights_only=True)
+    steps, use_f3 = load_scene_weights(model, checkpoint)
+    width = checkpoint.get('image_size', 224)
+    height = width * 3 // 4
     if use_f3:
         raise ValueError('This common event input requires the frozen no-F³ EPF model')
     native = np.array(meta['image_size'])
@@ -97,13 +100,15 @@ def epf_cloud(args, meta, events, times, positions):
         source[:2] *= (np.array([640,480])/native)[:,None]
         packets.append(voxelize(source))
     batch = torch.stack(packets)[None].cuda()
-    k = resize_intrinsics(np.array(meta['intrinsics']), native, (224,168))
+    if zero:
+        batch.zero_()
+    k = resize_intrinsics(np.array(meta['intrinsics']), native, (width,height))
     intrinsics = torch.from_numpy(k).float().cuda()[None,None].expand(1,len(positions),3,3)
     torch.cuda.synchronize()
     start = perf_counter()
     with torch.autocast('cuda', dtype=torch.bfloat16):
         cloud = model(batch, batch.new_zeros((1,len(positions),32,96,128)), steps=steps,
-                      source_cameras=(intrinsics,None), return_geometry=True)
+                      source_cameras=(intrinsics,None), return_geometry=True, image_size=(height,width))
     torch.cuda.synchronize()
     seconds = perf_counter()-start
     raw = cloud['fitted_c2w'][0]
@@ -199,6 +204,11 @@ def evaluate(args):
     arms = [('inceventgs', inc, inc_options, estimated, state['optimization_seconds'], positions)]
     epf, epf_options, trajectory, seconds, used_events = epf_cloud(args,meta,events,times[:cut],positions)
     arms.append(('epf', epf, epf_options, trajectory, seconds, positions))
+    if getattr(args, 'zero_control', False):
+        empty, options, poses, elapsed, count = epf_cloud(args, meta, events, times[:cut], positions, zero=True)
+        if count != used_events:
+            raise ValueError('Zero control must use identical source intervals')
+        arms.append(('epf_zero', empty, options, poses, elapsed, positions))
     for name, cloud, options, prediction, seconds, ids in arms:
         scale, rotation, translation, errors = similarity(prediction,refs[ids])
         query = query_in_method_frame(queries,rotation,translation,scale)
@@ -239,6 +249,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('clip','workspace','root','assets','epf_weights','out','preview'):
         parser.add_argument(name,type=Path)
+    parser.add_argument('--zero-control', action='store_true', help='Also score a zero voxel input, refitting its own source trajectory')
     args = parser.parse_args()
     result = evaluate(args)
     args.out.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')

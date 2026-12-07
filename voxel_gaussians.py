@@ -130,7 +130,7 @@ class SubpixelGaussianCandidates(nn.Module):
         nn.init.zeros_(self.heatmap.weight)
         nn.init.zeros_(self.heatmap.bias)
 
-    def forward(self, dense, color, intrinsic, pose, depth):
+    def forward(self, dense, color, intrinsic, pose, depth, camera_wh=(224, 168)):
         height, width = dense.shape[-2:]
         y, x = torch.meshgrid(torch.arange(height, device=dense.device, dtype=torch.float32),
                               torch.arange(width, device=dense.device, dtype=torch.float32), indexing='ij')
@@ -186,11 +186,11 @@ class SubpixelGaussianCandidates(nn.Module):
             grid = (moved + .5) * (2 / size) - 1
             descriptor = F.grid_sample(dense.float(), grid, padding_mode='border', align_corners=False)
             sampled_color = F.grid_sample(color, grid, padding_mode='border', align_corners=False)
-        coarse = (pixel + .5) * (pixel.new_tensor([224, 168]) / size) - .5
+        coarse = (pixel + .5) * (pixel.new_tensor(camera_wh) / size) - .5
         focal = intrinsic[:, None, None, (0, 1), (0, 1)].clamp_min(1)
         principal = intrinsic[:, None, None, :2, 2]
         ray = (coarse - principal) / focal
-        delta_ray = ((moved - pixel) * (pixel.new_tensor([224, 168]) / size)) / focal
+        delta_ray = ((moved - pixel) * (pixel.new_tensor(camera_wh) / size)) / focal
         delta_xy = delta_ray * (depth + delta_depth)[..., None] + ray * delta_depth[..., None]
         local = torch.cat((delta_xy, delta_depth[..., None]), dim=-1)
         world = local.reshape(len(pose), -1, 3) @ pose[:, :3, :3].transpose(-1, -2)
@@ -251,7 +251,7 @@ class VoxelGaussianHead(nn.Module):
 
     @staticmethod
     def visibility_color(centers, width, fallback, inputs):
-        colors, intrinsic, pose, depth, event_support = inputs
+        colors, intrinsic, pose, depth, event_support, camera_wh = inputs
         with torch.autocast(centers.device.type, enabled=False):
             local = (centers[None] - pose[:, None, :3, 3]) @ pose[:, :3, :3]
             projected = local @ intrinsic.transpose(-1, -2)
@@ -260,7 +260,7 @@ class VoxelGaussianHead(nn.Module):
             # Intrinsics are on the DVLT grid; the maps cover the same extent
             # after half-pixel resizing. Nearest depth avoids interpolating
             # foreground and background into a surface that does not exist.
-            grid = (pixel + .5) * pixel.new_tensor([2 / 224, 2 / 168]) - 1
+            grid = (pixel + .5) * pixel.new_tensor([2 / camera_wh[0], 2 / camera_wh[1]]) - 1
             color = F.grid_sample(colors[:, None], grid[:, None], padding_mode='border',
                                   align_corners=False)[:, 0, 0]
             observed_z = F.grid_sample(depth[:, None], grid[:, None], mode='nearest',
@@ -283,11 +283,14 @@ class VoxelGaussianHead(nn.Module):
     def forward(self, pyramid, appearance, points, valid, confidence=None, boundary=None,
                 event_leaf_ranking=False, matched_leaf_budget=False, source_intrinsics=None,
                 view_geometry=None, allocation_detail=None, return_source_raster=False):
+        ph, pw = pyramid[0].shape[-2:]
+        camera_wh = (pw * 14, ph * 14)
+        sizes = (((ph + 1) // 2, (pw + 1) // 2), (ph, pw), (2*ph, 2*pw), (4*ph, 4*pw))
         fused = None
         adapter = self.multiscale_frequency
         bands = adapter.bands(appearance[:, -5:]) if adapter is not None else None
         for index, (patch, project, refine, size) in enumerate(zip(
-                reversed(pyramid), self.projections, self.refine, ((6, 8), (12, 16), (24, 32), (48, 64)), strict=True)):
+                reversed(pyramid), self.projections, self.refine, sizes, strict=True)):
             level = F.interpolate(project(patch), size, mode='bilinear', align_corners=False)
             if fused is not None:
                 level = level + F.interpolate(fused, size, mode='bilinear', align_corners=False)
@@ -319,7 +322,7 @@ class VoxelGaussianHead(nn.Module):
                 color0 = color_map.view(points.shape[0], views, appearance.shape[-2],
                                         appearance.shape[-1])[:, 0]
                 base = source_intrinsics.view(points.shape[0], views, 3, 3)[:, 0].float()
-                sx, sy = 640 / 224, 480 / 168
+                sx, sy = appearance.shape[-1] / camera_wh[0], appearance.shape[-2] / camera_wh[1]
                 source_k = base.clone()
                 source_k[:, 0, 0] *= sx
                 source_k[:, 0, 2] = (base[:, 0, 2] + .5) * sx - .5
@@ -330,7 +333,7 @@ class VoxelGaussianHead(nn.Module):
         if self.subpixel is not None:
             with torch.autocast(points.device.type, enabled=False):
                 intrinsic, pose, depth, _ = view_geometry
-                dense, sampled_color, offset = self.subpixel(dense.float(), color, intrinsic, pose, depth)
+                dense, sampled_color, offset = self.subpixel(dense.float(), color, intrinsic, pose, depth, camera_wh)
                 displacements = offset.reshape_as(points)
                 candidate_colors = sampled_color.reshape(len(points), -1)
         dense = dense.permute(0, 2, 3, 1).reshape(points.shape[0], -1, dense.shape[1])
@@ -345,7 +348,8 @@ class VoxelGaussianHead(nn.Module):
                 layout = (len(points), -1, *appearance.shape[-2:])
                 intrinsic, pose, depth, event_support = view_geometry
                 support = [None] * len(points) if event_support is None else event_support
-                visibility = list(zip(color_map.reshape(layout), intrinsic, pose, depth, support, strict=True))
+                visibility = list(zip(color_map.reshape(layout), intrinsic, pose, depth, support,
+                                      [camera_wh] * len(points), strict=True))
             scenes = [
                 self.decode_octree(xyz[mask], features[mask], views[mask], conf[mask],
                                    None if score is None else score[mask],

@@ -27,6 +27,7 @@ from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RES
                              VISIBILITY_HEADS)
 
 
+
 def gradient_pyramid_loss(prediction, target):
     losses = []
     residual = (prediction-target).float()[:,None]
@@ -162,6 +163,7 @@ def rgb_appearance_loss(teacher, source_gray, source_rgb):
 
 
 def run(args, data, checkpoint, test):
+    image_size = (args.image_size * 3 // 4, args.image_size)
     model = EventDVLT(args.assets).cuda().eval()
     feature_donor = None
     gauge_training = args.depth_gauge_training
@@ -246,7 +248,7 @@ def run(args, data, checkpoint, test):
         model.requires_grad_(False)
         model.gaussian_exposure = GaussianExposure().cuda()
         params = dict(model.gaussian_exposure.named_parameters())
-    audit_updates = (args.gaussian_adapter_only or gauge_training or args.feature_readout_only
+    audit_updates = (args.image_size == 504 or args.gaussian_adapter_only or gauge_training or args.feature_readout_only
                      or args.exposure_only or args.source_raster_only)
     perceptual = PerceptualMetrics("cuda") if args.lpips or args.lpips_weight else None
     appearance_teacher = load_rgb(args.assets) if args.rgb_teacher_weight else None
@@ -293,6 +295,11 @@ def run(args, data, checkpoint, test):
         detail = (torch.stack([detail_encoder(p).half().cpu() for p in packets]) if detail_encoder
                   else torch.zeros((2,32,240,320),dtype=torch.float16))
         supervision = source.supervision(index) if temporal else stereo_supervision(source,index)
+        if args.image_size != 224:
+            # Dataset adapters export source K on the original 224x168 grid.
+            depth, source_k, *rest = supervision
+            source_k = np.stack([resize_intrinsics(k, (224,168), image_size[::-1]) for k in source_k])
+            supervision = depth, source_k, *rest
         labels = tuple(torch.as_tensor(x,dtype=torch.float32) for x in supervision)
         return voxel,field,detail,*labels
 
@@ -300,11 +307,11 @@ def run(args, data, checkpoint, test):
         voxel, field, _, reference, *_ = sample(*item)
         voxel, field, reference = (tensor[None].cuda().float() for tensor in (voxel, field, reference))
         with torch.no_grad(), torch.autocast('cuda', dtype=torch.bfloat16):
-            tokens, pos, _ = model.geometry(voxel, field, steps=16)
-            raw = model.backbone._decode(tokens, 168, 224, 1, 2, pos)
-        coarse = raw['depth'].reshape(2, 1, 168, 224).float()
+            tokens, pos, _ = model.geometry(voxel, field, steps=16, image_size=image_size)
+            raw = model.backbone._decode(tokens, *image_size, 1, 2, pos)
+        coarse = raw['depth'].reshape(2, 1, *image_size).float()
         depth = F.interpolate(coarse, (480, 640), mode='bilinear', align_corners=False).reshape_as(reference)
-        confidence = raw['depth_conf'].reshape(1, 2, 168, 224).float()
+        confidence = raw['depth_conf'].reshape(1, 2, *image_size).float()
         depth = depth * model.log_metric_scale.exp()
         cap = 200 if item[0].startswith('Town') else 50
         return model.depth_gauge.loss(voxel, depth, confidence, reference, cap)
@@ -318,8 +325,8 @@ def run(args, data, checkpoint, test):
         for sequence,index in selected:
             voxel,field,_,depth,*_ = sample(sequence,index)
             with torch.autocast('cuda',dtype=torch.bfloat16):
-                tokens,pos,_ = model.geometry(voxel[None].cuda().float(),field[None].cuda().float(),steps=16)
-                raw = model.backbone._decode(tokens,168,224,1,2,pos)
+                tokens,pos,_ = model.geometry(voxel[None].cuda().float(),field[None].cuda().float(),steps=16,image_size=image_size)
+                raw = model.backbone._decode(tokens,*image_size,1,2,pos)
             estimate = F.interpolate(raw['depth'][0].float().permute(0,3,1,2),
                                      (480,640),mode='bilinear',align_corners=False)[:,0]
             target = depth.cuda()
@@ -340,7 +347,7 @@ def run(args, data, checkpoint, test):
             dict(scale=scale,training_frames=rows),indent=2,allow_nan=False)+'\n')
         print('training-only initial scale',scale,flush=True)
 
-    if args.geometry == 'predicted' and not args.init_head:
+    if args.geometry == 'predicted' and (not args.init_head or args.refit_training_scale):
         initialize_scale()
 
     @lru_cache(maxsize=32)
@@ -366,7 +373,7 @@ def run(args, data, checkpoint, test):
             voxel,field,detail = torch.zeros_like(voxel),torch.zeros_like(field),torch.zeros_like(detail)
         calibrated = (depth,ki,poses) if args.geometry == 'calibrated' else None
         cameras = None
-        if source_control in ('both','reference_depth'):
+        if args.reference_sources or source_control in ('both','reference_depth'):
             cameras = (ki,poses)
         elif source_control == 'intrinsics' or args.known_source_intrinsics:
             cameras = (ki,None)
@@ -378,7 +385,7 @@ def run(args, data, checkpoint, test):
                   if boundary else refinement)
         appearance = (torch.zeros_like(voxel), torch.zeros_like(detail)) if zero_appearance else None
         with torch.autocast('cuda',dtype=torch.bfloat16):
-            options = dict(detail_field=detail.float(), steps=16, source_cameras=cameras)
+            options = dict(detail_field=detail.float(), steps=16, source_cameras=cameras, image_size=image_size)
             cloud = model(voxel.float(), field.float(), **options, calibrated_geometry=calibrated,
                           depth_refinement=refine, appearance_inputs=appearance,
                           return_geometry=feature_control is not None or (
@@ -442,7 +449,7 @@ def run(args, data, checkpoint, test):
                 source_pose = torch.eye(4,device=image.device).repeat(2,1,1)
                 source_pose[1,:3,:3] = cloud['rotation'][0]
                 source_pose[1,:3,3] = cloud['translation'][0]
-                source_k = resize_intrinsics(ki[0,0].cpu().numpy(),(224,168),(640,480))
+                source_k = resize_intrinsics(ki[0,0].cpu().numpy(),image_size[::-1],(640,480))
                 source_k[:2,2] += .5
                 source_k = torch.as_tensor(source_k,device=image.device,dtype=torch.float32)
                 painted = source_color_control(cloud,source_pose,source_k,source_gray)
@@ -521,7 +528,7 @@ def run(args, data, checkpoint, test):
         for source_k,pose in zip(ki,poses):
             transform = np.linalg.solve(pose.numpy(),query.numpy())
             projected = rays @ transform[:3,:3].T @ resize_intrinsics(
-                source_k.numpy(),(224,168),(640,480)).T
+                source_k.numpy(),image_size[::-1],(640,480)).T
             z = projected[...,2]
             mask |= ((z>0)&(projected[...,0]>=0)&(projected[...,0]<640*z)&
                      (projected[...,1]>=0)&(projected[...,1]<480*z))
@@ -801,6 +808,8 @@ def run(args, data, checkpoint, test):
             if args.head != 'legacy':
                 state['log_metric_scale'] = model.log_metric_scale.detach().cpu()
             payload = dict(model=state, step=step, geometry=args.geometry, f3=use_field, head=args.head)
+            if args.image_size != 224:
+                payload['image_size'] = args.image_size
             if gauge_training:
                 payload['depth_gauge'] = dict(arm=gauge_training, base_sha256=gauge_base_hash,
                                               model=trained_weights)
@@ -869,7 +878,7 @@ def main(args):
             and not any((args.appearance_control, args.metric_boundary_comparison, args.render_attribute_controls))):
         raise ValueError('Feature swap requires the fixed mixed temporal evaluation with LPIPS and original frozen head')
     if frozen_validation and not (args.init_head and (args.dsec_temporal_cameras or args.eventscape_cameras)
-                                  and args.known_source_intrinsics):
+                                  and (args.known_source_intrinsics or args.reference_sources)):
         raise ValueError('Frozen validation requires a trained head, temporal cameras and known source intrinsics')
     if args.test_window and (args.steps or not args.init_head or args.validation_only or args.test_limit
                              or not (args.dsec_temporal_cameras or args.eventscape_cameras)):
@@ -968,7 +977,11 @@ def main(args):
         raise ValueError('Test limit must be positive')
     if args.source_camera_control and (args.steps or not args.init_head):
         raise ValueError('Source-camera comparison requires evaluation of a frozen trained head')
-    if args.target_pixel_centers and (args.steps or not args.source_camera_control
+    if args.refit_training_scale and (not args.steps or args.geometry != 'predicted' or not args.validation_only):
+        raise ValueError('Scale refitting requires training frames and validation-only scoring')
+    if args.reference_sources and (args.known_source_intrinsics or args.source_camera_control or args.geometry != 'predicted'):
+        raise ValueError('Reference source poses require a dedicated predicted-depth run')
+    if args.target_pixel_centers and (not (args.reference_sources or args.source_camera_control)
                                       or not (args.dsec_temporal_cameras or args.eventscape_cameras)):
         raise ValueError('Target pixel-center correction requires frozen DSEC/EventScape camera evaluation')
     if args.source_camera_components and not args.source_camera_control:
@@ -1101,6 +1114,11 @@ def main(args):
                 'event_detail_control','report_source_depth','report_source_raster','leaf_allocation_study'):
         if not config[key]:
             config.pop(key)
+    for option in ('reference_sources', 'refit_training_scale'):
+        if not config[option]:
+            config.pop(option)
+    if args.image_size == 224:
+        config.pop('image_size')
     if args.lr == 3e-4:
         config.pop('lr')
     args.out.parent.mkdir(parents=True,exist_ok=True)
@@ -1194,6 +1212,9 @@ if __name__=='__main__':
     parser.add_argument('--boundary', type=Path, help='Frozen EventScape temporal boundary checkpoint')
     parser.add_argument('--metric-boundary-comparison',type=Path,help='Evaluate metric and shape-only refinements on fixed test windows')
     parser.add_argument('--test-limit',type=int,help='Limit scored test windows per domain for integration checks')
+    parser.add_argument('--reference-sources', action='store_true', help='Use reference source K and poses for the EvGGS comparison')
+    parser.add_argument('--refit-training-scale', action='store_true', help='Recompute shared scale on training frames at the requested resolution')
+    parser.add_argument('--image-size',type=int,default=224,choices=(224,504),help='Geometry/head feature resolution; 504 uses 504x378')
     parser.add_argument('--test-window', action='append', nargs=2, metavar=('SEQUENCE', 'START'),
                         help='Replay explicitly selected frozen held-out windows')
     parser.add_argument('--render-attribute-controls',action='store_true',
