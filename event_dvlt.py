@@ -10,7 +10,7 @@ from dvlt.common.rays import rays_to_pose
 from dvlt.common.rotation import mat_to_quat
 from gsplat import rasterization
 from qk_band_adapter import QKBandAdapter, global_attention
-from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
+from voxel_gaussians import (EVENT_APPEARANCE_HEAD, FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, PIXEL_ATTRIBUTES_HEAD, SOURCE_RASTER_HEAD, SPARSE_CONTEXT_HEAD,
                              SUBPIXEL_FREQUENCY_HEAD, SUBPIXEL_HEAD,
                              SURFACE_SUBPIXEL_HEAD, VISIBILITY_HEADS)
@@ -191,7 +191,8 @@ class EventDVLT(nn.Module):
                                      feature_readout=kind == FEATURE_READOUT_HEAD,
                                      source_raster=kind == SOURCE_RASTER_HEAD,
                                      pixel_attributes=kind == PIXEL_ATTRIBUTES_HEAD,
-                                     sparse_context=kind == SPARSE_CONTEXT_HEAD)
+                                     sparse_context=kind == SPARSE_CONTEXT_HEAD,
+                                     event_appearance=kind == EVENT_APPEARANCE_HEAD)
         elif kind == 'octree_pixel_center':
             from voxel_gaussians import VoxelGaussianHead
 

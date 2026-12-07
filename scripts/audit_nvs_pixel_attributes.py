@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from math import log10
 from statistics import fmean
 
 import torch
@@ -16,12 +17,17 @@ HEADS = {
     'control': 'octree_pixel_visibility_only',
     'pixel': 'octree_pixel_visibility_pixel_attributes',
     'sparse': 'octree_pixel_visibility_sparse_context',
+    'appearance_control': 'octree_pixel_visibility_only',
+    'appearance': 'octree_pixel_visibility_event_appearance',
 }
 NEW = {
     'control': set(),
     'pixel': {'gs_head.depth_features.weight','gs_head.depth_features.bias','gs_head.fusion_score.weight'},
     'sparse': {f'gs_head.neighborhood.residual.{layer}.{param}'
                for layer in (0, 2) for param in ('weight', 'bias')},
+    'appearance_control': set(),
+    'appearance': {f'gs_head.event_appearance.{layer}.{param}'
+                   for layer in ('stem', 'context.0', 'context.2', 'logit') for param in ('weight', 'bias')},
 }
 BASE = ROOT / 'visibility_train/step_012000.pt'
 
@@ -31,7 +37,9 @@ def verify_run(arm, phase):
     cfg = read(folder/'config.json')
     step = 24 if phase=='smoke' else 12000
     count = 4 if phase=='smoke' else 144
+    appearance_supervision = arm in ('appearance_control', 'appearance')
     assert cfg['image_size']==504 and cfg['steps']==step and cfg['mse_weight']==1
+    assert cfg.get('source_raster_weight', 0) == (.5 if appearance_supervision else 0)
     assert cfg['validation_only'] and cfg['known_source_intrinsics'] and Path(cfg['init_head'])==BASE
     head_type = cfg.pop('head')
     assert head_type == HEADS[arm]
@@ -50,6 +58,11 @@ def verify_run(arm, phase):
     steps = [json.loads(line) for line in (folder/'train.jsonl').read_text().splitlines()]
     assert [row['step'] for row in steps]==list(range(1,step+1))
     assert all(row['mse_loss']>=0 for row in steps)
+    if appearance_supervision:
+        assert all(row['source_raster_loss'] >= 0 for row in steps)
+        for eventscape in (False, True):
+            assert any(row['aligned_source_pixels'] > 0 for row in steps
+                       if row['sequence'].startswith('Town') == eventscape)
     gradients = {name: max(row.get('parameter_grad_norms', {}).get(name, 0) for row in steps[:2])
                  for name in sorted(NEW[arm])}
     assert all(state[name].abs().max().item() > 0 and gradient > 0 for name, gradient in gradients.items())
@@ -62,7 +75,8 @@ def verify_run(arm, phase):
         assert error < .002
         report['replay_error_db'] = error
         report['new_parameter_max_gradient_first_two_steps'] = gradients
-    return report,cfg,[(row['sequence'],row['frame']) for row in steps],rows
+    order = [(row['sequence'], row['frame'], row.get('aligned_source_pixels')) for row in steps]
+    return report, cfg, order, rows
 
 
 def compare_geometry(a,b):
@@ -79,15 +93,31 @@ def compare_geometry(a,b):
                     assert abs(row[name]-b[key][name])<1e-5
 
 
+def source_gray_scores(control, candidate, keys, mode):
+    metric = f'{mode}_source_raster'
+    a = [control[key][metric] for key in keys]
+    b = [candidate[key][metric] for key in keys]
+    for first, second in zip(a, b, strict=True):
+        assert all(first[name] == second[name] for name in ('pixels', 'horizontal_pairs', 'vertical_pairs'))
+
+    def score(rows):
+        pixels = sum(sum(row['pixels']) for row in rows)
+        assert pixels > 0
+        mse = sum(sum(row['squared_error']) for row in rows) / pixels
+        return dict(psnr=-10 * log10(max(mse, 1e-12)), aligned_pixels=pixels)
+
+    return score(a), score(b)
+
+
 def audit(phase, candidate='pixel'):
     fit = 'smoke' if phase=='smoke' else 'train'
-    arms = ('control', candidate)
+    arms = ('appearance_control' if candidate == 'appearance' else 'control', candidate)
     a,b = (verify_run(arm,fit) for arm in arms)
     assert a[1:3]==b[1:3]
     compare_geometry(a[3],b[3])
     result = {'base_sha256':digest(BASE),'control':a[0],candidate:b[0]}
     if phase=='smoke':
-        if candidate == 'sparse':
+        if candidate in ('sparse', 'appearance'):
             initial_a, initial_b = (index(read(WORK/f'{arm}_smoke/val_000000.json'), 4) for arm in arms)
             compare_geometry(initial_a, initial_b)
             error = max(abs(initial_a[i][k] - initial_b[i][k])
@@ -103,6 +133,11 @@ def audit(phase, candidate='pixel'):
             **{candidate:scores({k:b[3][k] for k in keys})},
             psnr_delta_db={mode:fmean(b[3][k][f'{mode}_psnr']-a[3][k][f'{mode}_psnr'] for k in keys)
                            for mode in ('matched','zero')})
+        if candidate == 'appearance':
+            result['validation'][domain]['aligned_source_gray'] = {}
+            for mode in ('matched', 'zero'):
+                first, second = source_gray_scores(a[3], b[3], keys, mode)
+                result['validation'][domain]['aligned_source_gray'][mode] = dict(control=first, appearance=second)
     expected = read(ROOT/'wide_controls/504_validation.json')
     identity = {frames(row) for row in expected['results']}
     wide = {}
@@ -113,7 +148,7 @@ def audit(phase, candidate='pixel'):
         wide[arm] = {frames(row):row for row in report['results']}
         assert len(wide[arm])==len(report['results'])==72 and wide[arm].keys()==identity
     result['wide_delta_db'] = {
-        group:{mode:fmean(wide[candidate][k]['scores'][mode]['psnr']-wide['control'][k]['scores'][mode]['psnr']
+        group:{mode:fmean(wide[candidate][k]['scores'][mode]['psnr']-wide[arms[0]][k]['scores'][mode]['psnr']
                           for k in sorted(identity) if group=='all' or k[-1]>50)
                for mode in ('epf_predicted','epf_zero')}
         for group in ('all','extrapolation')}
@@ -137,6 +172,6 @@ def audit(phase, candidate='pixel'):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase',choices=('smoke','train','holdout'))
-    parser.add_argument('--candidate', choices=('pixel', 'sparse'), default='pixel')
+    parser.add_argument('--candidate', choices=('pixel', 'sparse', 'appearance'), default='pixel')
     args = parser.parse_args()
     print(json.dumps(audit(args.phase, args.candidate),indent=2,allow_nan=False))

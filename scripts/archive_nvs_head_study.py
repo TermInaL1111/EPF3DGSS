@@ -35,7 +35,7 @@ def archive(candidate, output):
         stage.mkdir()
         for name, report in reports.items():
             write_json(stage / f'{name}.json', report)
-        for arm in ('control', candidate):
+        for arm in ('appearance_control' if candidate == 'appearance' else 'control', candidate):
             for phase in phases:
                 copy_run(stage, f'{arm}_{phase}', root=WORK, input_suffix='.inputs.sha256')
         files = sorted(path for path in stage.rglob('*') if path.is_file())
@@ -45,7 +45,7 @@ def archive(candidate, output):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('candidate', choices=('pixel', 'sparse'))
+    parser.add_argument('candidate', choices=('pixel', 'sparse', 'appearance'))
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
     archive(args.candidate, args.output)

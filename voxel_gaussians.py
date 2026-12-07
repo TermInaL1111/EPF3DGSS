@@ -16,10 +16,11 @@ FEATURE_READOUT_HEAD = 'octree_pixel_visibility_feature_readout'
 SOURCE_RASTER_HEAD = 'octree_pixel_visibility_source_raster'
 PIXEL_ATTRIBUTES_HEAD = 'octree_pixel_visibility_pixel_attributes'
 SPARSE_CONTEXT_HEAD = 'octree_pixel_visibility_sparse_context'
+EVENT_APPEARANCE_HEAD = 'octree_pixel_visibility_event_appearance'
 VISIBILITY_HEADS = ('octree_pixel_visibility_only', 'octree_pixel_visibility',
                     FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                     SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD, MULTISCALE_FREQUENCY_HEAD, SUBPIXEL_FREQUENCY_HEAD, FEATURE_READOUT_HEAD,
-                    SOURCE_RASTER_HEAD, PIXEL_ATTRIBUTES_HEAD, SPARSE_CONTEXT_HEAD)
+                    SOURCE_RASTER_HEAD, PIXEL_ATTRIBUTES_HEAD, SPARSE_CONTEXT_HEAD, EVENT_APPEARANCE_HEAD)
 
 
 def haar_high_bands(events):
@@ -199,6 +200,40 @@ class SubpixelGaussianCandidates(nn.Module):
         return descriptor, sampled_color, world
 
 
+class EventAppearance(nn.Module):
+    """Predict source grayscale corrections from events, camera rays and depth."""
+
+    def __init__(self, width=24):
+        super().__init__()
+        self.stem = nn.Conv2d(20, width, 3, padding=1)
+        self.context = nn.Sequential(
+            nn.Conv2d(width, width, 3, stride=2, padding=1), nn.GELU(),
+            nn.Conv2d(width, width, 3, dilation=2, padding=2), nn.GELU())
+        self.logit = nn.Conv2d(width, 16, 1)
+        nn.init.zeros_(self.logit.weight)
+        nn.init.zeros_(self.logit.bias)
+
+    def forward(self, appearance, intrinsic, depth, camera_wh):
+        # The working raster can differ from the DVLT camera grid. Sample
+        # quarter-resolution rays at the centers of the pooled raster cells.
+        height, width = appearance.shape[-2:]
+        pooled = F.avg_pool2d(appearance, 4)
+        rows, cols = pooled.shape[-2:]
+        y = (torch.arange(rows, device=appearance.device) + .5) * (4 * camera_wh[1] / height) - .5
+        x = (torch.arange(cols, device=appearance.device) + .5) * (4 * camera_wh[0] / width) - .5
+        intrinsic = intrinsic.reshape(-1, 3, 3).float()
+        ray_x = ((x - intrinsic[:, 0, 2, None]) / intrinsic[:, 0, 0, None]).unsqueeze(1).expand(-1, rows, -1)
+        ray_y = ((y - intrinsic[:, 1, 2, None]) / intrinsic[:, 1, 1, None]).unsqueeze(2).expand(-1, -1, cols)
+        log_depth = depth.reshape(-1, 1, height, width).float().clamp(.01, 200.).nan_to_num(nan=1.).log()
+        geometry = torch.cat((ray_x[:, None], ray_y[:, None], F.avg_pool2d(log_depth, 4)), dim=1)
+        features = F.gelu(self.stem(torch.cat((pooled, geometry), dim=1)))
+        context = F.interpolate(self.context(features), (rows, cols), mode='bilinear', align_corners=False)
+        correction = F.pixel_shuffle(self.logit(features + context), 4)
+        if correction.shape[-2:] != (height, width):
+            correction = F.interpolate(correction, (height, width), mode='bilinear', align_corners=False)
+        return correction
+
+
 class VoxelNeighborhood(nn.Module):
     """Use occupied face neighbors to refine the descriptor of each output leaf."""
 
@@ -249,7 +284,8 @@ class VoxelGaussianHead(nn.Module):
     def __init__(self, octree=False, per_pixel_color=False, center_color=False, voxel_size=None,
                  color_width=None, color_layers=1, color_frequency=False, color_residual=False,
                  leaf_position=False, subpixel=False, multiscale_frequency=False, feature_readout=False,
-                 source_raster=False, surface_subpixel=False, pixel_attributes=False, sparse_context=False):
+                 source_raster=False, surface_subpixel=False, pixel_attributes=False, sparse_context=False,
+                 event_appearance=False):
         super().__init__()
         self.octree = octree
         self.per_pixel_color = per_pixel_color
@@ -277,6 +313,7 @@ class VoxelGaussianHead(nn.Module):
         self.subpixel = SubpixelGaussianCandidates(width, same_surface=surface_subpixel) if subpixel else None
         self.multiscale_frequency = MultiscaleFrequencyAdapter(width) if multiscale_frequency else None
         self.source_raster = SourceRasterColor(width) if source_raster else None
+        self.event_appearance = EventAppearance(width) if event_appearance else None
         self.feature_residual = None
         if feature_readout:
             self.feature_residual = nn.ModuleList(
@@ -372,6 +409,11 @@ class VoxelGaussianHead(nn.Module):
             color_logits = self.color_head(color_input)
             if self.source_raster is not None:
                 color_logits = color_logits + self.source_raster(dense, appearance[:, -5:])
+            if self.event_appearance is not None:
+                if view_geometry is None:
+                    raise ValueError('Event appearance requires source intrinsics and predicted depth')
+                intrinsic, _, depth, _ = view_geometry
+                color_logits = color_logits + self.event_appearance(appearance, intrinsic, depth, camera_wh)
             color = torch.sigmoid(color_logits).float()
             if self.color_residual is not None:
                 logits = color_logits.float()

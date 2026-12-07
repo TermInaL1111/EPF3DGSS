@@ -22,7 +22,7 @@ from event_dvlt import EventDVLT, load_rgb, load_scene_weights, render, voxelize
 from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle, masked_source_raster_metrics
 from octree_allocation import ALLOCATION_MODES
-from voxel_gaussians import (FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
+from voxel_gaussians import (EVENT_APPEARANCE_HEAD, FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, PIXEL_ATTRIBUTES_HEAD, SOURCE_RASTER_HEAD, SPARSE_CONTEXT_HEAD,
                              SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD,
                              VISIBILITY_HEADS)
@@ -194,7 +194,8 @@ def run(args, data, checkpoint, test):
                    FEATURE_READOUT_HEAD: 'gs_head.feature_residual.',
                    SOURCE_RASTER_HEAD: 'gs_head.source_raster.',
                    PIXEL_ATTRIBUTES_HEAD: ('gs_head.depth_features.', 'gs_head.fusion_score.'),
-                   SPARSE_CONTEXT_HEAD: 'gs_head.neighborhood.'}.get(args.head)
+                   SPARSE_CONTEXT_HEAD: 'gs_head.neighborhood.',
+                   EVENT_APPEARANCE_HEAD: 'gs_head.event_appearance.'}.get(args.head)
         add_adapter = adapter is not None and previous.get('head') in ('octree_pixel', 'octree_pixel_visibility_only')
         if ((previous.get('head') != args.head and not (shared_pixel_head or add_adapter)) or previous.get('boundary') or
                 any(name not in previous['model'] or not torch.equal(tensor,previous['model'][name])
@@ -556,6 +557,7 @@ def run(args, data, checkpoint, test):
     def evaluate(windows, label, native=False):
         rows = []
         previewed = set()
+        report_raster = args.report_source_raster or (args.source_raster_weight and not args.source_raster_only)
         for index,item in enumerate(windows):
             row = dict(sequence=item[0], frame=item[1])
             domain = 'eventscape' if item[0].startswith('Town') else 'dsec'
@@ -608,7 +610,7 @@ def run(args, data, checkpoint, test):
             for key,empty,source_control in variants:
                 render_controls = {} if args.render_attribute_controls and key == 'matched' else None
                 feature_control = {} if feature_donor is not None else None
-                raster_control = (dict(preview=domain_preview) if args.report_source_raster and
+                raster_control = (dict(preview=domain_preview) if report_raster and
                                   key in ('matched', 'zero') else None)
                 image,gray,count,_,coverage,_,_ = predict(
                     item,empty,source_control=source_control,zero_appearance=key == 'zero_appearance',
@@ -875,7 +877,8 @@ def main(args):
         raise ValueError('Fixed Gaussian pyramid requires the 504 visibility head')
     if args.report_source_raster and not (
             frozen_validation and args.report_source_depth and args.init_head and args.target_offset == 4
-            and args.known_source_intrinsics and args.head in ('octree_pixel_visibility_only', SOURCE_RASTER_HEAD)):
+            and args.known_source_intrinsics
+            and args.head in ('octree_pixel_visibility_only', SOURCE_RASTER_HEAD, EVENT_APPEARANCE_HEAD)):
         raise ValueError('Source raster diagnostics require frozen mixed validation with known intrinsics')
     if args.source_raster_only and (
             not args.init_head or not args.steps or not args.validation_only or not args.known_source_intrinsics
@@ -886,9 +889,17 @@ def main(args):
             or any((args.event_weight, args.source_view_weight, args.leaf_color_weight, args.lpips_weight,
                     args.mse_weight, args.gradient_weight, args.rgb_teacher_weight))):
         raise ValueError('Source-raster training requires the frozen mixed temporal visibility head')
+    joint_source_supervision = (
+        args.head in ('octree_pixel_visibility_only', EVENT_APPEARANCE_HEAD)
+        and args.init_head and args.steps and args.validation_only and args.geometry == 'predicted'
+        and args.known_source_intrinsics and args.target_offset == 4
+        and args.dsec_temporal_cameras and args.eventscape_cameras
+        and not any((args.source_view_weight, args.leaf_color_weight, args.depth_gauge_training, args.boundary,
+                     args.color_head_only, args.gaussian_adapter_only, args.leaf_position_only,
+                     args.feature_readout_only, args.exposure_only, args.dsec_span_training)))
     if (not np.isfinite(args.source_raster_weight) or args.source_raster_weight < 0
-            or args.source_raster_weight and not args.source_raster_only):
-        raise ValueError('Aligned source supervision belongs to the source-raster adapter')
+            or args.source_raster_weight and not (args.source_raster_only or joint_source_supervision)):
+        raise ValueError('Aligned source supervision requires a source-raster adapter or matched mixed head training')
     if args.photometric_oracle and not (frozen_validation and args.report_source_depth and args.init_head):
         raise ValueError('The target-fitted photometric diagnostic requires frozen fixed-window validation')
     if args.feature_swap and not (

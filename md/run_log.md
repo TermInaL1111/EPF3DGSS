@@ -541,3 +541,9 @@
 - 从 VolSplat 公共 GitHub 实现核对反投影、体素聚合、三维残差解码的顺序。EPF 使用原生 PyTorch 在每个八叉树层聚合六连通已占用体素，零初始化分支保持原叶描述符，复用现有属性解码器和固定几何。
 - CPU 核对相邻及隔离单元、无边界绕回、初始恒等映射和反向传播。GPU 0 的 `epf-1207-sparse-context.service` 已排队，现有尺度训练释放容量后才启动。GPU 初始逐窗 PSNR、24 步梯度和重载通过后训练 12k，复用同数据、相机、窗顺序和损失的 12k 原头对照。
 - 结果目录为 `/data/userwj/epf-runs/nvs_pixel_attributes_1207`，入口为 `bash scripts/run_nvs_sparse_context.sh queued`。审计输出 `sparse_smoke_audit.json`、`sparse_validation_audit.json`，仅通过验证时生成 `sparse_holdout_audit.json`。本轮训练、验证和留出只用 DSEC 和 EventScape。
+
+## 2026-12-07 单目事件源外观分支
+
+- 核对 2Xplat 的射线条件外观专家与 EvGGS 的源强度预测。EPF 实现仅接收事件特征、已知源内参射线和冻结预测深度。独立分支在原像素灰度上添加残差，再走相同的可见性融合。
+- 以同一个 504 检查点、同序 4,034 训练窗、相同查询和相机，各重训 12k。两臂都有权重 0.5 的原生对齐源灰度及差分监督。验证记录每窗真实／全零的源灰度误差与查询指标，核对源标注覆盖和冻结几何。
+- CPU 224／504 检查中，全体初始高斯输出及源灰度完全等于原头。只更新新增分支两步后，源图与高斯颜色改变，中心、半轴、旋转、不透明度和高斯数保持一致。`epf-1207-event-appearance.service` 已排队，首组验证结束后启动 24 步联调和重载。审计通过后才正式训练。入口 `bash scripts/run_nvs_event_appearance.sh`。
