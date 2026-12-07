@@ -21,6 +21,7 @@ from event_depth_boundary import (METRIC_ARMS, event_bins, load_temporal_boundar
 from event_dvlt import EventDVLT, load_rgb, load_scene_weights, render, voxelize
 from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle, masked_source_raster_metrics
+from query_rasters import write_query_rasters
 from octree_allocation import ALLOCATION_MODES
 from voxel_gaussians import (EVENT_APPEARANCE_HEAD, FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, PIXEL_ATTRIBUTES_HEAD, SOURCE_RASTER_HEAD, SPARSE_CONTEXT_HEAD,
@@ -558,6 +559,10 @@ def run(args, data, checkpoint, test):
         rows = []
         previewed = set()
         report_raster = args.report_source_raster or (args.source_raster_weight and not args.source_raster_only)
+        raster_dir = None
+        if args.save_query_rasters:
+            raster_dir = args.out / f'rasters_{label}'
+            raster_dir.mkdir()
         for index,item in enumerate(windows):
             row = dict(sequence=item[0], frame=item[1])
             domain = 'eventscape' if item[0].startswith('Town') else 'dsec'
@@ -569,6 +574,7 @@ def run(args, data, checkpoint, test):
                            target=item[1] + sequence.target_offset)
             preview = []
             source_previews = {}
+            metric_rasters = {}
             mask = overlap(*item)
             row["overlap_fraction"] = float(mask.float().mean())
             native_gray = None
@@ -630,6 +636,8 @@ def run(args, data, checkpoint, test):
                 if native:
                     image = F.interpolate(image[:,None], size=(256,512), mode='area')[:,0]
                     gray = native_gray
+                if raster_dir is not None and key in ('matched', 'zero'):
+                    metric_rasters.update(target=gray, **{key: image})
                 psnr,ssim = gray_metrics(image,gray)
                 row[key+'_psnr'],row[key+'_ssim'] = float(psnr[0]),float(ssim[0])
                 if args.photometric_oracle and key in ('matched', 'zero'):
@@ -682,6 +690,9 @@ def run(args, data, checkpoint, test):
                 if not cv2.imwrite(str(args.out/f'preview_{suffix}.png'),comparison):
                     raise OSError('Could not save the validation preview')
                 previewed.add(domain)
+            if raster_dir is not None:
+                row['query_rasters'] = write_query_rasters(
+                    raster_dir, f'{item[0].replace("/", "_")}__{item[1]:06d}', metric_rasters)
             rows.append(row)
         (args.out/f'val_{label}.json').write_text(json.dumps(rows,indent=2,allow_nan=False)+'\n')
         print('evaluation',label,{k:sum(r[k] for r in rows)/len(rows)
@@ -873,6 +884,8 @@ def run(args, data, checkpoint, test):
 
 def main(args):
     frozen_validation = args.validation_only and args.steps == 0
+    if args.save_query_rasters and (args.steps or not args.init_head):
+        raise ValueError('Query raster export requires a frozen evaluation checkpoint')
     if args.fixed_gs_pyramid and (args.image_size != 504 or args.head != 'octree_pixel_visibility_only'):
         raise ValueError('Fixed Gaussian pyramid requires the 504 visibility head')
     if args.report_source_raster and not (
@@ -1147,7 +1160,8 @@ def main(args):
     if args.test_window is None:
         config.pop('test_window')
     for key in ('appearance_control','validation_only','render_attribute_controls','render_source_color',
-                'event_detail_control','report_source_depth','report_source_raster','leaf_allocation_study'):
+                'event_detail_control','report_source_depth','report_source_raster','leaf_allocation_study',
+                'save_query_rasters'):
         if not config[key]:
             config.pop(key)
     for option in ('reference_sources', 'refit_training_scale', 'fixed_gs_pyramid'):
@@ -1255,6 +1269,8 @@ if __name__=='__main__':
     parser.add_argument('--image-size',type=int,default=224,choices=(224,504),help='Geometry/head feature resolution; 504 uses 504x378')
     parser.add_argument('--test-window', action='append', nargs=2, metavar=('SEQUENCE', 'START'),
                         help='Replay explicitly selected frozen held-out windows')
+    parser.add_argument('--save-query-rasters', action='store_true',
+                        help='Retain lossless target, real-event and zero-event grayscale rasters for frozen evaluation')
     parser.add_argument('--render-attribute-controls',action='store_true',
                         help='Diagnose target-color oracle and half-scale footprint on evenly sampled test windows')
     parser.add_argument('--render-source-color',action='store_true',

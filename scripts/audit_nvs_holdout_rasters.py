@@ -1,0 +1,89 @@
+"""Verify held-out raster archives against the paired score records."""
+
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+from statistics import fmean
+
+import numpy as np
+
+from audit_nvs_504 import ROOT, digest, index, read, scores
+from summarize_depth_gauge import frames
+
+
+def verify_rasters(folder, row, mode_scores):
+    item = row['query_rasters']
+    path = folder / item['file']
+    assert path.parent.parent == folder and digest(path) == item['sha256']
+    with np.load(path, allow_pickle=False) as archive:
+        assert set(archive.files) == {'target', *mode_scores}
+        target = archive['target']
+        assert target.dtype == np.float32 and target.ndim == 2 and np.isfinite(target).all()
+        target_hash = sha256(target.tobytes()).hexdigest()
+        for mode, metric in mode_scores.items():
+            image = archive[mode]
+            assert image.dtype == target.dtype and image.shape == target.shape and np.isfinite(image).all()
+            mse = np.square(image - target).mean()
+            assert abs(-10 * np.log10(max(mse, 1e-12)) - metric) < .002
+    return target_hash
+
+
+def audit(replay, work, control, candidate):
+    arms = (control, candidate)
+    roster = ROOT.parent / 'dsec_wide_nvs/cameras.json'
+    manifest = read(roster)
+    thun = manifest['sequences']['thun_00_a']
+    assert not thun['used_as_validation']
+    expected = {
+        ('thun_00_a', (window['frames'][0], window['frames'][50]), window['frames'][offset], offset)
+        for window in thun['windows'] for offset in manifest['target_offsets']
+    }
+    assert len(expected) == 12
+    targets = {}
+    result = {'camera_manifest_sha256': digest(roster), 'arms': {}}
+    for arm in arms:
+        folder = replay / arm
+        weight = work / f'{arm}_train/step_012000.pt'
+        training = read(weight.with_name('config.json'))
+        assert all('thun_00_a' not in training[split] for split in ('train', 'val'))
+        assert Path(read(folder/'config.json')['init_head']) == weight
+        summary = {'weight_sha256': digest(weight)}
+        for domain, count in (('dsec', 21), ('eventscape', 463)):
+            name = f'val_test_{domain}.json'
+            a = index(read(work/f'{arm}_holdout'/name), count)
+            b = index(read(folder/name), count)
+            assert a.keys() == b.keys()
+            for key, row in b.items():
+                for kind in ('matched', 'zero'):
+                    for metric in ('psnr', 'ssim', 'lpips_vgg'):
+                        assert abs(row[f'{kind}_{metric}'] - a[key][f'{kind}_{metric}']) < .002
+                target = verify_rasters(folder, row, {k:row[f'{k}_psnr'] for k in ('matched', 'zero')})
+                assert targets.setdefault((domain, key), target) == target
+            summary[domain] = dict(queries=count, scores=scores(b))
+        wide = read(folder/'thun.json')
+        assert wide['camera_manifest_sha256'] == result['camera_manifest_sha256']
+        assert wide['weights_sha256'] == summary['weight_sha256']
+        rows = {frames(row): row for row in wide['results']}
+        assert rows.keys() == expected and len(wide['results']) == len(expected)
+        for key, row in rows.items():
+            target = verify_rasters(folder, row, {k:v['psnr'] for k,v in row['scores'].items()})
+            assert targets.setdefault(('thun', key), target) == target
+        summary['thun'] = wide['metrics']
+        summary['thun_extrapolation'] = {
+            mode: {metric: fmean(row['scores'][mode][metric] for key, row in rows.items() if key[-1] > 50)
+                   for metric in ('psnr', 'ssim', 'lpips_vgg')}
+            for mode in ('epf_predicted', 'epf_zero')
+        }
+        result['arms'][arm] = summary
+    return result
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('replay', type=Path)
+    parser.add_argument('work', type=Path)
+    parser.add_argument('control')
+    parser.add_argument('candidate')
+    args = parser.parse_args()
+    print(json.dumps(audit(args.replay, args.work, args.control, args.candidate), indent=2, allow_nan=False))

@@ -10,11 +10,9 @@ from audit_nvs_pixel_attributes import WORK, audit
 
 
 def archive(candidate, output):
-    smoke_name = 'smoke_audit' if candidate == 'pixel' else 'sparse_smoke_audit'
-    validation_name = 'validation_audit' if candidate == 'pixel' else 'sparse_validation_audit'
-    holdout_name = 'holdout_audit' if candidate == 'pixel' else 'sparse_holdout_audit'
+    prefix = '' if candidate == 'pixel' else f'{candidate}_'
     smoke_path, validation_path, holdout_path = (
-        WORK / f'{name}.json' for name in (smoke_name, validation_name, holdout_name)
+        WORK / f'{prefix}{name}_audit.json' for name in ('smoke', 'validation', 'holdout')
     )
     smoke = audit('smoke', candidate)
     assert all(smoke[arm]['sha256'] == read(smoke_path)[arm]['sha256'] for arm in ('control', candidate))

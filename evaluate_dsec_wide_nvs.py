@@ -15,6 +15,7 @@ import torch
 
 from dsec_data import DSECSequence, camera_matrix, rectified_transform, resize_intrinsics
 from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle
+from query_rasters import write_query_rasters
 
 
 CHAIN_SOURCE_OFFSETS = (0,10,20,30,40,50)
@@ -368,6 +369,8 @@ def evaluate(args):
     build = epf_renderer(args) if args.method == 'epf' else evggs_renderer(args)
     perceptual = PerceptualMetrics('cuda')
     rows = []
+    if args.save_query_rasters:
+        args.save_query_rasters.mkdir()
     offsets = manifest['source_offsets']
     if offsets != [0, 50]:
         raise ValueError('Expected the original 50-frame camera manifest')
@@ -440,9 +443,14 @@ def evaluate(args):
                                     gray_photometric_oracle(images[label], target).items()}
                             for label in labels
                         }
-                    rows.append(dict(sequence=name, sources=[frames[o] for o in offsets], target=index,
-                                     target_offset=offset, source_displacement_m=source_displacement,
-                                     scores=scores, **metadata, **photometry))
+                    row = dict(sequence=name, sources=[frames[o] for o in offsets], target=index,
+                               target_offset=offset, source_displacement_m=source_displacement,
+                               scores=scores, **metadata, **photometry)
+                    if args.save_query_rasters:
+                        row['query_rasters'] = write_query_rasters(
+                            args.save_query_rasters, f'{name}__{frames[0]:06d}__{index:06d}',
+                            {'target': target, **images})
+                    rows.append(row)
                     if args.preview and len(rows) == 1:
                         panel = torch.cat([target[0], *(img[0] for img in images.values())], dim=-1)
                         if not cv2.imwrite(str(args.preview), panel.mul(255).round().byte().cpu().numpy()):
@@ -493,6 +501,8 @@ if __name__ == '__main__':
                         help='Use a different preceding event duration on the same camera queries')
 
     parser.add_argument('--preview', type=lambda s: Path(s).resolve())
+    parser.add_argument('--save-query-rasters', type=Path,
+                        help='Directory for lossless grayscale arrays used to score each query')
     parser.add_argument('--photometric-oracle', action='store_true',
                         help='Report target-fitted brightness controls separately from raw NVS metrics')
     parser.add_argument('--geometry-controls', action='store_true',
