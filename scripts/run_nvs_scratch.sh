@@ -15,7 +15,12 @@ if [[ ${2:-} == wait ]]; then
     while systemctl --user is-active --quiet "epf-1207-504-$arm-full.service" ||
           systemctl --user is-active --quiet "epf-1207-504-$arm-evaluate.service"; do sleep 180; done
 fi
-exec 9>"$run/epf-gpu$gpu.lock"
+if [[ ${2:-} == parallel ]]; then
+    systemctl --user is-active --quiet "epf-1207-504-$arm-full.service"
+    exec 9>"$run/epf-gpu$gpu-scratch.lock"
+else
+    exec 9>"$run/epf-gpu$gpu.lock"
+fi
 flock 9
 dest="$work/scratch$1"
 sha256sum "$run/eventscape_realm_20k/geometry/latest.pt" > "$dest.sha256"
