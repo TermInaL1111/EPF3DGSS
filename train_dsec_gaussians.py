@@ -412,7 +412,13 @@ def run(args, data, checkpoint, test):
                           or bool(training and args.source_raster_weight),
                           event_leaf_ranking=args.event_leaves, matched_leaf_budget=bool(boundary))
             if feature_control is not None:
-                swapped, audit = feature_swap(model, feature_donor, cloud, voxel.float(), field.float(), options)
+                if args.feature_resolution:
+                    from nvs_feature_swap import resolution_feature_swap
+
+                    swapped, audit = resolution_feature_swap(
+                        model, cloud, voxel.float(), field.float(), options, args.feature_resolution)
+                else:
+                    swapped, audit = feature_swap(model, feature_donor, cloud, voxel.float(), field.float(), options)
                 feature_control.update(cloud=swapped, audit=audit)
         if geometry_check is not None:
             if zero_appearance:
@@ -615,7 +621,7 @@ def run(args, data, checkpoint, test):
                 variants += [(key,False,None) for key in refinements]
             for key,empty,source_control in variants:
                 render_controls = {} if args.render_attribute_controls and key == 'matched' else None
-                feature_control = {} if feature_donor is not None else None
+                feature_control = {} if feature_donor is not None or args.feature_resolution else None
                 raster_control = (dict(preview=domain_preview) if report_raster and
                                   key in ('matched', 'zero') else None)
                 image,gray,count,_,coverage,_,_ = predict(
@@ -921,6 +927,13 @@ def main(args):
             and args.head == 'octree_pixel_visibility_only'
             and not any((args.appearance_control, args.metric_boundary_comparison, args.render_attribute_controls))):
         raise ValueError('Feature swap requires the fixed mixed temporal evaluation with LPIPS and original frozen head')
+    if args.feature_resolution and not (
+            frozen_validation and args.init_head and args.known_source_intrinsics and args.lpips
+            and args.dsec_temporal_cameras and args.eventscape_cameras and args.target_offset == 4
+            and args.head == PIXEL_ATTRIBUTES_HEAD and args.feature_resolution != args.image_size
+            and not any((args.feature_swap, args.appearance_control, args.metric_boundary_comparison,
+                         args.render_attribute_controls, args.source_depth_control, args.leaf_allocation_study))):
+        raise ValueError('Cross-resolution features require frozen pixel-first validation with fixed cameras')
     if frozen_validation and not (args.init_head and (args.dsec_temporal_cameras or args.eventscape_cameras)
                                   and (args.known_source_intrinsics or args.reference_sources)):
         raise ValueError('Frozen validation requires a trained head, temporal cameras and known source intrinsics')
@@ -1138,6 +1151,8 @@ def main(args):
         config.pop('depth_gauge_project_render_gradients')
     if not args.feature_swap:
         config.pop('feature_swap')
+    if not args.feature_resolution:
+        config.pop('feature_resolution')
     if not args.photometric_oracle:
         config.pop('photometric_oracle')
     if not args.lpips_weight:
@@ -1293,6 +1308,8 @@ if __name__=='__main__':
     parser.add_argument('--lpips-weight',type=float,default=0.,help='Train with additional VGG LPIPS supervision')
     parser.add_argument('--init-head',type=Path,help='Start from a trained head with identical frozen geometry')
     parser.add_argument('--feature-swap',type=Path,help='Diagnose recurrent DVLT Gaussian features from this donor scene')
+    parser.add_argument('--feature-resolution', type=int, choices=(224, 504),
+                        help='Use only the projected DVLT taps from another resolution during frozen validation')
     parser.add_argument('--photometric-oracle', action='store_true',
                         help='Measure target-fitted grayscale correction on frozen validation only')
     parser.add_argument('--source-view-weight',type=float,default=0.,

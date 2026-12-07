@@ -1,5 +1,6 @@
 """Paired Gaussian rendering with only the recurrent DVLT feature inputs replaced."""
 import torch
+import torch.nn.functional as F
 
 from event_dvlt import EventDVLT, load_scene_weights
 
@@ -43,6 +44,31 @@ def feature_swap(model, donor, baseline, voxel, field, options):
     elif not all(value > 0 for value in feature_delta):
         raise ValueError('Expected changes at all four projected DVLT taps')
     return swapped, dict(projected_tap_mean_abs_delta=feature_delta, **audit)
+
+
+def resolution_feature_swap(model, baseline, voxel, field, options, width):
+    """Resize the donor feature grid into the unchanged recipient geometry grid."""
+    height = width * 3 // 4
+    states = []
+    model.geometry(voxel, field, steps=options['steps'], feature_states=states, image_size=(height, width))
+    feature_delta = []
+    first_patch = model.backbone.patch_start_idx
+
+    def replace(projected, _):
+        updates = []
+        for original, state in zip(projected, states, strict=True):
+            native = state[:, first_patch:].transpose(1, 2).reshape(state.shape[0], -1, height // 14, width // 14)
+            replacement = F.interpolate(model.geometry_features(native), original.shape[-2:],
+                                        mode='bilinear', align_corners=False)
+            feature_delta.append(float((original.float() - replacement.float()).abs().mean()))
+            updates.append(replacement)
+        return updates
+
+    swapped = model(voxel, field, **options, return_geometry=True, gaussian_features=replace)
+    audit = audit_frozen_geometry(baseline, swapped)
+    if not all(value > 0 for value in feature_delta):
+        raise ValueError('The resolution intervention must change each projected tap')
+    return swapped, dict(feature_image_size=[height, width], projected_tap_mean_abs_delta=feature_delta, **audit)
 
 
 def audit_frozen_geometry(baseline, swapped, *, preserve_centers=True):
