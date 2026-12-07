@@ -2,7 +2,6 @@
 import argparse
 from hashlib import file_digest
 import json
-import math
 from pathlib import Path
 from statistics import fmean
 
@@ -86,6 +85,33 @@ def audit(arm, smoke):
     return report
 
 
+def scratch():
+    dirs = [ROOT / f'scratch{width}' for width in (224,504)]
+    configs = [read(d / 'config.json') for d in dirs]
+    for width, config in zip((224,504),configs):
+        assert config.pop('image_size',224) == width and not config.get('init_head')
+        config.pop('out')
+        assert config['steps'] == 12000 and config['validation_only'] and config['known_source_intrinsics']
+    assert configs[0] == configs[1]
+    hashes = [read(d / 'initial_parameters.json') for d in dirs]
+    assert hashes[0] == hashes[1] and any(k.startswith('gs_head.') for k in hashes[0])
+    def order(d):
+        rows = [json.loads(line) for line in (d / 'train.jsonl').read_text().splitlines()]
+        assert [r['step'] for r in rows] == list(range(1,12001))
+        return [(r['sequence'],r['frame']) for r in rows]
+    assert order(dirs[0]) == order(dirs[1])
+    scales = [read(d / 'scale_initialization.json') for d in dirs]
+    ids = [[(r['sequence'],r['frame']) for r in scale['training_frames']] for scale in scales]
+    assert ids[0] == ids[1] and all(seq in configs[0]['train'] for seq,_ in ids[0])
+    records = [index(read(d / 'val_012000.json'),144) for d in dirs]
+    assert records[0].keys() == records[1].keys()
+    return dict(initial_parameters_sha256=digest(dirs[0] / 'initial_parameters.json'),
+                training_steps=12000, validation_windows=144,
+                results={d.name:dict(scale=c['scale'],sha256=digest(d / 'step_012000.pt'),**scores(rows))
+                         for d,c,rows in zip(dirs,scales,records)},
+                delta_db=fmean(records[1][k]['matched_psnr']-records[0][k]['matched_psnr'] for k in records[0]))
+
+
 def page():
     table = {}
     external = RESULTS / 'external_nvs'
@@ -128,8 +154,8 @@ def page():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=['smoke','validation','page'])
+    parser.add_argument('stage', choices=['smoke','validation','page','scratch'])
     parser.add_argument('--arm', choices=ARMS)
     args = parser.parse_args()
-    result = page() if args.stage == 'page' else {a:audit(a,args.stage=='smoke') for a in ([args.arm] if args.arm else ARMS)}
+    result = scratch() if args.stage == 'scratch' else page() if args.stage == 'page' else {a:audit(a,args.stage=='smoke') for a in ([args.arm] if args.arm else ARMS)}
     print(json.dumps(result,indent=2,allow_nan=False))

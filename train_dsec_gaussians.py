@@ -260,6 +260,13 @@ def run(args, data, checkpoint, test):
         event_intensity = {tuple(key): image for key,image in zip(identities,images,strict=True)}
         if len(event_intensity) != len(identities) or images.shape[1:] != (2,480,640):
             raise ValueError('Expected one pair of E2VID source images per registered window')
+    if args.steps and not args.init_head and args.validation_only:
+        # Hash tensors before scale calibration to audit paired random starts.
+        from hashlib import sha256
+        hashes = {name: sha256(param.detach().cpu().contiguous().view(-1).view(torch.uint8).numpy()).hexdigest()
+                  for name,param in params.items()}
+        (args.out/'initial_parameters.json').write_text(json.dumps(hashes, sort_keys=True, indent=2)+'\n')
+        audit_updates = True
     optimizer = torch.optim.AdamW(params.values(), lr=args.lr)
     encoder = EventField(args.f3_repository,args.assets/'f3.pth',4) if use_field else None
     detail_encoder = EventField(args.f3_repository,args.assets/'f3.pth',8) if use_field else None
