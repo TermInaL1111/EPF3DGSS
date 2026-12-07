@@ -2,7 +2,8 @@
 import csv
 import json
 from pathlib import Path
-from statistics import fmean
+from random import Random
+from statistics import fmean, quantiles
 
 root = Path('results/monocular_geometry/deja_audit_1204')
 reports = {w: json.loads((root/f'full_{w}.json').read_text()) for w in (224, 504)}
@@ -35,6 +36,23 @@ def table(title, header, records):
         lines.append('| '+' | '.join(f'{v:.4f}' if isinstance(v,float) else str(v) for v in row)+' |')
 
 
+def paired_delta(arm, metric):
+    deltas = {seq: [] for seq in sequences}
+    for key in sorted(rows[224]):
+        deltas[key[0]].append(rows[504][key][arm][metric] - rows[224][key][arm][metric])
+    blocks = [(sum(values), len(values)) for values in deltas.values()]
+    change = sum(total for total, _ in blocks) / sum(count for _, count in blocks)
+    rng = Random(11)
+    bootstrap = []
+    for _ in range(10000):
+        sample = rng.choices(blocks, k=len(blocks))
+        bootstrap.append(sum(total for total, _ in sample) / sum(count for _, count in sample))
+    cuts = quantiles(bootstrap, n=1000, method='inclusive')
+    lower, upper = cuts[24], cuts[974]
+    signs = sum(fmean(values) < 0 for values in deltas.values())
+    return change, f'[{lower:.4f}, {upper:.4f}]', f'{signs}/{len(deltas)}'
+
+
 main = [['Déjà-Events 论文',*paper],['EPF 224×168',*scores(224,'student')],['EPF 504×378',*scores(504,'student')],
         ['DVLT 论文教师',.060,.965,.058,.976,.043,.897],
         ['DVLT 224×168',*scores(224,'teacher')],['DVLT 504×378',*scores(504,'teacher')]]
@@ -48,6 +66,14 @@ table('深度与内参消融',['模型','原尺度 AbsRel','逐窗尺度','逐�
 wins=[sum((rows[504][k]['student'][m]-r['student'][m])*sign>0 for k,r in rows[224].items())
       for m,sign in zip(metrics,[-1,1,-1,1,-1,1],strict=True)]
 table('504 相对 224 的改善窗数',headers,[['EPF',*wins]])
+table('504 减 224 的配对误差变化',
+      ['模型', '指标', '逐窗均值差', '序列重采样 95% 区间', '误差下降的序列'],
+      [[label, name, *paired_delta(arm, metric)]
+       for arm, label in [('student', 'EPF'), ('teacher', 'DVLT')]
+       for metric, name in [('unscaled_absrel', '原尺度深度 AbsRel'), ('absrel', '对齐深度 AbsRel'),
+                            ('predicted_point_absrel', '预测 K 点图 AbsRel'),
+                            ('calibrated_point_absrel', '标定 K 点图 AbsRel'), ('ate_m', 'ATE (m)')]])
+lines.extend(['', '抽样单位为整条序列，保留每次抽中序列的全部窗口，按窗口重新加权。区间描述当前七条序列的稳定性。'])
 table('504 学生分序列结果',headers,[[s,*scores(504,'student',seq=s)] for s in sequences])
 lines.extend(['','旧版混合评测在 F³ 之后加载无 F³ 权重时保留了偏置。这里采用独立加载的 224 结果。原尺度为几何解码器原始输出。','',
               '在仓库根目录执行 `python3 scripts/summarize_dsec_deja.py` 可从两份逐窗 JSON 重新生成表格。'])
