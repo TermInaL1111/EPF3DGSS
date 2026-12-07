@@ -12,8 +12,8 @@ SLIDE = 'ppt/slides/slide13.xml'
 DRAWING = '{http://schemas.openxmlformats.org/drawingml/2006/main}'
 GROUPS = [
     ('短窗 · 参考源位姿', 'short', 'EvGGS'),
-    ('留出 · 直接灰度', 'direct', 'IncEventGS'),
-    ('留出 · 亮度校正', 'log_affine', 'IncEventGS'),
+    ('严格留出 · 直接灰度', 'direct', 'IncEventGS'),
+    ('严格留出 · 亮度校正', 'log_affine', 'IncEventGS'),
 ]
 
 
@@ -51,6 +51,12 @@ def table_rows(slide, data, rgb=None):
             values = [protocol if label == baseline else '', label if label == baseline else f'EPF {label}']
             for domain in ('dsec', 'eventscape'):
                 group = data[domain][key]
+                if key != 'short':
+                    strict = group['outside_train_and_validation']
+                    assert strict['224']['queries'] == strict['504']['queries']
+                    assert strict['224']['inceventgs'] == strict['504']['inceventgs']
+                    group = {'IncEventGS': strict['224']['inceventgs'],
+                             **{width: strict[width]['epf'] for width in ('224', '504')}}
                 if label.endswith('（原损失）'):
                     group = {label: rgb['holdout'][domain][f'scores_{label[:3]}']}
                 values.extend(
@@ -78,7 +84,7 @@ def update(deck, data, output, rgb=None):
             'TextBox 3': '224 与 504 输入下的新视角合成',
             'TextBox 5': '表 2   DSEC / EventScape（PSNR / SSIM / LPIPS-VGG）',
             'TextBox 7': '短窗使用参考源位姿与标定内参。DSEC 21 窗，EventScape 463 窗。',
-            'TextBox 8': '未来帧留出每域 2 片段 × 4 查询，含 DSEC 验证序列 Zurich 01a。校正仅用于评分。',
+            'TextBox 8': '严格留出仅用未见序列。DSEC Thun 4 个未来查询，EventScape 8 个。亮度校正仅用于评分。',
             'TextBox 9': '短窗与留出使用各自的高斯头。504 由对应 224 权重续训 12k 步。',
         }
         if rgb is not None:
