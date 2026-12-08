@@ -5,7 +5,9 @@ import torch.nn.functional as F
 
 from voxel_gaussians import haar_high_bands
 
-LAYER_HEADS = ('ray_surface', 'ray_plane')
+REFINED_HEADS = ('ray_depth', 'ray_joint')
+GRAY_HEADS = ('ray_gray', 'ray_joint')
+LAYER_HEADS = ('ray_surface', 'ray_plane', 'ray_depth', *GRAY_HEADS)
 RAY_HEADS = ('ray_heatmap', 'ray_frequency', *LAYER_HEADS)
 
 
@@ -79,6 +81,13 @@ class RayGaussians(nn.Module):
         nn.init.zeros_(self.attributes[-1].bias)
         if kind in LAYER_HEADS:
             self.background = BackgroundLayer(kind)
+        # Local RNG contexts keep branch initialization identical across ablations.
+        if kind in REFINED_HEADS:
+            with torch.random.fork_rng(devices=[]):
+                self.disparity = ResidualDecoder(2)
+        if kind in GRAY_HEADS:
+            with torch.random.fork_rng(devices=[]):
+                self.radiance = ResidualDecoder(16)
 
     def forward(self, pyramid, appearance, points, valid, *, confidence, view_geometry, **kwargs):
         intrinsic, poses, source_depth, _ = view_geometry
@@ -92,6 +101,13 @@ class RayGaussians(nn.Module):
         events = self.encoder(torch.cat((appearance, depth.log(), conf), 1))
         context = self.context(torch.cat(pyramid, 1))
         features = events + F.interpolate(context, events.shape[-2:], mode='bilinear', align_corners=False)
+        far_delta = gray_logits = None
+        if self.kind in REFINED_HEADS:
+            front, far_delta = self.disparity(features).float().chunk(2, dim=1)
+            front = F.interpolate(front, (h, w), mode='bilinear', align_corners=False)
+            depth = depth * (-.3 * front.tanh()).exp()
+        if self.kind in GRAY_HEADS:
+            gray_logits = F.pixel_shuffle(self.radiance(features).float(), 4)
         grid = pixel_grid(h//2, w//2, k.device)
         if self.kind == 'ray_frequency':
             desc, shift, residual = self.frequency_decoder(features, views)
@@ -112,6 +128,9 @@ class RayGaussians(nn.Module):
             size = z.flatten(2).transpose(1, 2) * (1.25 * wh[0] / w) / k[:, None, 0:1, 0]
         raw = self.attributes(desc).float().flatten(2).transpose(1, 2)
         scale, rotation, color, opacity = raw.split((3, 4, 1, 1), -1)
+        if gray_logits is not None:
+            prior = F.grid_sample(gray_logits, 2*uv-1, align_corners=False, padding_mode='border')
+            color = color + prior.flatten(2).transpose(1, 2)
         quat = F.normalize(rotation + rotation.new_tensor([1., 0., 0., 0.]), dim=-1)
         count = views * (h//2) * (w//2)
         support = F.avg_pool2d(valid.float().reshape(-1, 1, h, w), 2).reshape(batch, count)
@@ -122,11 +141,29 @@ class RayGaussians(nn.Module):
                     gaussian_count=torch.full((batch,), count, device=k.device, dtype=torch.long))
 
         if self.kind in LAYER_HEADS:
-            back = self.background(features, depth, k, pose, wh, batch, valid)
+            back = self.background(features, depth, k, pose, wh, batch, valid, far_delta, gray_logits)
             for key in back:
                 cloud[key] = torch.cat((cloud[key], back[key]), dim=1)
             cloud['gaussian_count'] = cloud['gaussian_count'] + back['centers'].shape[1]
+        if gray_logits is not None and kwargs.get('return_source_raster'):
+            cloud['source_raster_color'] = gray_logits.sigmoid().reshape(batch, views, h, w)
+        if self.kind in REFINED_HEADS:
+            cloud['render_depth'] = depth.reshape(batch, views, h, w)
         return cloud
+
+
+class ResidualDecoder(nn.Module):
+    """Use local details and a larger receptive field to predict an event prior."""
+    def __init__(self, channels):
+        super().__init__()
+        self.down = nn.Sequential(conv(48, 64, 2), conv(64, 96, 2), conv(96, 96))
+        self.predict = nn.Sequential(conv(144, 64), conv(64, 48), nn.Conv2d(48, channels, 1))
+        nn.init.zeros_(self.predict[-1].weight)
+        nn.init.zeros_(self.predict[-1].bias)
+
+    def forward(self, features):
+        context = F.interpolate(self.down(features), features.shape[-2:], mode='bilinear', align_corners=False)
+        return self.predict(torch.cat((features, context), 1))
 
 
 class BackgroundLayer(nn.Module):
@@ -145,7 +182,7 @@ class BackgroundLayer(nn.Module):
             nn.init.zeros_(branch[-1].weight)
             nn.init.zeros_(branch[-1].bias)
 
-    def forward(self, features, depth, k, pose, wh, batch, valid):
+    def forward(self, features, depth, k, pose, wh, batch, valid, far_delta, gray_logits):
         n, _, h, w = features.shape
         context = F.interpolate(self.context(features), (h, w), mode='bilinear', align_corners=False)
         fused = torch.cat((features, context), 1)
@@ -159,8 +196,14 @@ class BackgroundLayer(nn.Module):
             else:
                 # One scene-dependent far plane per source, behind the local surface.
                 far = cell_far.flatten(1).kthvalue(int(.95*h*w), dim=1).values
-                anchor = torch.maximum(cell_far, far[:, None, None, None])
+                plane = far[:, None, None, None]
+                if far_delta is not None:
+                    plane = plane * (-far_delta.tanh()).exp()
+                anchor = torch.maximum(cell_far, plane)
             uv = pixel_grid(h, w, k.device) + .5*delta[..., :2].tanh()/k.new_tensor([w, h])
+            if gray_logits is not None:
+                prior = F.grid_sample(gray_logits, 2*uv-1, align_corners=False, padding_mode='border')
+                gray = gray + prior.flatten(2).transpose(1, 2)
             z = anchor.permute(0, 2, 3, 1) * (1 + F.softplus(delta[..., 2:] - 2))
             centers = unproject(uv, z, k, pose, wh)
             size = z.flatten(1, 2) * (.625*wh[0]/w) / k[:, None, 0:1, 0]

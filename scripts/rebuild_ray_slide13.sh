@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/server_env.sh
+export PYTHONPATH=/home/userwj/.cache/uv/archive-v0/HxmqQhLLAl16O11O:"$PYTHONPATH"
+deck=md/nextplan/1203_EPF3DGSS_academic.pptx
+pixel=results/nvs_pixel_attributes_1207
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+python - "$tmp" <<'PYMERGE'
+import sys,json
+from pathlib import Path
+r=Path('results/ray_heads_1208')
+d=json.loads((r/'holdout/scores.json').read_text())
+for arm in ('gray','supervised'):
+    assert arm in json.loads((r/'refine/refine_selection.json').read_text())['ordered']
+    d['arms'][arm]=json.loads((r/f'refine/{arm}.holdout.json').read_text())['arms'][arm]
+Path(sys.argv[1]).write_text(json.dumps(d))
+PYMERGE
+python scripts/update_nvs_slide13.py "$deck" results/nvs_resolution_1207/final/page13.json "${1:?output pptx}" \
+    --rgb-audit results/nvs_resolution_1207/rgb_objective/holdout_audit.json \
+    --head-holdout-audit "$pixel/final/holdout.json" \
+    --head224-holdout-audit "$pixel/native224/holdout_audit.json" \
+    --strict-pixel-audit "$pixel/inceventgs_orientation_gauge/holdout.json" \
+    --layers-holdout "$tmp"

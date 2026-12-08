@@ -17,6 +17,9 @@ WORK = ROOT.parent / 'ray_heads_1208'
 HEADS = dict(control='octree_pixel_visibility_pixel_attributes', heatmap='ray_heatmap', frequency='ray_frequency')
 
 
+NEXT = dict(depth='ray_depth', gray='ray_gray', joint='ray_joint', supervised='ray_joint')
+
+
 def audit(work, heads):
     torch.set_num_threads(4)
     reference = read(ROOT/'wide_controls/504_validation.json')
@@ -49,6 +52,25 @@ def audit(work, heads):
         short = index(read(folder/'val_012000.json'),144)
         assert short.keys()==fixed.keys()
         queries = {k:(r['sources'],r['target']) for k,r in short.items()}
+        if arm in NEXT:
+            assert cfg.pop('report_source_depth')
+            assert cfg.pop('source_raster_weight',0)==(0 if arm=='depth' else .5)
+            assert cfg.pop('ray_alpha_weight',0)==(.02 if arm=='supervised' else 0)
+            assert cfg.pop('lpips_weight',0)==(.1 if arm=='supervised' else 0)
+            if arm!='depth':
+                for town in (False,True):
+                    assert any(r['aligned_source_pixels']>0 for r in steps if r['sequence'].startswith('Town')==town)
+                assert all(r['source_raster_loss']>=0 for r in steps)
+            if arm=='supervised':
+                assert all(r['ray_alpha_loss']>=0 and r['lpips_loss']>=0 for r in steps)
+            seed = read(work/'plane_train/initial_parameters.json')
+            assert all(init[k]==v for k,v in seed.items())
+            for branch,source in [('disparity','depth'),('radiance','gray')]:
+                if arm in (source,'joint','supervised'):
+                    reference_init = read(work/f'{source}_train/initial_parameters.json')
+                    names = [k for k in reference_init if k.startswith(f'gs_head.{branch}.')]
+                    assert names and all(init[k]==reference_init[k] for k in names)
+                    assert any(steps[i]['parameter_grad_norms'].get(k,0)>0 for k in names for i in (0,1))
         shared = (cfg,inputs,projections,read(folder/'scale_initialization.json'),order,queries,
                   ck['model']['log_metric_scale'].item())
         if arm=='control':
@@ -72,7 +94,7 @@ def audit(work, heads):
             summary[str(offset or 'wide')] = {
                 mode:{m:fmean(r['scores'][key][m] for r in group) for m in METRICS}
                 for mode,key in [('matched','epf_predicted'),('zero','epf_zero')]}
-        if arm in ('surface','plane'):
+        if arm in ('surface','plane',*NEXT):
             one = read(work/'heatmap_train/initial_parameters.json')
             assert all(init[k]==v for k,v in one.items())
             assert all(r['matched_gaussian_count']==r['zero_gaussian_count']==192000 for r in short.values())
@@ -85,6 +107,19 @@ def audit(work, heads):
         result[arm] = summary
         delta = {k:summary[k]['matched']['psnr']-result['control'][k]['matched']['psnr']
                  for k in ('dsec','eventscape','wide','60')}
+        if arm in NEXT:
+            summary['delta_vs_octree_db'] = delta
+            delta = {k:summary[k]['matched']['psnr']-result['plane'][k]['matched']['psnr']
+                     for k in ('dsec','eventscape','wide','60')}
+            summary['reference'] = 'plane'
+            summary['depth'] = {}
+            for domain in ('dsec','eventscape'):
+                rows_depth = [r for k,r in short.items() if k[0].startswith('Town')==(domain=='eventscape')
+                              and r['matched_source_depth_pixels']>0]
+                summary['depth'][domain] = {branch: {
+                    metric:fmean(r[f'matched_{branch}_depth_{metric}'] for r in rows_depth)
+                    for metric in ('metric_absrel','absrel','delta1')}
+                    for branch in (('source','render') if arm!='gray' else ('source',))}
         summary['delta_db'] = delta
         summary['selected'] = (min(delta.values())>=-SHORT_PSNR_TOLERANCE and
                                max(delta[k] for k in ('dsec','eventscape','wide'))>=WIDE_PSNR_MIN_GAIN)
@@ -96,8 +131,14 @@ if __name__ == '__main__':
     parser.add_argument('--work',type=Path,default=WORK)
     parser.add_argument('--archive',type=Path)
     parser.add_argument('--layers',action='store_true')
+    parser.add_argument('--refine',action='store_true')
     args = parser.parse_args()
-    report = audit(args.work, HEADS | dict(surface='ray_surface',plane='ray_plane') if args.layers else HEADS)
+    heads = dict(HEADS)
+    if args.layers or args.refine:
+        heads.update(surface='ray_surface',plane='ray_plane')
+    if args.refine:
+        heads.update(NEXT)
+    report = audit(args.work, heads)
     print(json.dumps(report,indent=2,allow_nan=False))
     if args.archive:
         assert not args.archive.exists()
@@ -107,7 +148,7 @@ if __name__ == '__main__':
             stage.mkdir()
             write_json(stage/'validation.json',report)
             for arm in report:
-                if args.layers and arm in HEADS:
+                if (args.refine and arm not in NEXT) or (args.layers and arm in HEADS):
                     continue
                 copy_run(stage,f'{arm}_train',args.work)
                 shutil.copyfile(args.work/f'{arm}.inputs.sha256',stage/f'{arm}.inputs.sha256')

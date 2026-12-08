@@ -661,3 +661,7 @@
 
 - 随机初始化的八叉树像素属性头、热图头、高频注意力头各完成 12k。逐步训练顺序、投影层初始化、几何张量、标定尺度和相机清单复核通过。相对同起点原头，两种新头的 DSEC / EventScape 短窗 PSNR 分别变化 +0.871 / +0.280 和 +0.851 / +0.430 dB，Zurich 外推下降 0.318 和 0.587 dB。均未进入留出。等量长窗替换也因 DSEC 短窗下降 0.279 dB 未通过。 [逐窗数据](../results/ray_heads_1208/final/) · [长窗替换](../results/nvs_pixel_attributes_1207/span_replacement_final/validation_audit.json)
 - 72 窗渲染重放核对真实与全零 PSNR。外推时 α < 0.5 的像素占比从 8.99% 增至 19.59% / 25.83%。保留原热图前层，增加独立背景几何与纹理解码，局部远表面和远平面分别在 GPU 0 / 1 启动。各 192,000 个高斯，24 步后两个背景分支都有梯度，4 窗重载的真实与全零 PSNR 最大误差均为 0，正式预算各 12k。 [覆盖误差](../results/ray_heads_1208/coverage/summary.json) · [复算与选型](../scripts/audit_ray_heads.py) · [条件留出](../scripts/finish_ray_layers.sh)
+
+## 2026-12-08 双层高斯严格留出及感知监督复核
+
+四组附加消融同序各完成 12k。depth、joint 未通过验证，supervised、gray 进入留出。supervised 的 DSEC / EventScape 短窗为 19.410 / 18.688 dB，LPIPS-VGG 为 .5287 / .4812。gray 为 20.020 / 18.498 dB，外推 3 帧为 15.917 dB，高于 supervised 的 14.793。验证首选和留出分开记录，保留全零、权重与逐窗哈希。[交接与复算](nextplan/1208.md) · [SHARP 方法专题](readnotes/47_SHARP_EPF3DGSS_1208.md)

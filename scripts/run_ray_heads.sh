@@ -6,7 +6,12 @@ run=/data/userwj/epf-runs
 deps=/data/userwj/projects/epf-deps
 work="$run/ray_heads_1208"
 arm=${1:?heatmap, frequency, surface, plane or control}
+extra=()
 case "$arm" in
+    depth) gpu=0; head=ray_depth; lock=0-pixel-transfer ;;
+    gray) gpu=1; head=ray_gray; lock=1-pixel-transfer; extra=(--source-raster-weight .5) ;;
+    joint) gpu=0; head=ray_joint; lock=0; extra=(--source-raster-weight .5) ;;
+    supervised) gpu=1; head=ray_joint; lock=1; extra=(--source-raster-weight .5 --ray-alpha-weight .02 --lpips-weight .1) ;;
     surface) gpu=0; head=ray_surface; lock=0 ;;
     plane) gpu=1; head=ray_plane; lock=1 ;;
     heatmap) gpu=0; head=ray_heatmap; lock=0-pixel-transfer ;;
@@ -25,6 +30,10 @@ sha256sum "$geometry" "$run/dsec_temporal_cameras/"{train,val,test}.json "$run/e
 fit() {
     local phase=$1
     shift
+    if [[ "$phase" != reload ]]; then
+        set -- "$@" "${extra[@]}"
+        case "$arm" in depth|gray|joint|supervised) set -- "$@" --report-source-depth ;; esac
+    fi
     python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fields" "$geometry" "$work/${arm}_$phase" \
         --eventscape-root /data/userwj/datasets/EventScape --eventscape-cameras "$run/eventscape_rgbd_cameras" \
         --dsec-temporal-cameras "$run/dsec_temporal_cameras" --geometry predicted --known-source-intrinsics \
@@ -42,7 +51,7 @@ for x,y in zip(a,b):
     assert all(x[k]==y[k] for k in ('sequence','frame','matched_gaussian_count','zero_gaussian_count'))
     assert all(abs(x[k]-y[k])<.002 for k in ('matched_psnr','zero_psnr'))
 PY
-if [[ "$arm" == surface || "$arm" == plane ]]; then
+if [[ "$arm" =~ ^(surface|plane|depth|gray|joint|supervised)$ ]]; then
     python - "$work" "$arm" <<'PYTEST'
 import json, sys
 from pathlib import Path
@@ -52,6 +61,19 @@ initial = json.loads((path/'initial_parameters.json').read_text())
 base = json.loads((root/'heatmap_train/initial_parameters.json').read_text())
 assert all(initial[k]==v for k,v in base.items())
 rows = [json.loads(line) for line in (path/'train.jsonl').read_text().splitlines()]
+if arm not in ('surface','plane'):
+    plane = root/'plane_smoke'
+    assert all(initial[k]==v for k,v in json.loads((plane/'initial_parameters.json').read_text()).items())
+    a,b = [json.loads((p/'val_000000.json').read_text()) for p in (plane,path)]
+    assert max(abs(x[k]-y[k]) for x,y in zip(a,b,strict=True) for k in ('matched_psnr','zero_psnr'))<.002
+    for name in ('disparity','radiance'):
+        if any(k.startswith('gs_head.'+name+'.') for k in initial):
+            assert any(v>0 for r in rows for k,v in r.get('parameter_grad_norms',{}).items()
+                       if k.startswith('gs_head.'+name+'.'))
+    if arm!='depth':
+        assert any(r['aligned_source_pixels']>0 for r in rows)
+    if arm=='supervised':
+        assert all(r['ray_alpha_loss']>=0 and r['lpips_loss']>0 for r in rows)
 for branch in ('geometry','texture'):
     assert any(v>0 for r in rows for k,v in r.get('parameter_grad_norms',{}).items()
                if k.startswith('gs_head.background.'+branch+'.'))

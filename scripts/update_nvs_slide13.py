@@ -30,7 +30,7 @@ def set_text(shape, text):
         span.text = ''
 
 
-def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=None):
+def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=None, layers=None):
     table = slide.find('.//' + DRAWING + 'tbl')
     header, subheader, *old = table.findall(DRAWING + 'tr')
     direct_template, epf_template = map(deepcopy, old[:2])
@@ -40,12 +40,20 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
     subheader.set('h', '240000')
     row_height = 170000 if head224 is not None else (
         180000 if head is not None else (190000 if rgb is not None else 220000))
+    if layers is not None:
+        row_height = 134000 if "supervised" in layers["arms"] else 146000
     row_count = 0
     groups = list(GROUPS)
     if head is not None:
         groups.insert(2, ('短窗 · 预测源位姿', 'head', 'EPF 504 原头'))
+    if layers is not None:
+        groups.insert(3, ('短窗 · 随机初始化', 'layers', 'EPF 504 八叉树'))
     for protocol, key, baseline in groups:
         labels = list(EA3D_TABLE_2) if key == 'paper' else [baseline, '224', '504']
+        if key == 'layers':
+            labels = [baseline, '504 远表面', '504 远平面']
+            if 'supervised' in layers['arms']:
+                labels.extend(('504 灰度', '504 联合监督'))
         if key == 'short' and rgb is not None:
             labels.extend(('224（原损失）','504（原损失）'))
         if key == 'head':
@@ -67,7 +75,10 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                 if key == 'paper':
                     values.extend(EA3D_TABLE_2[label] if domain == 'dsec' else ['—'] * 3)
                     continue
-                if key == 'head':
+                if key == 'layers':
+                    group = {label_name: layers['arms'][arm][domain]['scores']
+                             for label_name,arm in zip(labels,('control','surface','plane','gray','supervised')[:len(labels)],strict=True)}
+                elif key == 'head':
                     group = {baseline: head['holdout'][domain]['control'],
                              labels[1]: head['holdout'][domain]['pixel']}
                     if head224 is not None:
@@ -98,7 +109,7 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                 for paragraph in body.findall(DRAWING + 'p')[1:]:
                     body.remove(paragraph)
                 for props in body.findall('.//' + DRAWING + 'rPr'):
-                    props.set('sz', '1030' if head224 is not None else '1100')
+                    props.set('sz', '840' if layers is not None else ('1030' if head224 is not None else '1100'))
                 if head224 is not None:
                     props = cell.find(DRAWING + 'tcPr')
                     props.set('marT', '3000')
@@ -110,7 +121,7 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
             frame.find('{*}xfrm/' + DRAWING + 'ext').set('cy', str(2*240000 + row_count*row_height))
 
 
-def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=None):
+def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=None, layers=None):
     if head is not None and (not head['selected'] or 'pixel' not in head):
         raise ValueError('The pixel-first head must pass validation before displaying holdout scores')
     if head224 is not None and (head is None or not head224['selected']
@@ -134,13 +145,17 @@ def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=
         if strict_pixels is not None:
             text['TextBox 8'] = strict_pixels.get(
                 'caption', '严格留出用两档像素属性头。DSEC Thun 4 个未来查询，EventScape 8 个，亮度校正用于评分。')
+        if layers is not None:
+            if head224 is None or layers['selected_on_validation'] != 'plane':
+                raise ValueError('Expected the paired 224/504 table and validated far-plane choice')
+            text['TextBox 9'] = '短窗用标定内参，DSEC 21 窗、EventScape 463 窗。随机初始化组用预测位姿，各训 12k。'
         for shape in slide.findall('.//{*}sp'):
             name = shape.find('.//{*}cNvPr').get('name')
             if name in text:
                 set_text(shape, text.pop(name))
         if text:
             raise ValueError(f'Slide layout changed. Missing shapes: {list(text)}')
-        table_rows(slide, data, rgb, head, head224, strict_pixels)
+        table_rows(slide, data, rgb, head, head224, strict_pixels, layers)
         with ZipFile(output, 'w') as result:
             for member in source.infolist():
                 result.writestr(member, etree.tostring(slide, encoding='UTF-8', xml_declaration=True)
@@ -155,6 +170,7 @@ if __name__ == '__main__':
     parser.add_argument('--head-holdout-audit',type=Path)
     parser.add_argument('--head224-holdout-audit',type=Path)
     parser.add_argument('--strict-pixel-audit',type=Path)
+    parser.add_argument('--layers-holdout',type=Path)
     args = parser.parse_args()
     if args.deck.resolve() == args.output.resolve():
         parser.error('Use a separate output file')
@@ -162,4 +178,5 @@ if __name__ == '__main__':
     head = json.loads(args.head_holdout_audit.read_text()) if args.head_holdout_audit else None
     head224 = json.loads(args.head224_holdout_audit.read_text()) if args.head224_holdout_audit else None
     strict = json.loads(args.strict_pixel_audit.read_text()) if args.strict_pixel_audit else None
-    update(args.deck, json.loads(args.results.read_text()), args.output, rgb, head, head224, strict)
+    layers = json.loads(args.layers_holdout.read_text()) if args.layers_holdout else None
+    update(args.deck, json.loads(args.results.read_text()), args.output, rgb, head, head224, strict, layers)

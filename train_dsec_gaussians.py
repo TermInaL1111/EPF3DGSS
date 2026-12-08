@@ -23,7 +23,7 @@ from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle, masked_source_raster_metrics
 from query_rasters import write_query_rasters
 from octree_allocation import ALLOCATION_MODES
-from ray_gaussians import RAY_HEADS
+from ray_gaussians import GRAY_HEADS, RAY_HEADS
 from voxel_gaussians import (EVENT_APPEARANCE_HEAD, FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, PIXEL_ATTRIBUTES_HEAD, SOURCE_RASTER_HEAD, SPARSE_CONTEXT_HEAD,
                              SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD,
@@ -439,7 +439,7 @@ def run(args, data, checkpoint, test, dsec_train=()):
             else:
                 geometry_check.update({key: cloud[key] for key in ('centers', 'source_depth', 'rotation', 'translation')})
         coverage = None
-        if (frozen_validation or model.depth_gauge is not None or args.report_source_depth) and not empty:
+        if (frozen_validation or model.depth_gauge is not None or (args.report_source_depth and (not training or args.head not in RAY_HEADS))) and not empty:
             cap = 50 if item[0].startswith(('zurich_', 'thun_', 'interlaken_')) else 200
             support = torch.isfinite(depth) & (depth >= .1) & (depth <= cap)
             coverage = {'source_depth_pixels': int(support.sum())}
@@ -449,6 +449,10 @@ def run(args, data, checkpoint, test, dsec_train=()):
                     raise ValueError(f'Invalid source depth predictions in {item}')
                 coverage.update({f'source_depth_{key}': value for key, value in depth_scores(estimate, truth).items()})
                 coverage['source_depth_metric_absrel'] = float(((estimate-truth).abs()/truth).mean())
+                if 'render_depth' in cloud:
+                    refined = cloud['render_depth'][support]
+                    coverage.update({f'render_depth_{key}': value for key,value in depth_scores(refined,truth).items()})
+                    coverage['render_depth_metric_absrel'] = float(((refined-truth).abs()/truth).mean())
         if leaf_allocation is not None:
             if coverage is None:
                 coverage = {}
@@ -459,7 +463,11 @@ def run(args, data, checkpoint, test, dsec_train=()):
             # half-integer centers, so move the raster principal point only.
             render_k = k.clone()
             render_k[..., :2, 2] += .5
-        if args.source_camera_control:
+        if training and args.ray_alpha_weight:
+            image,alpha = render(cloud,query,render_k,return_alpha=True)
+            alpha_loss = -alpha.float().clamp(1e-5, 1).log().mean()
+            coverage = dict(coverage or {}, ray_alpha_loss=alpha_loss)
+        elif args.source_camera_control:
             image,alpha = render(cloud,query,render_k,return_alpha=True)
             coverage = dict(alpha_mean=float(alpha.mean()),
                             alpha_covered_fraction=float((alpha>=.5).float().mean()))
@@ -767,6 +775,8 @@ def run(args, data, checkpoint, test, dsec_train=()):
             _,ssim = gray_metrics(image,gray)
             loss = (1-args.ssim_weight)*l1 + args.ssim_weight*(1-ssim.mean())
             squared_error = gradient_error = None
+            if args.ray_alpha_weight:
+                loss = loss + args.ray_alpha_weight * train_coverage['ray_alpha_loss']
             if args.mse_weight:
                 squared_error = (image-gray).float().square().mean()
                 loss = loss + args.mse_weight*squared_error
@@ -797,6 +807,8 @@ def run(args, data, checkpoint, test, dsec_train=()):
             with (args.out/'train.jsonl').open('a') as stream:
                 row = dict(step=step, sequence=item[0], frame=item[1],
                            loss=float(loss.detach()), grad_norm=float(norm))
+                if args.ray_alpha_weight:
+                    row['ray_alpha_loss'] = float(train_coverage['ray_alpha_loss'].detach())
                 if args.dsec_span_training and item[0].startswith('DSEC-span/'):
                     row['sources'], row['target'] = data[item[0]].sample_frames(item[1])
                 if gauge_training:
@@ -901,6 +913,9 @@ def run(args, data, checkpoint, test, dsec_train=()):
 
 def main(args):
     frozen_validation = args.validation_only and args.steps == 0
+    if not np.isfinite(args.ray_alpha_weight) or args.ray_alpha_weight < 0 or (
+            args.ray_alpha_weight and not (args.head == 'ray_joint' and args.validation_only and args.steps)):
+        raise ValueError('Coverage supervision requires joint ray training')
     if args.save_query_rasters and (args.steps or not args.init_head):
         raise ValueError('Query raster export requires a frozen evaluation checkpoint')
     if args.fixed_gs_pyramid and (args.image_size != 504 or args.head != 'octree_pixel_visibility_only'):
@@ -920,8 +935,9 @@ def main(args):
                     args.mse_weight, args.gradient_weight, args.rgb_teacher_weight))):
         raise ValueError('Source-raster training requires the frozen mixed temporal visibility head')
     joint_source_supervision = (
-        args.head in ('octree_pixel_visibility_only', EVENT_APPEARANCE_HEAD)
-        and args.init_head and args.steps and args.validation_only and args.geometry == 'predicted'
+        ((args.head in ('octree_pixel_visibility_only', EVENT_APPEARANCE_HEAD) and args.init_head)
+         or (args.head in GRAY_HEADS and not args.init_head))
+        and args.steps and args.validation_only and args.geometry == 'predicted'
         and args.known_source_intrinsics and args.target_offset == 4
         and args.dsec_temporal_cameras and args.eventscape_cameras
         and not any((args.source_view_weight, args.leaf_color_weight, args.depth_gauge_training, args.boundary,
@@ -1014,8 +1030,9 @@ def main(args):
         raise ValueError('DSEC span supervision requires frozen geometry training and an explicit source policy')
     if args.dsec_span_replace and not (args.dsec_span_training and span_head_training):
         raise ValueError('DSEC span replacement requires mixed pixel-attribute head training')
-    if args.report_source_depth and not (args.dsec_temporal_cameras and args.eventscape_root and args.init_head):
-        raise ValueError('Source depth reporting requires frozen mixed temporal evaluation')
+    if args.report_source_depth and not (args.dsec_temporal_cameras and args.eventscape_root and
+            (args.init_head or (args.head in RAY_HEADS and args.validation_only and args.known_source_intrinsics))):
+        raise ValueError('Source depth reporting requires a mixed temporal checkpoint or ray-head validation')
     if args.leaf_allocation_study and (
             not args.init_head or args.steps or not args.known_source_intrinsics or args.head not in VISIBILITY_HEADS
             or args.feature_swap or args.metric_boundary_comparison or not args.report_source_depth):
@@ -1170,6 +1187,8 @@ def main(args):
         config.pop('feature_resolution')
     if not args.photometric_oracle:
         config.pop('photometric_oracle')
+    if not args.ray_alpha_weight:
+        config.pop('ray_alpha_weight')
     if not args.lpips_weight:
         config.pop('lpips_weight')
     for key in ('mse_weight','gradient_weight','color_head_only','leaf_color_weight','leaf_position_only',
@@ -1320,6 +1339,7 @@ if __name__=='__main__':
     parser.add_argument('--preserve-boundary-scale', action='store_true')
     parser.add_argument('--event-leaves', action='store_true', help='Use event priority for octree selection')
     parser.add_argument('--lpips',action='store_true',help='Report VGG and AlexNet LPIPS during validation')
+    parser.add_argument('--ray-alpha-weight',type=float,default=0.)
     parser.add_argument('--lpips-weight',type=float,default=0.,help='Train with additional VGG LPIPS supervision')
     parser.add_argument('--init-head',type=Path,help='Start from a trained head with identical frozen geometry')
     parser.add_argument('--feature-swap',type=Path,help='Diagnose recurrent DVLT Gaussian features from this donor scene')
