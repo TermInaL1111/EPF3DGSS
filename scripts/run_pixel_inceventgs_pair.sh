@@ -15,8 +15,22 @@ if [[ ${2:-} == spare-slot ]]; then lock="$run/epf-gpu$gpu-pixel-transfer.lock";
 exec 9>"$lock"
 flock 9
 scope=${3:-strict-pair}
-if [[ "$scope" == strict-pair-224 ]]; then work="$run/nvs_head_224_1207"; fi
+if [[ "$scope" == strict-pair-224 || "$scope" == validation-gauge-224 || "$scope" == strict-gauge-224 ]]; then
+    work="$run/nvs_head_224_1207"
+fi
 python -c 'import json,sys; report = json.load(open(sys.argv[1])); sys.exit(not (report["selected"] and "pixel" in report))' "$work/validation_audit.json"
+if [[ "$scope" == validation-gauge-* ]]; then
+    folder="$work/inceventgs_gauge_validation"
+    mkdir -p "$folder"
+    for clip in dsec_zurich_01_a_2 dsec_zurich_01_b_2 dsec_zurich_city_01_c_2; do
+        prefix=14
+        if [[ "$clip" == dsec_zurich_city_01_c_2 ]]; then prefix=28; fi
+        python -u evaluate_inceventgs_pair.py "$run/inceventgs/$clip" "$run/inceventgs/${clip}_holdout$prefix" \
+            "$EPF_DSEC" "$EPF_ASSETS" "$work/pixel_train/step_012000.pt" "$folder/$clip.json" "$folder/$clip.png" \
+            --zero-control --audit-orientation-gauge
+    done
+    exit 0
+fi
 if [[ "$scope" == validation-views || "$scope" == validation-views-extended ]]; then
     counts=(13 7 4)
     clips=(dsec_zurich_01_a_2 dsec_zurich_01_b_2)
@@ -39,15 +53,23 @@ if [[ "$scope" == validation-views || "$scope" == validation-views-extended ]]; 
     done
     exit 0
 fi
-[[ "$scope" == strict-pair || "$scope" == strict-pair-224 ]]
-for arm in control pixel; do
+arms=(control pixel)
+options=(--zero-control)
+if [[ "$scope" == strict-gauge-224 || "$scope" == strict-gauge-504 ]]; then
+    arms=(pixel)
+    options+=(--audit-orientation-gauge all)
+else
+    [[ "$scope" == strict-pair || "$scope" == strict-pair-224 ]]
+fi
+for arm in "${arms[@]}"; do
     folder="$work/inceventgs_pair_holdout/$arm"
+    if [[ "${#options[@]}" -gt 1 ]]; then folder="$work/inceventgs_gauge_holdout"; fi
     mkdir -p "$folder"
     for clip in dsec_thun_00_a_2 eventscape_town05_seq0_0 eventscape_town05_seq1_0; do
         dataset="$EPF_DSEC"
         if [[ "$clip" == eventscape_* ]]; then dataset=/data/userwj/datasets/EventScape/Town05_test.zip; fi
         python -u evaluate_inceventgs_pair.py "$run/inceventgs/$clip" "$run/inceventgs/${clip}_holdout14" \
             "$dataset" "$EPF_ASSETS" "$work/${arm}_train/step_012000.pt" "$folder/$clip.json" "$folder/$clip.png" \
-            --zero-control
+            "${options[@]}"
     done
 done

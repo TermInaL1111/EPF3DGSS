@@ -39,6 +39,22 @@ def similarity(prediction, reference):
     return scale, rotation, translation, errors
 
 
+def orientation_similarity(prediction, reference):
+    """Set the gauge rotation from the source camera axes, then fit center scale."""
+    basis = reference[:, :3, :3] @ prediction[:, :3, :3].transpose(0, 2, 1)
+    left, _, right = np.linalg.svd(basis.mean(0))
+    signs = np.array([1., 1., np.linalg.det(left @ right)])
+    rotation = (left * signs) @ right
+    p, r = prediction[:, :3, 3], reference[:, :3, 3]
+    x, y = p - p.mean(0), r - r.mean(0)
+    scale = float(((x @ rotation.T) * y).sum() / np.square(x).sum())
+    if not np.isfinite(scale) or scale <= 0:
+        raise ValueError('Could not fit a positive scale with the source camera orientation gauge')
+    translation = r.mean(0) - scale * (rotation @ p.mean(0))
+    errors = np.linalg.norm(scale * p @ rotation.T + translation - r, axis=1)
+    return scale, rotation, translation, errors
+
+
 def query_in_method_frame(queries, rotation, translation, scale):
     result = queries.copy()
     result[:, :3, :3] = rotation.T @ queries[:, :3, :3]
@@ -243,17 +259,24 @@ def evaluate(args):
         if count != used_events:
             raise ValueError('Zero control must use identical source intervals')
         arms.append(('epf_zero', empty, options, poses, elapsed, positions))
-    for name, cloud, options, prediction, seconds, ids in arms:
+    orientation_gauge = getattr(args, 'audit_orientation_gauge', False)
+    evaluations = [(arm, False) for arm in arms]
+    if orientation_gauge:
+        evaluations.extend((arm, True) for arm in arms if orientation_gauge == 'all' or arm[0] != 'inceventgs')
+    epf_alignment = {}
+    for (method, cloud, options, prediction, seconds, ids), use_orientations in evaluations:
+        name = f'{method}_orientation_gauge' if use_orientations else method
         # Hold query cameras fixed for the event ablation. An all-zero
         # trajectory can be degenerate and cannot establish a camera gauge.
-        if name == 'epf_zero':
-            scale, rotation, translation = epf_alignment
+        if method == 'epf_zero':
+            scale, rotation, translation = epf_alignment[use_orientations]
             errors = np.linalg.norm(scale * prediction[:, :3, 3] @ rotation.T
                                     + translation - refs[ids, :3, 3], axis=1)
         else:
-            scale, rotation, translation, errors = similarity(prediction, refs[ids])
-            if name == 'epf':
-                epf_alignment = scale, rotation, translation
+            fit = orientation_similarity if use_orientations else similarity
+            scale, rotation, translation, errors = fit(prediction, refs[ids])
+            if method == 'epf':
+                epf_alignment[use_orientations] = scale, rotation, translation
         query = query_in_method_frame(queries,rotation,translation,scale)
         rendered = render(cloud,options,query,k,w,h)
         raw_images[name] = rendered.cpu().numpy()
@@ -284,6 +307,8 @@ def evaluate(args):
                 log_affine_metrics='one EventNeRF gamma/log transform per method and scene; pooled PSNR, '
                 '7x7 uniform SSIM and LPIPS Alex/VGG after correction',
                 source_alignment='Sim(3) fit on fitted source centers only, query poses transformed into model gauge',
+                **({'orientation_gauge_alignment': 'Rotation from fit-prefix camera axes; scale and shift from source centers'}
+                   if orientation_gauge else {}),
                 **({'epf_gaussian_source_frames': [fitted['frame_ids'][positions[i]] for i in
                         gaussian_view_indices(len(positions), args.epf_gs_view_count)]}
                    if getattr(args, 'epf_gs_view_count', None) is not None else {}),
@@ -300,6 +325,8 @@ if __name__ == '__main__':
     parser.add_argument('--zero-control', action='store_true', help='Also score a zero voxel input using the real-event EPF query cameras')
     parser.add_argument('--epf-gs-view-count', type=int,
                         help='Keep all EPF recurrent inputs but use only this many views for Gaussian decoding')
+    parser.add_argument('--audit-orientation-gauge', nargs='?', const='epf', choices=('epf', 'all'),
+                        help='Also render with a camera-axis fit on the same source prefix')
     args = parser.parse_args()
     result = evaluate(args)
     args.out.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')

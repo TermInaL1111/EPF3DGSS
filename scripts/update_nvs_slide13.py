@@ -124,7 +124,8 @@ def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=
         if head224 is not None:
             text['TextBox 9'] = '预测源位姿四组共用初值与训练窗，各训 12k。参考源位姿的原损失对照另各训 12k。'
         if strict_pixels is not None:
-            text['TextBox 8'] = '严格留出用两档像素属性头。DSEC Thun 4 个未来查询，EventScape 8 个，亮度校正用于评分。'
+            text['TextBox 8'] = strict_pixels.get(
+                'caption', '严格留出用两档像素属性头。DSEC Thun 4 个未来查询，EventScape 8 个，亮度校正用于评分。')
         for shape in slide.findall('.//{*}sp'):
             name = shape.find('.//{*}cNvPr').get('name')
             if name in text:
