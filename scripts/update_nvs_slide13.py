@@ -10,7 +10,13 @@ from lxml import etree
 
 SLIDE = 'ppt/slides/slide13.xml'
 DRAWING = '{http://schemas.openxmlformats.org/drawingml/2006/main}'
+EA3D_TABLE_2 = {
+    'E-NeRF': ('15.52', '0.622', '0.503'),
+    'Event-3DGS': ('14.63', '0.605', '0.518'),
+    'EA3D': ('24.89', '0.792', '0.211'),
+}
 GROUPS = [
+    ('论文 · 两视图', 'paper', 'E-NeRF'),
     ('短窗 · 参考源位姿', 'short', 'EvGGS'),
     ('严格留出 · 直接灰度', 'direct', 'IncEventGS'),
     ('严格留出 · 亮度校正', 'log_affine', 'IncEventGS'),
@@ -30,16 +36,16 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
     direct_template, epf_template = map(deepcopy, old[:2])
     for row in old:
         table.remove(row)
-    header.set('h', '280000')
-    subheader.set('h', '280000')
-    row_height = 200000 if head224 is not None else (
-        225000 if head is not None else (267000 if rgb is not None else 328000))
+    header.set('h', '240000')
+    subheader.set('h', '240000')
+    row_height = 170000 if head224 is not None else (
+        180000 if head is not None else (190000 if rgb is not None else 220000))
     row_count = 0
     groups = list(GROUPS)
     if head is not None:
-        groups.insert(1, ('短窗 · 预测源位姿', 'head', 'EPF 504 原头'))
+        groups.insert(2, ('短窗 · 预测源位姿', 'head', 'EPF 504 原头'))
     for protocol, key, baseline in groups:
-        labels = [baseline, '224', '504']
+        labels = list(EA3D_TABLE_2) if key == 'paper' else [baseline, '224', '504']
         if key == 'short' and rgb is not None:
             labels.extend(('224（原损失）','504（原损失）'))
         if key == 'head':
@@ -56,8 +62,11 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                 cells[0].set('rowSpan', str(len(labels)))
             else:
                 cells[0].set('vMerge', '1')
-            values = [protocol if label == baseline else '', label if label == baseline else f'EPF {label}']
+            values = [protocol if label == baseline else '', label if key == 'paper' or label == baseline else f'EPF {label}']
             for domain in ('dsec', 'eventscape'):
+                if key == 'paper':
+                    values.extend(EA3D_TABLE_2[label] if domain == 'dsec' else ['—'] * 3)
+                    continue
                 if key == 'head':
                     group = {baseline: head['holdout'][domain]['control'],
                              labels[1]: head['holdout'][domain]['pixel']}
@@ -89,16 +98,16 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                 for paragraph in body.findall(DRAWING + 'p')[1:]:
                     body.remove(paragraph)
                 for props in body.findall('.//' + DRAWING + 'rPr'):
-                    props.set('sz', '1150' if head224 is not None else '1250')
+                    props.set('sz', '1030' if head224 is not None else '1100')
                 if head224 is not None:
                     props = cell.find(DRAWING + 'tcPr')
-                    props.set('marT', '9144')
-                    props.set('marB', '9144')
+                    props.set('marT', '3000')
+                    props.set('marB', '3000')
                 set_text(cell, value)
             table.append(row)
     for frame in slide.findall('.//{*}graphicFrame'):
         if frame.find('.//' + DRAWING + 'tbl') is not None:
-            frame.find('{*}xfrm/' + DRAWING + 'ext').set('cy', str(2*280000 + row_count*row_height))
+            frame.find('{*}xfrm/' + DRAWING + 'ext').set('cy', str(2*240000 + row_count*row_height))
 
 
 def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=None):
@@ -111,18 +120,17 @@ def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=
         slide = etree.fromstring(source.read(SLIDE))
         text = {
             'TextBox 3': '224 与 504 输入下的新视角合成',
-            'TextBox 5': '表 2   DSEC / EventScape（PSNR / SSIM / LPIPS-VGG）',
-            'TextBox 7': '短窗使用参考源位姿与标定内参。DSEC 21 窗，EventScape 463 窗。',
+            'TextBox 5': '表 2   DSEC / EventScape（PSNR / SSIM / LPIPS）',
+            'TextBox 7': '论文三行引自 EA3D 表 2，DSEC 两视图、含图像监督，LPIPS 按原表。本地使用 VGG。',
             'TextBox 8': '严格留出仅用未见序列。DSEC Thun 4 个未来查询，EventScape 8 个。亮度校正仅用于评分。',
             'TextBox 9': '短窗与留出使用各自的高斯头。504 由对应 224 权重续训 12k 步。',
         }
         if rgb is not None:
             text['TextBox 9'] = '原损失对照从同一高斯头各训 12k。其余 EPF 504 从对应 224 权重续训 12k。'
         if head is not None:
-            text['TextBox 7'] = '短窗统一用标定内参，DSEC 21 窗、EventScape 463 窗。两组短窗的源位姿条件见表。'
             text['TextBox 9'] = '504 像素属性对照同初值、同损失各训 12k。原损失对照同初值各训 12k。'
         if head224 is not None:
-            text['TextBox 9'] = '预测源位姿四组共用初值与训练窗，各训 12k。参考源位姿的原损失对照另各训 12k。'
+            text['TextBox 9'] = '短窗用标定内参，DSEC 21 窗、EventScape 463 窗。预测位姿四组各训 12k。'
         if strict_pixels is not None:
             text['TextBox 8'] = strict_pixels.get(
                 'caption', '严格留出用两档像素属性头。DSEC Thun 4 个未来查询，EventScape 8 个，亮度校正用于评分。')

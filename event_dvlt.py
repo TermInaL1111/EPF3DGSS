@@ -10,6 +10,7 @@ from dvlt.common.rays import rays_to_pose
 from dvlt.common.rotation import mat_to_quat
 from gsplat import rasterization
 from qk_band_adapter import QKBandAdapter, global_attention
+from ray_gaussians import RAY_HEADS
 from voxel_gaussians import (EVENT_APPEARANCE_HEAD, FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, PIXEL_ATTRIBUTES_HEAD, SOURCE_RASTER_HEAD, SPARSE_CONTEXT_HEAD,
                              SUBPIXEL_FREQUENCY_HEAD, SUBPIXEL_HEAD,
@@ -167,6 +168,10 @@ class EventDVLT(nn.Module):
             from voxel_gaussians import VoxelGaussianHead
 
             head = VoxelGaussianHead(octree=kind == "octree")
+        elif kind in RAY_HEADS:
+            from ray_gaussians import RayGaussians
+
+            head = RayGaussians(kind)
         elif kind == 'vg2gt':
             from vg2gt_gaussians import SelfSplittingVoxelGaussianHead
 
@@ -280,7 +285,7 @@ class EventDVLT(nn.Module):
         if (event_leaf_ranking or matched_leaf_budget) and (self.head_type != 'octree' or depth_refinement is None):
             raise ValueError('Event leaf ranking requires an octree head and boundary predictions')
         leaf_scores = None
-        use_voxels = self.head_type in ('voxel', 'octree', 'octree_pixel', *VISIBILITY_HEADS, 'octree_pixel_center', 'octree_pixel_fine', 'octree_pixel_deep', 'vg2gt', 'vg2gt_pixel', 'vg2gt_octree')
+        use_voxels = self.head_type in ('voxel', 'octree', 'octree_pixel', *VISIBILITY_HEADS, *RAY_HEADS, 'octree_pixel_center', 'octree_pixel_fine', 'octree_pixel_deep', 'vg2gt', 'vg2gt_pixel', 'vg2gt_octree')
         if use_voxels and (steps < 4 or calibrated_geometry is not None):
             raise ValueError('The voxel head requires predicted depth and at least four recurrent steps')
         if gaussian_features is not None and not use_voxels:
@@ -375,10 +380,10 @@ class EventDVLT(nn.Module):
             points = center.flatten(1,2)
             valid = torch.isfinite(points).all(-1) & (depth.reshape(b,-1) > 0)
             confidence = None
-            if self.head_type in ('octree', 'octree_pixel', *VISIBILITY_HEADS, 'octree_pixel_center', 'octree_pixel_fine', 'octree_pixel_deep', 'vg2gt_octree'):
+            if self.head_type in ('octree', 'octree_pixel', *VISIBILITY_HEADS, *RAY_HEADS, 'octree_pixel_center', 'octree_pixel_fine', 'octree_pixel_deep', 'vg2gt_octree'):
                 confidence = resize(depth_confidence.reshape(b*s,1,h,w).float()).reshape(b,-1)
             view_args = {}
-            if self.head_type in VISIBILITY_HEADS:
+            if self.head_type in VISIBILITY_HEADS + RAY_HEADS:
                 pose = relative.float().clone()
                 pose[..., :3, 3] *= translation_scale
                 support = None

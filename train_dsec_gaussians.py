@@ -23,6 +23,7 @@ from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle, masked_source_raster_metrics
 from query_rasters import write_query_rasters
 from octree_allocation import ALLOCATION_MODES
+from ray_gaussians import RAY_HEADS
 from voxel_gaussians import (EVENT_APPEARANCE_HEAD, FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, PIXEL_ATTRIBUTES_HEAD, SOURCE_RASTER_HEAD, SPARSE_CONTEXT_HEAD,
                              SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD,
@@ -581,7 +582,8 @@ def run(args, data, checkpoint, test, dsec_train=()):
         for index,item in enumerate(windows):
             row = dict(sequence=item[0], frame=item[1])
             domain = 'eventscape' if item[0].startswith('Town') else 'dsec'
-            identified = feature_donor is not None or model.depth_gauge is not None or args.report_source_depth
+            identified = (feature_donor is not None or model.depth_gauge is not None or args.report_source_depth
+                          or (mixed and args.image_size == 504 and args.mse_weight))
             domain_preview = identified and domain not in previewed
             if identified:
                 sequence = data[item[0]]
@@ -1293,7 +1295,7 @@ if __name__=='__main__':
     parser.add_argument('--mvsec-validation-tail', type=float, default=0,
                         help='Fraction of one MVSEC training flight to reserve for internal validation')
     parser.add_argument('--geometry',choices=('calibrated','predicted'),required=True)
-    parser.add_argument('--head',choices=('legacy','fixed','voxel','octree','octree_pixel',*VISIBILITY_HEADS,'octree_pixel_center','octree_pixel_fine','octree_pixel_deep','vg2gt','vg2gt_pixel','vg2gt_octree'),
+    parser.add_argument('--head',choices=('legacy','fixed','voxel','octree','octree_pixel',*VISIBILITY_HEADS,*RAY_HEADS,'octree_pixel_center','octree_pixel_fine','octree_pixel_deep','vg2gt','vg2gt_pixel','vg2gt_octree'),
                         help='Defaults to fixed for predicted geometry from full-coverage distillation')
     parser.add_argument('--boundary', type=Path, help='Frozen EventScape temporal boundary checkpoint')
     parser.add_argument('--metric-boundary-comparison',type=Path,help='Evaluate metric and shape-only refinements on fixed test windows')
