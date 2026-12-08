@@ -29,7 +29,7 @@ def verify_rasters(folder, row, mode_scores):
     return target_hash
 
 
-def audit(replay, work, control, candidate, wide_only=False):
+def audit(replay, work, control, candidate, wide_only=False, in_place=False):
     arms = (control, candidate)
     roster = ROOT.parent / 'dsec_wide_nvs/cameras.json'
     manifest = read(roster)
@@ -43,7 +43,8 @@ def audit(replay, work, control, candidate, wide_only=False):
     targets = {}
     result = {'camera_manifest_sha256': digest(roster), 'arms': {}}
     for arm in arms:
-        folder = replay / arm
+        original = work / f'{arm}_holdout'
+        folder = original if in_place else replay / arm
         weight = work / f'{arm}_train/step_012000.pt'
         training = read(weight.with_name('config.json'))
         assert all('thun_00_a' not in training[split] for split in ('train', 'val'))
@@ -52,7 +53,7 @@ def audit(replay, work, control, candidate, wide_only=False):
             assert Path(read(folder/'config.json')['init_head']) == weight
             for domain, count in (('dsec', 21), ('eventscape', 463)):
                 name = f'val_test_{domain}.json'
-                a = index(read(work/f'{arm}_holdout'/name), count)
+                a = index(read(original/name), count)
                 b = index(read(folder/name), count)
                 assert a.keys() == b.keys()
                 for key, row in b.items():
@@ -87,6 +88,8 @@ if __name__ == '__main__':
     parser.add_argument('control')
     parser.add_argument('candidate')
     parser.add_argument('--wide-only', action='store_true')
+    parser.add_argument('--in-place', action='store_true',
+                        help='Audit rasters saved during the initial holdout in WORK/ARM_holdout')
     args = parser.parse_args()
-    report = audit(args.replay, args.work, args.control, args.candidate, args.wide_only)
+    report = audit(args.replay, args.work, args.control, args.candidate, args.wide_only, args.in_place)
     print(json.dumps(report, indent=2, allow_nan=False))
