@@ -656,3 +656,8 @@
 - 学术报告第 13 页恢复 EA3D 表 2 的 E-NeRF、Event-3DGS 和 EA3D 三行。三行取自表 18，EventScape 留空。检查了原 15 行本地数据、3 行引用值、表格边界和重新生成的内容。
 - 按用户指定移除 MVSplat 路线，停止对应进程。选择 OTG 风格热图定位与 AdaptSplat 风格跨视图高频注意力两种完整解码器。每个双源窗直接输出 153,600 个高斯，冻结 20k 事件几何，随机初始化解码器与特征投影。两组 24 步后重载的真实与全零事件 PSNR 最大偏差为 0，梯度和尺度已核验。热图头首次核对读取了未记录的源帧字段，改按序列、帧和高斯数复核，正式训练另记录源与目标帧。
 - GPU 0 热图、GPU 1 高频注意力，原八叉树像素头在 GPU 0 排队。每组同一 4,034 个混合窗、12k 更新、每 4k 保存，使用 DSEC 和 EventScape，固定验证 144 短窗与 72 长窗。运行入口为 scripts/run_ray_heads.sh，参数依次为 heatmap、frequency、control。服务器归档 /data/userwj/epf-runs/ray_heads_1208，启动记录见 results/ray_heads_1208/start。
+
+## 2026-12-08 射线高斯头和长窗覆盖
+
+- 随机初始化的八叉树像素属性头、热图头、高频注意力头各完成 12k。逐步训练顺序、投影层初始化、几何张量、标定尺度和相机清单复核通过。相对同起点原头，两种新头的 DSEC / EventScape 短窗 PSNR 分别变化 +0.871 / +0.280 和 +0.851 / +0.430 dB，Zurich 外推下降 0.318 和 0.587 dB。均未进入留出。等量长窗替换也因 DSEC 短窗下降 0.279 dB 未通过。 [逐窗数据](../results/ray_heads_1208/final/) · [长窗替换](../results/nvs_pixel_attributes_1207/span_replacement_final/validation_audit.json)
+- 72 窗渲染重放核对真实与全零 PSNR。外推时 α < 0.5 的像素占比从 8.99% 增至 19.59% / 25.83%。保留原热图前层，增加独立背景几何与纹理解码，局部远表面和远平面分别在 GPU 0 / 1 启动。各 192,000 个高斯，24 步后两个背景分支都有梯度，4 窗重载的真实与全零 PSNR 最大误差均为 0，正式预算各 12k。 [覆盖误差](../results/ray_heads_1208/coverage/summary.json) · [复算与选型](../scripts/audit_ray_heads.py) · [条件留出](../scripts/finish_ray_layers.sh)

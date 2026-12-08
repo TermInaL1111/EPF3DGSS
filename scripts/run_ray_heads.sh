@@ -5,8 +5,10 @@ source scripts/server_env.sh
 run=/data/userwj/epf-runs
 deps=/data/userwj/projects/epf-deps
 work="$run/ray_heads_1208"
-arm=${1:?heatmap, frequency or control}
+arm=${1:?heatmap, frequency, surface, plane or control}
 case "$arm" in
+    surface) gpu=0; head=ray_surface; lock=0 ;;
+    plane) gpu=1; head=ray_plane; lock=1 ;;
     heatmap) gpu=0; head=ray_heatmap; lock=0-pixel-transfer ;;
     frequency) gpu=1; head=ray_frequency; lock=1-pixel-transfer ;;
     control) gpu=0; head=octree_pixel_visibility_pixel_attributes; lock=0 ;;
@@ -40,8 +42,24 @@ for x,y in zip(a,b):
     assert all(x[k]==y[k] for k in ('sequence','frame','matched_gaussian_count','zero_gaussian_count'))
     assert all(abs(x[k]-y[k])<.002 for k in ('matched_psnr','zero_psnr'))
 PY
+if [[ "$arm" == surface || "$arm" == plane ]]; then
+    python - "$work" "$arm" <<'PYTEST'
+import json, sys
+from pathlib import Path
+root, arm = Path(sys.argv[1]), sys.argv[2]
+path = root / f'{arm}_smoke'
+initial = json.loads((path/'initial_parameters.json').read_text())
+base = json.loads((root/'heatmap_train/initial_parameters.json').read_text())
+assert all(initial[k]==v for k,v in base.items())
+rows = [json.loads(line) for line in (path/'train.jsonl').read_text().splitlines()]
+for branch in ('geometry','texture'):
+    assert any(v>0 for r in rows for k,v in r.get('parameter_grad_norms',{}).items()
+               if k.startswith('gs_head.background.'+branch+'.'))
+assert all(r['matched_gaussian_count']==192000 for r in json.loads((path/'val_000024.json').read_text()))
+PYTEST
+fi
 fit train --steps 12000 --save-every 4000 --val-limit 144 --mse-weight 1
 folder="$work/${arm}_train"
 python -u evaluate_dsec_wide_nvs.py epf "$EPF_DSEC" "$run/dsec_wide_nvs/cameras.json" \
     "$deps/fast-feature-fields" "$folder/step_012000.pt" "$folder/wide.json" --assets "$EPF_ASSETS" \
-    --report-source-geometry --preview "$folder/wide.png" --sequences zurich_city_01_{a,b,c,d,e,f}
+    --report-source-geometry --report-coverage --preview "$folder/wide.png" --sequences zurich_city_01_{a,b,c,d,e,f}

@@ -306,6 +306,11 @@ def epf_renderer(args):
                                           source_motion=source_motion)
 
         def views(query, k):
+            if args.report_coverage:
+                pairs = {label: render(cloud, query[None], k[None], return_alpha=True)
+                         for label, cloud in clouds.items()}
+                views.alpha = {key: v[1] for key, v in pairs.items()}
+                return {key: v[0].clamp(0, 1) for key, v in pairs.items()}
             return {label: render(cloud, query[None], k[None]).clamp(0, 1) for label, cloud in clouds.items()}
 
         return views, metadata
@@ -367,6 +372,8 @@ def evaluate(args):
         if not chain or set(chain)!=expected or not set(target_offsets).issubset(manifest['target_offsets']):
             raise ValueError('Expected the complete selected cohort and matching target times')
     build = epf_renderer(args) if args.method == 'epf' else evggs_renderer(args)
+    if args.report_coverage and args.method != 'epf':
+        raise ValueError('Coverage requires EPF renderer')
     perceptual = PerceptualMetrics('cuda')
     rows = []
     if args.save_query_rasters:
@@ -435,6 +442,13 @@ def evaluate(args):
                     for label, prediction in images.items():
                         psnr, ssim = gray_metrics(prediction, target)
                         scores[label] = dict(psnr=float(psnr[0]), ssim=float(ssim[0]), **perceptual(prediction, target))
+                        if args.report_coverage:
+                            alpha = views.alpha[label]
+                            low = alpha < .5
+                            error = (prediction - target).square()
+                            scores[label].update(mean_alpha=float(alpha.mean()), low_fraction=float(low.float().mean()),
+                                                 low_mse=float((error * low).mean()),
+                                                 covered_mse=float((error * ~low).mean()))
                     photometry = {}
                     if args.photometric_oracle:
                         labels = [label for label in ('epf_predicted', 'epf_reference', 'epf_zero') if label in images]
@@ -507,6 +521,7 @@ if __name__ == '__main__':
                         help='Report target-fitted brightness controls separately from raw NVS metrics')
     parser.add_argument('--geometry-controls', action='store_true',
                         help='Also isolate pose components, source depth and source depth scale')
+    parser.add_argument('--report-coverage', action='store_true', help='Report EPF alpha and split total MSE at alpha 0.5')
     parser.add_argument('--report-source-geometry', action='store_true',
                         help='Score predicted source depth, point map and relative pose on fixed labels')
     readouts = parser.add_mutually_exclusive_group()

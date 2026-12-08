@@ -5,7 +5,8 @@ import torch.nn.functional as F
 
 from voxel_gaussians import haar_high_bands
 
-RAY_HEADS = ('ray_heatmap', 'ray_frequency')
+LAYER_HEADS = ('ray_surface', 'ray_plane')
+RAY_HEADS = ('ray_heatmap', 'ray_frequency', *LAYER_HEADS)
 
 
 def conv(cin, cout, stride=1):
@@ -68,7 +69,7 @@ class RayGaussians(nn.Module):
         self.kind = kind
         self.encoder = nn.Sequential(conv(19, 32, 2), conv(32, 48, 2))
         self.context = nn.Sequential(conv(96, 64), conv(64, 48))
-        if kind == 'ray_heatmap':
+        if kind != 'ray_frequency':
             self.detector = nn.Conv2d(48, 16, 3, padding=1)
             self.descriptor = nn.Sequential(conv(48, 48), nn.Conv2d(48, 32*4, 1), nn.PixelShuffle(2))
         else:
@@ -76,6 +77,8 @@ class RayGaussians(nn.Module):
         self.attributes = nn.Sequential(conv(32, 32), nn.Conv2d(32, 9, 1))
         nn.init.normal_(self.attributes[-1].weight, std=.01)
         nn.init.zeros_(self.attributes[-1].bias)
+        if kind in LAYER_HEADS:
+            self.background = BackgroundLayer(kind)
 
     def forward(self, pyramid, appearance, points, valid, *, confidence, view_geometry, **kwargs):
         intrinsic, poses, source_depth, _ = view_geometry
@@ -94,7 +97,7 @@ class RayGaussians(nn.Module):
             desc, shift, residual = self.frequency_decoder(features, views)
         with torch.autocast(k.device.type, enabled=False):
             features = features.float()
-            if self.kind == 'ray_heatmap':
+            if self.kind != 'ray_frequency':
                 logits = F.pixel_shuffle(self.detector(features), 2)
                 weights = logits.softmax(1).permute(0, 2, 3, 1)
                 offsets = k.new_tensor([[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]])
@@ -112,8 +115,58 @@ class RayGaussians(nn.Module):
         quat = F.normalize(rotation + rotation.new_tensor([1., 0., 0., 0.]), dim=-1)
         count = views * (h//2) * (w//2)
         support = F.avg_pool2d(valid.float().reshape(-1, 1, h, w), 2).reshape(batch, count)
-        return dict(centers=centers.reshape(batch, count, 3),
+        cloud = dict(centers=centers.reshape(batch, count, 3),
                     scales=(scale.clamp(-3, 3).exp()*size).reshape(batch, count, 3),
                     quats=quat.reshape(batch, count, 4), gray=color.sigmoid().reshape(batch, count, 1),
                     opacity=(opacity + 1).sigmoid().reshape(batch, count)*support,
                     gaussian_count=torch.full((batch,), count, device=k.device, dtype=torch.long))
+
+        if self.kind in LAYER_HEADS:
+            back = self.background(features, depth, k, pose, wh, batch, valid)
+            for key in back:
+                cloud[key] = torch.cat((cloud[key], back[key]), dim=1)
+            cloud['gaussian_count'] = cloud['gaussian_count'] + back['centers'].shape[1]
+        return cloud
+
+
+class BackgroundLayer(nn.Module):
+    """Separate coarse geometry and texture decoders for disoccluded rays.
+
+    Inspired by SHARP's surface and base-depth initializers. The second layer
+    uses only predicted source depth and event features, including at test time.
+    """
+    def __init__(self, kind):
+        super().__init__()
+        self.kind = kind
+        self.context = nn.Sequential(conv(48, 64, 2), conv(64, 64, 2), conv(64, 64))
+        self.geometry = nn.Sequential(conv(112, 48), nn.Conv2d(48, 3, 1))
+        self.texture = nn.Sequential(conv(112, 48), conv(48, 32), nn.Conv2d(32, 9, 1))
+        for branch in (self.geometry, self.texture):
+            nn.init.zeros_(branch[-1].weight)
+            nn.init.zeros_(branch[-1].bias)
+
+    def forward(self, features, depth, k, pose, wh, batch, valid):
+        n, _, h, w = features.shape
+        context = F.interpolate(self.context(features), (h, w), mode='bilinear', align_corners=False)
+        fused = torch.cat((features, context), 1)
+        delta = self.geometry(fused).float().permute(0, 2, 3, 1)
+        attrs = self.texture(fused).float().flatten(2).transpose(1, 2)
+        scale, rotation, gray, opacity = attrs.split((3, 4, 1, 1), -1)
+        with torch.autocast(k.device.type, enabled=False):
+            cell_far = F.max_pool2d(depth, 4, 4)
+            if self.kind == 'ray_surface':
+                anchor = F.max_pool2d(cell_far, 3, 1, 1)
+            else:
+                # One scene-dependent far plane per source, behind the local surface.
+                far = cell_far.flatten(1).kthvalue(int(.95*h*w), dim=1).values
+                anchor = torch.maximum(cell_far, far[:, None, None, None])
+            uv = pixel_grid(h, w, k.device) + .5*delta[..., :2].tanh()/k.new_tensor([w, h])
+            z = anchor.permute(0, 2, 3, 1) * (1 + F.softplus(delta[..., 2:] - 2))
+            centers = unproject(uv, z, k, pose, wh)
+            size = z.flatten(1, 2) * (.625*wh[0]/w) / k[:, None, 0:1, 0]
+            quat = F.normalize(rotation + rotation.new_tensor([1., 0., 0., 0.]), dim=-1)
+            support = F.avg_pool2d(valid.float().reshape(n, 1, *depth.shape[-2:]), 4)
+            return dict(centers=centers.reshape(batch, -1, 3),
+                        scales=(size * scale.clamp(-3, 3).exp()).reshape(batch, -1, 3),
+                        quats=quat.reshape(batch, -1, 4), gray=gray.sigmoid().reshape(batch, -1, 1),
+                        opacity=opacity.sigmoid().reshape(batch, -1)*support.reshape(batch, -1))
