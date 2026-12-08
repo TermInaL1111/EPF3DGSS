@@ -24,7 +24,7 @@ def set_text(shape, text):
         span.text = ''
 
 
-def table_rows(slide, data, rgb=None, head=None):
+def table_rows(slide, data, rgb=None, head=None, head224=None):
     table = slide.find('.//' + DRAWING + 'tbl')
     header, subheader, *old = table.findall(DRAWING + 'tr')
     direct_template, epf_template = map(deepcopy, old[:2])
@@ -32,7 +32,8 @@ def table_rows(slide, data, rgb=None, head=None):
         table.remove(row)
     header.set('h', '280000')
     subheader.set('h', '280000')
-    row_height = 225000 if head is not None else (267000 if rgb is not None else 328000)
+    row_height = 200000 if head224 is not None else (
+        225000 if head is not None else (267000 if rgb is not None else 328000))
     row_count = 0
     groups = list(GROUPS)
     if head is not None:
@@ -43,6 +44,8 @@ def table_rows(slide, data, rgb=None, head=None):
             labels.extend(('224（原损失）','504（原损失）'))
         if key == 'head':
             labels = [baseline, '504 像素属性']
+            if head224 is not None:
+                labels.extend(('224 原头', '224 像素属性'))
         for label in labels:
             row_count += 1
             row = deepcopy(direct_template if label == baseline else epf_template)
@@ -58,6 +61,9 @@ def table_rows(slide, data, rgb=None, head=None):
                 if key == 'head':
                     group = {baseline: head['holdout'][domain]['control'],
                              labels[1]: head['holdout'][domain]['pixel']}
+                    if head224 is not None:
+                        group.update({labels[2]: head224['holdout'][domain]['control'],
+                                      labels[3]: head224['holdout'][domain]['pixel']})
                 else:
                     group = data[domain][key]
                 if key in ('direct', 'log_affine'):
@@ -86,9 +92,12 @@ def table_rows(slide, data, rgb=None, head=None):
             frame.find('{*}xfrm/' + DRAWING + 'ext').set('cy', str(2*280000 + row_count*row_height))
 
 
-def update(deck, data, output, rgb=None, head=None):
+def update(deck, data, output, rgb=None, head=None, head224=None):
     if head is not None and (not head['selected'] or 'pixel' not in head):
         raise ValueError('The pixel-first head must pass validation before displaying holdout scores')
+    if head224 is not None and (head is None or not head224['selected']
+                               or 'pixel' not in head224 or head224['base_sha256'] != head['base_sha256']):
+        raise ValueError('The 224 comparison requires matched 224 and 504 heads that passed validation')
     with ZipFile(deck) as source:
         slide = etree.fromstring(source.read(SLIDE))
         text = {
@@ -103,13 +112,15 @@ def update(deck, data, output, rgb=None, head=None):
         if head is not None:
             text['TextBox 7'] = '短窗统一用标定内参，DSEC 21 窗、EventScape 463 窗。两组短窗的源位姿条件见表。'
             text['TextBox 9'] = '504 像素属性对照同初值、同损失各训 12k。原损失对照同初值各训 12k。'
+        if head224 is not None:
+            text['TextBox 9'] = '预测源位姿四组共用初值与训练窗，各训 12k。参考源位姿的原损失对照另各训 12k。'
         for shape in slide.findall('.//{*}sp'):
             name = shape.find('.//{*}cNvPr').get('name')
             if name in text:
                 set_text(shape, text.pop(name))
         if text:
             raise ValueError(f'Slide layout changed. Missing shapes: {list(text)}')
-        table_rows(slide, data, rgb, head)
+        table_rows(slide, data, rgb, head, head224)
         with ZipFile(output, 'w') as result:
             for member in source.infolist():
                 result.writestr(member, etree.tostring(slide, encoding='UTF-8', xml_declaration=True)
@@ -122,9 +133,11 @@ if __name__ == '__main__':
         parser.add_argument(name,type=Path)
     parser.add_argument('--rgb-audit',type=Path)
     parser.add_argument('--head-holdout-audit',type=Path)
+    parser.add_argument('--head224-holdout-audit',type=Path)
     args = parser.parse_args()
     if args.deck.resolve() == args.output.resolve():
         parser.error('Use a separate output file')
     rgb = json.loads(args.rgb_audit.read_text()) if args.rgb_audit else None
     head = json.loads(args.head_holdout_audit.read_text()) if args.head_holdout_audit else None
-    update(args.deck, json.loads(args.results.read_text()), args.output, rgb, head)
+    head224 = json.loads(args.head224_holdout_audit.read_text()) if args.head224_holdout_audit else None
+    update(args.deck, json.loads(args.results.read_text()), args.output, rgb, head, head224)

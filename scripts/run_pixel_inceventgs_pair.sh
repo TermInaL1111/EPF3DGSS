@@ -15,18 +15,30 @@ if [[ ${2:-} == spare-slot ]]; then lock="$run/epf-gpu$gpu-pixel-transfer.lock";
 exec 9>"$lock"
 flock 9
 python -c 'import json,sys; sys.exit(not json.load(open(sys.argv[1]))["selected"])' "$work/validation_audit.json"
-if [[ ${3:-} == validation-views ]]; then
-    for views in 13 7 4; do
-        folder="$work/inceventgs_view_validation/$views"
+scope=${3:-strict-pair}
+if [[ "$scope" == validation-views || "$scope" == validation-views-extended ]]; then
+    counts=(13 7 4)
+    clips=(dsec_zurich_01_a_2 dsec_zurich_01_b_2)
+    result=inceventgs_view_validation
+    prefix=14
+    if [[ "$scope" == validation-views-extended ]]; then
+        counts=(27 13 4)
+        clips=(dsec_zurich_city_01_c_2)
+        result=inceventgs_view_validation_extended
+        prefix=28
+    fi
+    for views in "${counts[@]}"; do
+        folder="$work/$result/$views"
         mkdir -p "$folder"
-        for clip in dsec_zurich_01_a_2 dsec_zurich_01_b_2; do
-            python -u evaluate_inceventgs_pair.py "$run/inceventgs/$clip" "$run/inceventgs/${clip}_holdout14" \
+        for clip in "${clips[@]}"; do
+            python -u evaluate_inceventgs_pair.py "$run/inceventgs/$clip" "$run/inceventgs/${clip}_holdout$prefix" \
                 "$EPF_DSEC" "$EPF_ASSETS" "$work/pixel_train/step_012000.pt" "$folder/$clip.json" "$folder/$clip.png" \
                 --zero-control --epf-gs-view-count "$views"
         done
     done
     exit 0
 fi
+[[ "$scope" == strict-pair ]]
 for arm in control pixel; do
     folder="$work/inceventgs_pair_holdout/$arm"
     mkdir -p "$folder"

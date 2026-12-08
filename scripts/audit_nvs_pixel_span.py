@@ -18,14 +18,14 @@ BASE = PIXEL_WORK / 'pixel_train/step_012000.pt'
 ARMS = ('short', 'varying')
 
 
-def audit(phase):
+def audit(phase, work=WORK):
     assert read(PIXEL_WORK / 'validation_audit.json')['selected']
     smoke = phase == 'smoke'
     count, step = (4, 24) if smoke else (144, 12000)
     options, logs, observations, checksums = {}, {}, {}, {}
     base_model = torch.load(BASE, map_location='cpu', weights_only=True)['model']
     for arm in ARMS:
-        folder = WORK / f'{arm}_{phase}'
+        folder = work / f'{arm}_{phase}'
         config = read(folder / 'config.json')
         assert config.pop('dsec_span_sources') == arm
         config.pop('out')
@@ -45,7 +45,7 @@ def audit(phase):
         assert [row['step'] for row in logs[arm]] == list(range(1, step + 1))
         observations[arm] = index(read(folder/f'val_{step:06d}.json'), count)
         if smoke:
-            replay = index(read(WORK/f'{arm}_replay/val_000000.json'), count)
+            replay = index(read(work/f'{arm}_replay/val_000000.json'), count)
             compare_geometry(observations[arm], replay)
             assert max(abs(observations[arm][k][f'{mode}_psnr'] - replay[k][f'{mode}_psnr'])
                        for k in replay for mode in ('matched', 'zero')) < .002
@@ -68,6 +68,18 @@ def audit(phase):
     result = dict(weights_sha256=checksums, base_sha256=digest(BASE),
                   manifest_sha256=options['short']['dsec_span_training_sha256'],
                   modified_source_updates=changed_sources, observed_source_spans=sorted(spans))
+    if options['short'].get('dsec_span_replace'):
+        prior_log = PIXEL_WORK / 'pixel_train/train.jsonl'
+        eventscape_updates = 0
+        with prior_log.open() as stream:
+            for row in logs['short']:
+                prior = json.loads(next(stream))
+                is_eventscape = prior['sequence'].startswith('Town')
+                assert is_eventscape == row['sequence'].startswith('Town')
+                eventscape_updates += is_eventscape
+                if not row['sequence'].startswith('DSEC-span/'):
+                    assert all(row[key] == prior[key] for key in ('sequence', 'frame'))
+        result['unchanged_eventscape_updates'] = eventscape_updates
     if smoke:
         return result
     reference = index(read(PIXEL_WORK/'pixel_train/val_012000.json'), count)
@@ -81,7 +93,7 @@ def audit(phase):
     prior = read(PIXEL_WORK/'pixel_train/wide.json')
     wide = {'prior': {frames(row):row for row in prior['results']}}
     for arm in ARMS:
-        current = read(WORK/f'{arm}_train/wide.json')
+        current = read(work/f'{arm}_train/wide.json')
         assert current['camera_manifest_sha256'] == prior['camera_manifest_sha256']
         assert current['weights_sha256'] == checksums[arm] and len(current['results']) == 72
         wide[arm] = {frames(row):row for row in current['results']}
@@ -104,5 +116,6 @@ def audit(phase):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase', choices=('smoke', 'train'))
+    parser.add_argument('--work', type=Path, default=WORK)
     args = parser.parse_args()
-    print(json.dumps(audit(args.phase), indent=2, allow_nan=False))
+    print(json.dumps(audit(args.phase, args.work), indent=2, allow_nan=False))

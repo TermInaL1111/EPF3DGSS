@@ -5,6 +5,15 @@ source scripts/server_env.sh
 run=/data/userwj/epf-runs
 deps=/data/userwj/projects/epf-deps
 work="$run/nvs_pixel_span_1208"
+replacement=()
+case "${1:-append}" in
+    append) ;;
+    replace)
+        work="$run/nvs_pixel_span_replacement_1208"
+        replacement=(--dsec-span-replace)
+        ;;
+    *) exit 2 ;;
+esac
 base="$run/nvs_pixel_attributes_1207/pixel_train/step_012000.pt"
 manifest="$work/dsec_train.json"
 geometry="$run/eventscape_realm_20k/geometry/latest.pt"
@@ -43,7 +52,7 @@ arm() (
         *) exit 2;;
     esac
     if [[ "$phase" == smoke || "$phase" == train ]]; then
-        opts+=(--dsec-span-training "$manifest" --dsec-span-sources "$policy")
+        opts+=(--dsec-span-training "$manifest" --dsec-span-sources "$policy" "${replacement[@]}")
     fi
     sha256sum "$geometry" "$weight" "$manifest" "$run/dsec_temporal_cameras/"{train,val,test}.json \
         "$run/eventscape_rgbd_cameras/"{train,val,test}.json > "$folder.inputs.sha256"
@@ -77,10 +86,10 @@ pair() {
 
 pair smoke
 pair replay
-python scripts/audit_nvs_pixel_span.py smoke > "$work/smoke.tmp"
+python scripts/audit_nvs_pixel_span.py smoke --work "$work" > "$work/smoke.tmp"
 mv "$work/smoke.tmp" "$work/smoke_audit.json"
 pair train
-python scripts/audit_nvs_pixel_span.py train > "$work/validation.tmp"
+python scripts/audit_nvs_pixel_span.py train --work "$work" > "$work/validation.tmp"
 mv "$work/validation.tmp" "$work/validation_audit.json"
 if python -c 'import json,sys; sys.exit(not json.load(open(sys.argv[1]))["selected"])' "$work/validation_audit.json"; then
     pair holdout

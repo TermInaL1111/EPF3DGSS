@@ -164,7 +164,7 @@ def rgb_appearance_loss(teacher, source_gray, source_rgb, image_size=(168, 224))
     return (1 - F.cosine_similarity(predicted_tokens.float(), target_tokens.float(), dim=-1)).mean()
 
 
-def run(args, data, checkpoint, test):
+def run(args, data, checkpoint, test, dsec_train=()):
     image_size = (args.image_size * 3 // 4, args.image_size)
     model = EventDVLT(args.assets).cuda().eval()
     feature_donor = None
@@ -282,6 +282,15 @@ def run(args, data, checkpoint, test):
     eval_only = args.steps == 0 and args.init_head is not None
     frozen_validation = eval_only and args.validation_only
     train = [] if eval_only else [(s,i) for s in args.train for i in data[s].indices]
+    if args.dsec_span_replace:
+        span = [item for item in train if item[0].startswith('DSEC-span/')]
+        train = [item for item in train if not item[0].startswith('DSEC-span/')]
+        dsec_positions = [i for i, (sequence, _) in enumerate(train)
+                          if sequence in dsec_train]
+        if not span or len(span) > len(dsec_positions):
+            raise ValueError('DSEC span replacement requires enough original DSEC training windows')
+        for offset, item in enumerate(span):
+            train[dsec_positions[offset * len(dsec_positions) // len(span)]] = item
     val = [] if eval_only and not frozen_validation else [(s,i) for s in args.val for i in data[s].indices]
     if args.mvsec_validation_tail:
         tail = int(len(train) * (1 - args.mvsec_validation_tail))
@@ -1001,6 +1010,8 @@ def main(args):
             args.dsec_span_training and not (args.feature_readout_only or args.exposure_only
                                              or args.depth_gauge_training == 'scale' or span_head_training)):
         raise ValueError('DSEC span supervision requires frozen geometry training and an explicit source policy')
+    if args.dsec_span_replace and not (args.dsec_span_training and span_head_training):
+        raise ValueError('DSEC span replacement requires mixed pixel-attribute head training')
     if args.report_source_depth and not (args.dsec_temporal_cameras and args.eventscape_root and args.init_head):
         raise ValueError('Source depth reporting requires frozen mixed temporal evaluation')
     if args.leaf_allocation_study and (
@@ -1133,6 +1144,8 @@ def main(args):
     if args.dsec_span_training:
         with args.dsec_span_training.open('rb') as stream:
             config['dsec_span_training_sha256'] = file_digest(stream, 'sha256').hexdigest()
+    if not args.dsec_span_replace:
+        config.pop('dsec_span_replace')
     if not args.event_weight:
         config.pop('event_weight')
         config.pop('event_threshold')
@@ -1268,7 +1281,7 @@ def main(args):
                     else:
                         source = DSECSequence(args.root,sequence)
                     data[sequence] = stack.enter_context(closing(source))
-            run(args,data,checkpoint,test)
+            run(args,data,checkpoint,test,dsec_splits.get('train', ()))
 
 
 if __name__=='__main__':
@@ -1371,6 +1384,8 @@ if __name__=='__main__':
                          help='Add matched, training-only DSEC anchors with paired source spans')
     parser.add_argument('--dsec-span-sources', choices=('short', 'varying'),
                          help='Second-event source policy for the matched anchors')
+    parser.add_argument('--dsec-span-replace', action='store_true',
+                         help='Replace equally spaced original DSEC windows with the paired anchors')
     parser.add_argument('--event-weight',type=float,default=0.,
                         help='Weight for target-side native-pixel event supervision during MVSEC voxel-head training')
     parser.add_argument('--event-threshold',type=float,default=.1,
