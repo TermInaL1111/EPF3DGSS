@@ -6,6 +6,10 @@ run=/data/userwj/epf-runs
 deps=/data/userwj/projects/epf-deps
 work="$run/ray_heads_1208"
 arm=${1:?heatmap, frequency, surface, plane or control}
+width=${2:-504}
+if [[ "$width" == 224 ]]; then
+    work="$run/ray_heads_224_1209"
+elif [[ "$width" != 504 ]]; then exit 2; fi
 extra=()
 case "$arm" in
     depth) gpu=0; head=ray_depth; lock=0-pixel-transfer ;;
@@ -19,6 +23,7 @@ case "$arm" in
     control) gpu=0; head=octree_pixel_visibility_pixel_attributes; lock=0 ;;
     *) exit 2 ;;
 esac
+if [[ "$width" == 224 && "$arm" == supervised ]]; then gpu=0; lock=0-pixel-transfer; fi
 export CUDA_VISIBLE_DEVICES="$gpu"
 export PYTHONPATH="$PWD:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
 export TORCH_EXTENSIONS_DIR="$run/epf_render_attribute_extensions"
@@ -37,7 +42,7 @@ fit() {
     python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fields" "$geometry" "$work/${arm}_$phase" \
         --eventscape-root /data/userwj/datasets/EventScape --eventscape-cameras "$run/eventscape_rgbd_cameras" \
         --dsec-temporal-cameras "$run/dsec_temporal_cameras" --geometry predicted --known-source-intrinsics \
-        --head "$head" --target-offset 4 --image-size 504 --seed 11 --lpips --lr 0.0003 --validation-only "$@"
+        --head "$head" --target-offset 4 --image-size "$width" --seed 11 --lpips --lr 0.0003 --validation-only "$@"
 }
 fit smoke --steps 24 --save-every 24 --val-limit 4 --mse-weight 1
 fit reload --steps 0 --init-head "$work/${arm}_smoke/step_000024.pt" --val-limit 4
@@ -52,20 +57,21 @@ for x,y in zip(a,b):
     assert all(abs(x[k]-y[k])<.002 for k in ('matched_psnr','zero_psnr'))
 PY
 if [[ "$arm" =~ ^(surface|plane|depth|gray|joint|supervised)$ ]]; then
-    python - "$work" "$arm" <<'PYTEST'
+    python - "$work" "$arm" "$width" <<'PYTEST'
 import json, sys
 from pathlib import Path
 root, arm = Path(sys.argv[1]), sys.argv[2]
 path = root / f'{arm}_smoke'
 initial = json.loads((path/'initial_parameters.json').read_text())
-base = json.loads((root/'heatmap_train/initial_parameters.json').read_text())
+ref = root if sys.argv[3]=='504' else root.parent/'ray_heads_1208'
+base = json.loads((ref/'heatmap_train/initial_parameters.json').read_text())
 assert all(initial[k]==v for k,v in base.items())
 rows = [json.loads(line) for line in (path/'train.jsonl').read_text().splitlines()]
 if arm not in ('surface','plane'):
-    plane = root/'plane_smoke'
+    plane = ref/'plane_smoke'
     assert all(initial[k]==v for k,v in json.loads((plane/'initial_parameters.json').read_text()).items())
     a,b = [json.loads((p/'val_000000.json').read_text()) for p in (plane,path)]
-    assert max(abs(x[k]-y[k]) for x,y in zip(a,b,strict=True) for k in ('matched_psnr','zero_psnr'))<.002
+    if sys.argv[3]=='504': assert max(abs(x[k]-y[k]) for x,y in zip(a,b,strict=True) for k in ('matched_psnr','zero_psnr'))<.002
     for name in ('disparity','radiance'):
         if any(k.startswith('gs_head.'+name+'.') for k in initial):
             assert any(v>0 for r in rows for k,v in r.get('parameter_grad_norms',{}).items()
