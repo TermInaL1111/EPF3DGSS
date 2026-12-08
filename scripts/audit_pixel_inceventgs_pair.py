@@ -62,8 +62,31 @@ def summarize(work):
     return dict(domains=domains, scenes=scenes)
 
 
+def compare_resolutions(low, high):
+    labels = ('control', 'control zero', 'pixel', 'pixel zero')
+    assert low['scenes'].keys() == high['scenes'].keys()
+    for scene in low['scenes']:
+        first, second = (data['scenes'][scene] for data in (low, high))
+        assert all(first[key] == second[key] for key in (*KEYS, 'target_frames'))
+        assert first['methods']['IncEventGS'] == second['methods']['IncEventGS']
+    return {
+        'widths': {'224': low, '504': high},
+        'domains': {
+            domain: {
+                mode: {'IncEventGS': metrics['IncEventGS'], **{
+                    f'{width} {label}': data['domains'][domain][mode][label]
+                    for width, data in ((224, low), (504, high)) for label in labels}}
+                for mode, metrics in modes.items()}
+            for domain, modes in high['domains'].items()},
+    }
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--work', type=Path, default=WORK)
+    parser.add_argument('--compare-224', type=Path)
     args = parser.parse_args()
-    print(json.dumps(summarize(args.work), indent=2, allow_nan=False))
+    report = summarize(args.work)
+    if args.compare_224:
+        report = compare_resolutions(summarize(args.compare_224), report)
+    print(json.dumps(report, indent=2, allow_nan=False))

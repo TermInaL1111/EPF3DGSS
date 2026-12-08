@@ -24,7 +24,7 @@ def set_text(shape, text):
         span.text = ''
 
 
-def table_rows(slide, data, rgb=None, head=None, head224=None):
+def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=None):
     table = slide.find('.//' + DRAWING + 'tbl')
     header, subheader, *old = table.findall(DRAWING + 'tr')
     direct_template, epf_template = map(deepcopy, old[:2])
@@ -67,11 +67,16 @@ def table_rows(slide, data, rgb=None, head=None, head224=None):
                 else:
                     group = data[domain][key]
                 if key in ('direct', 'log_affine'):
-                    strict = group['outside_train_and_validation']
-                    assert strict['224']['queries'] == strict['504']['queries']
-                    assert strict['224']['inceventgs'] == strict['504']['inceventgs']
-                    group = {'IncEventGS': strict['224']['inceventgs'],
-                             **{width: strict[width]['epf'] for width in ('224', '504')}}
+                    if strict_pixels is not None:
+                        strict = strict_pixels['domains'][domain][key]
+                        group = {'IncEventGS': strict['IncEventGS'],
+                                 **{width: strict[f'{width} pixel'] for width in ('224', '504')}}
+                    else:
+                        strict = group['outside_train_and_validation']
+                        assert strict['224']['queries'] == strict['504']['queries']
+                        assert strict['224']['inceventgs'] == strict['504']['inceventgs']
+                        group = {'IncEventGS': strict['224']['inceventgs'],
+                                 **{width: strict[width]['epf'] for width in ('224', '504')}}
                 if label.endswith('（原损失）'):
                     group = {label: rgb['holdout'][domain][f'scores_{label[:3]}']}
                 values.extend(
@@ -84,7 +89,11 @@ def table_rows(slide, data, rgb=None, head=None, head224=None):
                 for paragraph in body.findall(DRAWING + 'p')[1:]:
                     body.remove(paragraph)
                 for props in body.findall('.//' + DRAWING + 'rPr'):
-                    props.set('sz', '1250')
+                    props.set('sz', '1150' if head224 is not None else '1250')
+                if head224 is not None:
+                    props = cell.find(DRAWING + 'tcPr')
+                    props.set('marT', '9144')
+                    props.set('marB', '9144')
                 set_text(cell, value)
             table.append(row)
     for frame in slide.findall('.//{*}graphicFrame'):
@@ -92,7 +101,7 @@ def table_rows(slide, data, rgb=None, head=None, head224=None):
             frame.find('{*}xfrm/' + DRAWING + 'ext').set('cy', str(2*280000 + row_count*row_height))
 
 
-def update(deck, data, output, rgb=None, head=None, head224=None):
+def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=None):
     if head is not None and (not head['selected'] or 'pixel' not in head):
         raise ValueError('The pixel-first head must pass validation before displaying holdout scores')
     if head224 is not None and (head is None or not head224['selected']
@@ -114,13 +123,15 @@ def update(deck, data, output, rgb=None, head=None, head224=None):
             text['TextBox 9'] = '504 像素属性对照同初值、同损失各训 12k。原损失对照同初值各训 12k。'
         if head224 is not None:
             text['TextBox 9'] = '预测源位姿四组共用初值与训练窗，各训 12k。参考源位姿的原损失对照另各训 12k。'
+        if strict_pixels is not None:
+            text['TextBox 8'] = '严格留出用两档像素属性头。DSEC Thun 4 个未来查询，EventScape 8 个，亮度校正用于评分。'
         for shape in slide.findall('.//{*}sp'):
             name = shape.find('.//{*}cNvPr').get('name')
             if name in text:
                 set_text(shape, text.pop(name))
         if text:
             raise ValueError(f'Slide layout changed. Missing shapes: {list(text)}')
-        table_rows(slide, data, rgb, head, head224)
+        table_rows(slide, data, rgb, head, head224, strict_pixels)
         with ZipFile(output, 'w') as result:
             for member in source.infolist():
                 result.writestr(member, etree.tostring(slide, encoding='UTF-8', xml_declaration=True)
@@ -134,10 +145,12 @@ if __name__ == '__main__':
     parser.add_argument('--rgb-audit',type=Path)
     parser.add_argument('--head-holdout-audit',type=Path)
     parser.add_argument('--head224-holdout-audit',type=Path)
+    parser.add_argument('--strict-pixel-audit',type=Path)
     args = parser.parse_args()
     if args.deck.resolve() == args.output.resolve():
         parser.error('Use a separate output file')
     rgb = json.loads(args.rgb_audit.read_text()) if args.rgb_audit else None
     head = json.loads(args.head_holdout_audit.read_text()) if args.head_holdout_audit else None
     head224 = json.loads(args.head224_holdout_audit.read_text()) if args.head224_holdout_audit else None
-    update(args.deck, json.loads(args.results.read_text()), args.output, rgb, head, head224)
+    strict = json.loads(args.strict_pixel_audit.read_text()) if args.strict_pixel_audit else None
+    update(args.deck, json.loads(args.results.read_text()), args.output, rgb, head, head224, strict)
