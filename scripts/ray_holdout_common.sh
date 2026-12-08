@@ -12,7 +12,7 @@ holdout() (
         "$run/eventscape_realm_20k/geometry/latest.pt" "$folder" \
         --eventscape-root /data/userwj/datasets/EventScape --eventscape-cameras "$run/eventscape_rgbd_cameras" \
         --dsec-temporal-cameras "$run/dsec_temporal_cameras" --geometry predicted --known-source-intrinsics \
-        --head "$head" --target-offset 4 --image-size 504 --seed 11 --lpips --init-head "$weight" \
+        --head "$head" --target-offset 4 --image-size "${RAY_IMAGE_SIZE:-504}" --seed 11 --lpips --init-head "$weight" \
         --report-source-depth --steps 0 --save-query-rasters
     python -u evaluate_dsec_wide_nvs.py epf "$EPF_DSEC" "$run/dsec_wide_nvs/cameras.json" \
         "$deps/fast-feature-fields" "$weight" "$folder/thun.json" --assets "$EPF_ASSETS" \
