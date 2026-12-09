@@ -699,3 +699,6 @@
 ## 2026-12-09 504 相机监督与粗体素回注
 
 - GPU 0 运行四臂相机监督与投影视差对照，GPU 1 运行跨视图回注与逐视图等容量对照。各臂从同一 504 supervised 权重续训 12k。六臂已通过重载核对。训练运行于 `/data/userwj/epf-runs/ray_research_504_1209`，终点服务按同窗验证选择后复算。 [清单、复现与归档](../results/ray_research_504_1209/README.md)
+- 固定验证逐窗复算了同像素及 ±2 像素范围内的目标强边缘响应。504 supervised 的局部同向梯度为 DSEC／EventScape 真值强度的 28.0%／37.5%。只换参考源位姿为 29.5%／39.0%。EventScape 只替换可用源灰度后的局部值为 49.5%。 [逐窗与栅格哈希](../results/ray_heads_1208/attribute_validation/edge_support.json)
+- 在源时刻之间累加的真实左事件与同坐标灰度变化同号率为 83.6%／85.1%。新增同起点、等 12k 预算的事件亮度监督和对照，在 GPU 1 终评与层交换后接续。两个源时刻共享事件建出的高斯地图。两域均报告真实与全零事件的归一化亮度变化误差。 [传感器复算](../results/ray_heads_1208/attribute_validation/event_contrast.json) · [训练入口](../scripts/run_ray_event_contrast.sh)
+- 两项灰度诊断已生成 Draftpaper 26 条证据预览 `binding-packet-4bc93a1fbe264893aec5a36b425cb059`，待对应批次确认。

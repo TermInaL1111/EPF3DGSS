@@ -42,7 +42,7 @@ project=/home/userwj/EPF3DGSS/draftpaper/event-only-pose-free-feed-forward-3d-ga
 
 ## 12 月 9 日独立批次
 
-以下五批逐项复算后已生成预览，分别等待作者确认。验证结果保留验证划分标签。
+以下六批逐项复算后已生成预览，分别等待作者确认。验证结果保留验证划分标签。
 
 | 批次 | 记录数 | 预览标识 |
 |---|---:|---|
@@ -51,3 +51,4 @@ project=/home/userwj/EPF3DGSS/draftpaper/event-only-pose-free-feed-forward-3d-ga
 | [504 原生事件灰度细节头](../../results/ray_heads_1208/detail/validation.json) | 48 | `binding-packet-a883daff9f794f7bb4638641d7f48f86` |
 | [Replica 五场景冻结 504 指标](../../results/replica_epf/ray_heads_504_1209/summary.json) | 27 | `binding-packet-7a177cc24f10495a9f185e30a9c92271` |
 | [Replica 五场景共同轨迹 ATE](../../results/replica_epf/ray_heads_504_1209/common_ate.json) | 12 | `binding-packet-1dcb5fe8c5dc49d7a28b091595ab8713` |
+| [504 边缘支持](../../results/ray_heads_1208/attribute_validation/edge_support.json) 与 [左事件灰度变化](../../results/ray_heads_1208/attribute_validation/event_contrast.json) | 26 | `binding-packet-4bc93a1fbe264893aec5a36b425cb059` |
