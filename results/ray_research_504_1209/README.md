@@ -50,3 +50,18 @@ GPU 1 层交换已完成，逐视图严格留出随后获取 GPU。事件亮度�
 两组在原服务器保留终点的 144 个短窗、72 个 Zurich 查询的 FP32 渲染与真值。终点评估逐图核对文件哈希、目标像素及真实／全零 PSNR。仓库保存预览、逐窗哈希和栅格相对路径，验证汇总记录可复算的服务器目录。
 
 学术汇报的新视角合成表可从完整归档重建。504 续训组需通过验证并完成严格留出，归档哈希、验证终点权重、共同参考权重与相机清单均一致后才进入表格。更新入口为 `bash scripts/rebuild_ray_slide13.sh <输出 PPTX>`，同时保留论文表中的三行 DSEC 原值及输入条件。 [PPT 重建入口](../../scripts/rebuild_ray_slide13.sh)
+
+### 逐视图回注严格留出
+
+追加 12k 的逐视图候选完成同协议留出。DSEC／EventScape 真实 PSNR 为 20.397／18.866 dB，真实 LPIPS-VGG 为 .5096／.4677。两域等权与全部窗口等权分别为 19.631／18.932 dB。Thun 三个独立长窗外推为 15.911 dB。CPU 重放已覆盖真实／全零事件及两种 LPIPS。 [留出汇总和轨迹清单哈希](spatial_control/holdout.json) · [逐窗、配置、预览](spatial_control/spatial_control_holdout/) · [配对效应与 EventScape 序列区间](spatial_control_paired.json)
+
+逐窗配对可从仓库根目录复算。
+
+```bash
+source scripts/server_env.sh
+archive=results/ray_research_504_1209/spatial_control
+reference=/data/userwj/epf-runs/ray_heads_1208/supervised_holdout
+(cd "$archive"; sha256sum -c archive.sha256)
+python scripts/audit_ray_short_holdout_pair.py "$archive/holdout.json" "$reference" \
+    "$archive/spatial_control_holdout" supervised spatial_control
+```

@@ -1,0 +1,175 @@
+{
+  "control": "supervised",
+  "candidate": "spatial_control",
+  "paired": {
+    "dsec": {
+      "matched": {
+        "queries": 21,
+        "sequence_or_anchor_count": 1,
+        "metrics": {
+          "psnr": {
+            "original_mean": 19.409916196550643,
+            "candidate_mean": 20.396704628354026,
+            "candidate_minus_original": 0.9867884318033854,
+            "improved_queries": 21
+          },
+          "ssim": {
+            "original_mean": 0.7494053386506581,
+            "candidate_mean": 0.7608593049503508,
+            "candidate_minus_original": 0.01145396629969279,
+            "improved_queries": 21
+          },
+          "lpips_vgg": {
+            "original_mean": 0.528727012021201,
+            "candidate_mean": 0.5096191309747242,
+            "candidate_minus_original": -0.01910788104647682,
+            "improved_queries": 21
+          },
+          "lpips_alex": {
+            "original_mean": 0.36972429213069735,
+            "candidate_mean": 0.3441109231540135,
+            "candidate_minus_original": -0.025613368976683842,
+            "improved_queries": 21
+          }
+        }
+      },
+      "zero": {
+        "queries": 21,
+        "sequence_or_anchor_count": 1,
+        "metrics": {
+          "psnr": {
+            "original_mean": 8.698176883515858,
+            "candidate_mean": 8.885874611990792,
+            "candidate_minus_original": 0.1876977284749349,
+            "improved_queries": 21
+          },
+          "ssim": {
+            "original_mean": 0.46517019470532733,
+            "candidate_mean": 0.46616991077150616,
+            "candidate_minus_original": 0.0009997160661788214,
+            "improved_queries": 16
+          },
+          "lpips_vgg": {
+            "original_mean": 0.7384474561327979,
+            "candidate_mean": 0.7389850673221406,
+            "candidate_minus_original": 0.0005376111893426804,
+            "improved_queries": 8
+          },
+          "lpips_alex": {
+            "original_mean": 0.8077099124590555,
+            "candidate_mean": 0.8160737667764936,
+            "candidate_minus_original": 0.008363854317438035,
+            "improved_queries": 0
+          }
+        }
+      }
+    },
+    "eventscape": {
+      "matched": {
+        "queries": 463,
+        "sequence_or_anchor_count": 116,
+        "metrics": {
+          "psnr": {
+            "original_mean": 18.688346094498108,
+            "candidate_mean": 18.865966331366586,
+            "candidate_minus_original": 0.17762023686847728,
+            "improved_queries": 282,
+            "paired_sequence_resample_95pct": [
+              0.0843485169825723,
+              0.2755590358510545
+            ]
+          },
+          "ssim": {
+            "original_mean": 0.6505437869232623,
+            "candidate_mean": 0.6595928000837371,
+            "candidate_minus_original": 0.009049013160474873,
+            "improved_queries": 384,
+            "paired_sequence_resample_95pct": [
+              0.007588698118230088,
+              0.010493262227753113
+            ]
+          },
+          "lpips_vgg": {
+            "original_mean": 0.48120674626101173,
+            "candidate_mean": 0.46765708292534747,
+            "candidate_minus_original": -0.013549663335664226,
+            "improved_queries": 452,
+            "paired_sequence_resample_95pct": [
+              -0.014342405752399999,
+              -0.012753896842066095
+            ]
+          },
+          "lpips_alex": {
+            "original_mean": 0.3828524866706609,
+            "candidate_mean": 0.3648446422416242,
+            "candidate_minus_original": -0.01800784442903671,
+            "improved_queries": 450,
+            "paired_sequence_resample_95pct": [
+              -0.018965301005106353,
+              -0.017008402076517715
+            ]
+          }
+        }
+      },
+      "zero": {
+        "queries": 463,
+        "sequence_or_anchor_count": 116,
+        "metrics": {
+          "psnr": {
+            "original_mean": 14.039470993931813,
+            "candidate_mean": 14.231914231895628,
+            "candidate_minus_original": 0.19244323796381446,
+            "improved_queries": 387,
+            "paired_sequence_resample_95pct": [
+              0.159846714190368,
+              0.2232741784843461
+            ]
+          },
+          "ssim": {
+            "original_mean": 0.5176969363030296,
+            "candidate_mean": 0.5228320090482353,
+            "candidate_minus_original": 0.005135072745205774,
+            "improved_queries": 350,
+            "paired_sequence_resample_95pct": [
+              0.004018533305297124,
+              0.00622734106341071
+            ]
+          },
+          "lpips_vgg": {
+            "original_mean": 0.7097573176058528,
+            "candidate_mean": 0.707101028629822,
+            "candidate_minus_original": -0.0026562889760307824,
+            "improved_queries": 392,
+            "paired_sequence_resample_95pct": [
+              -0.0030714203614941047,
+              -0.002254905405794805
+            ]
+          },
+          "lpips_alex": {
+            "original_mean": 0.8304697953599061,
+            "candidate_mean": 0.8329071110319628,
+            "candidate_minus_original": 0.0024373156720567213,
+            "improved_queries": 153,
+            "paired_sequence_resample_95pct": [
+              0.001575508659009542,
+              0.003282859568195096
+            ]
+          }
+        }
+      }
+    }
+  },
+  "input_sha256": {
+    "results/ray_research_504_1209/spatial_control/holdout.json": "55c1a77a5317d3dfb5a2be074dd658c22638e9d463bff210c34c57279e79d11f",
+    "/data/userwj/epf-runs/ray_heads_1208/supervised_holdout/val_test_dsec.json": "3e225dfe9343748bcfeb277ebf99eb70189cce190fed65e0d78636098b410794",
+    "results/ray_research_504_1209/spatial_control/spatial_control_holdout/val_test_dsec.json": "d61f3f4bfa71a60864262f868ae7524db5f8cf50093537358d6fb0ce7644cde3",
+    "/data/userwj/epf-runs/ray_heads_1208/supervised_holdout/val_test_eventscape.json": "8dd6b99b19bf0f0060499395bd76247e1e19abf2751c2b7d4c9e09e3703ecca6",
+    "results/ray_research_504_1209/spatial_control/spatial_control_holdout/val_test_eventscape.json": "af6e557f3dbcd77e3846982b817ebe40ad3afb8f002cbcbb34bad32a49b4dd75"
+  },
+  "camera_manifest_sha256": "5f0911c21e03848e8288bf5ec51a2c1ece4c4c6d8add8f55619434add0007d72",
+  "weight_sha256": {
+    "supervised": "42ba8f7d9250cda14f611dcaed9882c49c0a38ecf0fd84a08b4c065e12db31ae",
+    "spatial_control": "ad081f50b33e5d1efdbe09eb33bcf45ea9845ea99df3a446cee6ed563ec58197"
+  },
+  "scope": "Fixed held-out queries. The EventScape interval resamples sequences with fixed weights."
+}

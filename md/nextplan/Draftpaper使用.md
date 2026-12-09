@@ -53,3 +53,12 @@ project=/home/userwj/EPF3DGSS/draftpaper/event-only-pose-free-feed-forward-3d-ga
 | [Replica 五场景共同轨迹 ATE](../../results/replica_epf/ray_heads_504_1209/common_ate.json) | 12 | `binding-packet-1dcb5fe8c5dc49d7a28b091595ab8713` |
 | [504 边缘支持](../../results/ray_heads_1208/attribute_validation/edge_support.json) 与 [左事件灰度变化](../../results/ray_heads_1208/attribute_validation/event_contrast.json) | 26 | `binding-packet-4bc93a1fbe264893aec5a36b425cb059` |
 | [504 粗体素跨视图／逐视图等容量验证](../../results/ray_research_504_1209/feedback/validation.json) | 72 | `binding-packet-da5aeb5905424801ba639b63c54c390f` |
+
+## 12 月 10 日独立批次
+
+| 批次 | 记录数 | 预览标识 |
+|---|---:|---|
+| [504 逐视图回注严格留出](../../results/ray_research_504_1209/spatial_control/holdout.json) | 80 | `binding-packet-83eabc53c20f4fd7a3ba3d3c9a866a1f` |
+| [504 Zurich 层交换验证](../../results/ray_heads_1208/layer_swap/summary.json) | 64 | `binding-packet-ef6a44abc2294e54a542a831527856b9` |
+
+逐视图批次绑定两域真实／全零短窗、两种均值和独立 Thun 外推。层交换批次绑定固定 Zurich 全窗与外推，不合并划分。
