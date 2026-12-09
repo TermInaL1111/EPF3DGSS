@@ -6,8 +6,9 @@ import torch.nn.functional as F
 from voxel_gaussians import haar_high_bands
 
 DETAIL_HEAD = 'ray_joint_detail'
-REFINED_HEADS = ('ray_depth', 'ray_joint', DETAIL_HEAD)
-GRAY_HEADS = ('ray_gray', 'ray_joint', DETAIL_HEAD)
+FEEDBACK_HEADS = ('ray_joint_feedback_spatial', 'ray_joint_feedback')
+REFINED_HEADS = ('ray_depth', 'ray_joint', DETAIL_HEAD, *FEEDBACK_HEADS)
+GRAY_HEADS = ('ray_gray', 'ray_joint', DETAIL_HEAD, *FEEDBACK_HEADS)
 LAYER_HEADS = ('ray_surface', 'ray_plane', 'ray_depth', *GRAY_HEADS)
 BUDGET_HEAD = 'ray_single_budget'
 RAY_HEADS = ('ray_heatmap', 'ray_frequency', BUDGET_HEAD, *LAYER_HEADS)
@@ -90,6 +91,10 @@ class RayGaussians(nn.Module):
         if kind in GRAY_HEADS:
             with torch.random.fork_rng(devices=[]):
                 self.radiance = ResidualDecoder(16)
+        if kind in FEEDBACK_HEADS:
+            from event_voxel_feedback import CoarseVoxelFeedback
+
+            self.coarse_feedback = CoarseVoxelFeedback(cross_view=kind == 'ray_joint_feedback')
         if kind == DETAIL_HEAD:
             self.detail_radiance = nn.Sequential(
                 conv(48 + 4 * 5, 48), conv(48, 32), nn.Conv2d(32, 4, 1), nn.PixelShuffle(2))

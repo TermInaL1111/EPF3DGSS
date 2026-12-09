@@ -23,6 +23,22 @@ def load_rgb(assets, device='cuda'):
     return net.to(device).eval().requires_grad_(False)
 
 
+def fit_scene_rays(raw, height, width, *, deterministic=False):
+    with torch.no_grad(), torch.autocast('cuda', enabled=False):
+        rays = raw['rays'].float()
+        confidence = torch.ones_like(rays[..., 0])
+        if not deterministic:
+            return rays_to_pose(rays, confidence, height, width, 14)
+        devices = [rays.device] if rays.is_cuda else []
+        with torch.random.fork_rng(devices=devices):
+            if rays.is_cuda:
+                with torch.cuda.device(rays.device):
+                    torch.cuda.manual_seed(42)
+            else:
+                torch.random.default_generator.manual_seed(42)
+            return rays_to_pose(rays, confidence, height, width, 14)
+
+
 def load_scene_weights(model, checkpoint):
     """Load a complete event-only Gaussian scene model and return (steps, use_f3)."""
     current_raster = getattr(model.gs_head, 'source_raster', None)
@@ -259,8 +275,11 @@ class EventDVLT(nn.Module):
                 source_cameras=None, depth_refinement=None, event_leaf_ranking=False, matched_leaf_budget=False,
                 appearance_inputs=None, depth_readout=None, reference_metric_depth=None,
                 detail_field=None, metric_readout=None, gaussian_features=None, leaf_allocation=None,
-                return_source_raster=False, image_size=(168,224)):
+                return_source_raster=False, image_size=(168,224), training_camera_depth=None):
         b,s = voxel.shape[:2]
+        if training_camera_depth is not None and (source_cameras is None or source_cameras[1] is None
+                or calibrated_geometry is not None or reference_metric_depth is not None):
+            raise ValueError('Camera gauge fitting requires predicted depths and reference source poses')
         if leaf_allocation is not None and (self.head_type not in VISIBILITY_HEADS
                                             or event_leaf_ranking or matched_leaf_budget):
             raise ValueError('Leaf reallocation requires a visibility octree with its original budget')
@@ -296,13 +315,27 @@ class EventDVLT(nn.Module):
         n = self.backbone
         source_valid = None
         raw = None
+        coarse_feedback = getattr(self.gs_head, 'coarse_feedback', None)
+        feedback_coverage = feedback_anchor = None
         if calibrated_geometry is None:
             raw = n._decode(tokens,h,w,b,s,pos)
             # The published DVLT ray fit recovers poses up to scale.
-            with torch.no_grad(), torch.autocast("cuda",enabled=False):
-                rays = raw["rays"].float()
-                poses,intrinsic = rays_to_pose(rays,torch.ones_like(rays[...,0]),h,w,14)
-                relative = torch.linalg.solve(poses[:,:1],poses)
+            poses, intrinsic = fit_scene_rays(raw, h, w, deterministic=coarse_feedback is not None)
+            with torch.autocast('cuda', enabled=False):
+                relative = torch.linalg.solve(poses[:, :1], poses)
+            fitted_intrinsics = intrinsic
+            if coarse_feedback is not None:
+                seed_k = intrinsic if source_cameras is None or source_cameras[0] is None else source_cameras[0]
+                feedback_anchor = poses[:, :1].detach()
+                start = n.patch_start_idx
+                residual, feedback_coverage = coarse_feedback(tokens[:, start:], raw['depth'][..., 0].detach().float(),
+                                                               seed_k.float(), relative, voxel.float(), (h // 14, w // 14))
+                tokens = torch.cat((tokens[:, :start], tokens[:, start:] + residual.to(tokens.dtype)), dim=1)
+                feature_states[-1] = tokens
+                raw = n._decode(tokens,h,w,b,s,pos)
+                poses, intrinsic = fit_scene_rays(raw, h, w, deterministic=True)
+                with torch.autocast('cuda', enabled=False):
+                    relative = torch.linalg.solve(poses[:,:1],poses)
                 fitted_intrinsics = intrinsic
             if source_cameras is not None:
                 source_intrinsics, source_poses = source_cameras
@@ -350,6 +383,18 @@ class EventDVLT(nn.Module):
             scale = metric_depth.new_tensor(1.)
             depth = metric_depth.reshape(b*s,1,480,640).clamp_min(1e-4)
         translation_scale = 1. if source_cameras is not None and source_cameras[1] is not None else scale
+        camera_gauge = None
+        if training_camera_depth is not None:
+            with torch.no_grad():
+                predicted = depth.detach().reshape_as(training_camera_depth)
+                valid = (training_camera_depth >= .1) & torch.isfinite(training_camera_depth)
+                valid &= (predicted > 0) & torch.isfinite(predicted)
+                camera_gauge = torch.stack([
+                    (estimate[mask] / target[mask]).median() if mask.sum() >= 32 else depth.new_ones(())
+                    for estimate, target, mask in zip(predicted, training_camera_depth, valid, strict=True)
+                ])
+            relative = relative.clone()
+            relative[..., :3, 3] *= camera_gauge[:, None, None]
         if metric_readout is not None:
             relative = relative.clone()
             relative[..., :3, 3] *= translation_scale
@@ -414,11 +459,17 @@ class EventDVLT(nn.Module):
                 result['gray'] = self.gaussian_exposure(result['gray'], appearance_voxel, result['gaussian_count'])
             result.update(tokens=tokens,masked=hidden,source_depth=depth.reshape(b,s,480,640),
                           rotation=relative[:,1,:3,:3],translation=relative[:,1,:3,3]*translation_scale)
+            if camera_gauge is not None:
+                result['training_camera_gauge'] = camera_gauge
+            if feedback_coverage is not None:
+                result['feedback_coverage'] = feedback_coverage
             if return_geometry:
                 result['raw_geometry'] = raw
                 result['fitted_intrinsics'] = fitted_intrinsics
                 result['fitted_c2w'] = poses
                 result['metric_scale'] = scale
+                if feedback_anchor is not None:
+                    result['feedback_anchor'] = feedback_anchor
             return result
         center = local @ relative[:,:,:3,:3].transpose(-1,-2) + translation_scale*relative[:,:,:3,3][:,:,None]
         sigma = depth/(k[:,0,0,None,None,None].clamp_min(1)*640/w)

@@ -32,7 +32,7 @@ def load_span_training(path, split_dir, training_names):
 class DSECSpanGaussianSequence(DSECTemporalGaussianSequence):
     """Both arms use the same anchor and RGB query; the second source can move."""
 
-    def __init__(self, root, name, anchors, variants, offsets, varying_sources):
+    def __init__(self, root, name, anchors, variants, offsets, varying_sources, query_policy=None):
         super().__init__(root, name, target_offset=4)
         self.indices = sorted(map(int, anchors))
         self.rows = {}
@@ -46,6 +46,11 @@ class DSECSpanGaussianSequence(DSECTemporalGaussianSequence):
                    for poses in (event_poses, rgb_poses)):
                 raise ValueError(f'Invalid source-span cameras {name}/{index}')
             span, target = variants[position % len(variants)]
+            if query_policy is not None:
+                pair = anchor['query_pair']
+                span, target = pair['source'], pair[query_policy]
+                if not varying_sources or target in (0, span) or span not in offsets or target not in offsets:
+                    raise ValueError(f'Invalid paired query policy for {name}/{index}')
             source = span if varying_sources else 2
             self.rows[index] = (index + source, index + target, event_poses[[0, offsets.index(source)]],
                                 np.linalg.inv(self.rgb_from_event) @ rgb_poses[offsets.index(target)])
@@ -62,3 +67,7 @@ class DSECSpanGaussianSequence(DSECTemporalGaussianSequence):
         second, target, poses, query = self.rows[index]
         depth = np.stack([self.depth(frame, event=True) for frame in (index, second)])
         return depth, np.stack([self.event_k] * 2), poses, query, self.rgb_k, self.gray(target)
+
+    def event_gray_supervision(self, index, depth):
+        sources, _ = self.sample_frames(index)
+        return self.event_gray_at(sources, depth)

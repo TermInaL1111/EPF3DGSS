@@ -23,7 +23,7 @@ from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle, masked_source_raster_metrics
 from query_rasters import write_query_rasters
 from octree_allocation import ALLOCATION_MODES
-from ray_gaussians import DETAIL_HEAD, GRAY_HEADS, LAYER_HEADS, RAY_HEADS
+from ray_gaussians import DETAIL_HEAD, FEEDBACK_HEADS, GRAY_HEADS, LAYER_HEADS, RAY_HEADS
 from voxel_gaussians import (EVENT_APPEARANCE_HEAD, FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, PIXEL_ATTRIBUTES_HEAD, SOURCE_RASTER_HEAD, SPARSE_CONTEXT_HEAD,
                              SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD,
@@ -236,6 +236,9 @@ def run(args, data, checkpoint, test, dsec_train=()):
                    SPARSE_CONTEXT_HEAD: 'gs_head.neighborhood.',
                    EVENT_APPEARANCE_HEAD: 'gs_head.event_appearance.'}.get(args.head)
         add_adapter = adapter is not None and previous.get('head') in ('octree_pixel', 'octree_pixel_visibility_only')
+        if args.head in FEEDBACK_HEADS and previous.get('head') == 'ray_joint':
+            adapter = 'gs_head.coarse_feedback.'
+            add_adapter = True
         if ((previous.get('head') != args.head and not (shared_pixel_head or add_adapter)) or previous.get('boundary') or
                 any(name not in previous['model'] or not torch.equal(tensor,previous['model'][name])
                     for name,tensor in weights.items())):
@@ -436,7 +439,8 @@ def run(args, data, checkpoint, test, dsec_train=()):
             voxel,field,detail = torch.zeros_like(voxel),torch.zeros_like(field),torch.zeros_like(detail)
         calibrated = (depth,ki,poses) if args.geometry == 'calibrated' else None
         cameras = None
-        if args.reference_sources or source_control in ('both','reference_depth'):
+        if (args.reference_sources or source_control in ('both','reference_depth')
+                or (training and args.train_reference_gauge)):
             cameras = (ki,poses)
         elif source_control == 'intrinsics' or args.known_source_intrinsics:
             cameras = (ki,None)
@@ -450,8 +454,9 @@ def run(args, data, checkpoint, test, dsec_train=()):
         with torch.autocast('cuda',dtype=torch.bfloat16):
             options = dict(detail_field=detail.float(), steps=16, source_cameras=cameras, image_size=image_size)
             cloud = model(voxel.float(), field.float(), **options, calibrated_geometry=calibrated,
+                          training_camera_depth=depth if training and args.train_reference_gauge else None,
                           depth_refinement=refine, appearance_inputs=appearance,
-                          return_geometry=feature_control is not None or (
+                          return_geometry=(training and args.head in FEEDBACK_HEADS) or feature_control is not None or (
                               args.source_depth_control and source_control == 'both' and not empty),
                           reference_metric_depth=depth if source_control == 'reference_depth' else None,
                           leaf_allocation=leaf_allocation,
@@ -494,6 +499,17 @@ def run(args, data, checkpoint, test, dsec_train=()):
             if coverage is None:
                 coverage = {}
             coverage['leaf_exchanges'] = cloud['leaf_exchanges'][0].tolist()
+        if training and args.train_reference_gauge:
+            camera_gauge = cloud['training_camera_gauge']
+            query = query.clone()
+            query[..., :3, 3] *= camera_gauge[:, None]
+            coverage = dict(coverage or {}, training_camera_gauge=float(camera_gauge[0]))
+        if training and args.head in FEEDBACK_HEADS:
+            from event_voxel_feedback import feedback_geometry_losses
+
+            losses = feedback_geometry_losses(cloud['raw_geometry'], cloud['feedback_anchor'],
+                                              cloud['metric_scale'], depth, ki, poses)
+            coverage = dict(coverage or {}, **losses, feedback_coverage=float(cloud['feedback_coverage'][0]))
         render_k = k
         if args.target_pixel_centers:
             # Camera manifests use integer pixel indices. gsplat evaluates at
@@ -829,6 +845,9 @@ def run(args, data, checkpoint, test, dsec_train=()):
             l1 = (image-gray).abs().mean()
             _,ssim = gray_metrics(image,gray)
             loss = (1-args.ssim_weight)*l1 + args.ssim_weight*(1-ssim.mean())
+            if args.head in FEEDBACK_HEADS:
+                loss = loss + .2 * train_coverage['feedback_depth_loss'] + .1 * (
+                    train_coverage['feedback_ray_loss'] + train_coverage['feedback_origin_loss'])
             squared_error = gradient_error = None
             if args.ray_alpha_weight:
                 loss = loss + args.ray_alpha_weight * train_coverage['ray_alpha_loss']
@@ -866,6 +885,12 @@ def run(args, data, checkpoint, test, dsec_train=()):
                     row['ray_alpha_loss'] = float(train_coverage['ray_alpha_loss'].detach())
                 if args.dsec_span_training and item[0].startswith('DSEC-span/'):
                     row['sources'], row['target'] = data[item[0]].sample_frames(item[1])
+                if args.train_reference_gauge:
+                    row['training_camera_gauge'] = train_coverage['training_camera_gauge']
+                if args.head in FEEDBACK_HEADS:
+                    row.update({key: float(train_coverage[key].detach()) for key in
+                                ('feedback_depth_loss', 'feedback_ray_loss', 'feedback_origin_loss')},
+                               feedback_coverage=train_coverage['feedback_coverage'])
                 if gauge_training:
                     row['depth_pixels'] = supervised_pixels
                     if gauge_render_loss is not None:
@@ -968,8 +993,10 @@ def run(args, data, checkpoint, test, dsec_train=()):
 
 def main(args):
     frozen_validation = args.validation_only and args.steps == 0
+    research_ray = args.head in FEEDBACK_HEADS or (args.head in GRAY_HEADS and args.dsec_span_queries)
     if not np.isfinite(args.ray_alpha_weight) or args.ray_alpha_weight < 0 or (
-            args.ray_alpha_weight and not (args.head in ('ray_joint', DETAIL_HEAD) and args.validation_only and args.steps)):
+            args.ray_alpha_weight and not (args.head in ('ray_joint', DETAIL_HEAD, *FEEDBACK_HEADS)
+                                           and args.validation_only and args.steps)):
         raise ValueError('Coverage supervision requires joint ray training')
     if args.save_query_rasters and (args.steps or not args.init_head):
         raise ValueError('Query raster export requires a frozen evaluation checkpoint')
@@ -991,13 +1018,14 @@ def main(args):
         raise ValueError('Source-raster training requires the frozen mixed temporal visibility head')
     joint_source_supervision = (
         ((args.head in ('octree_pixel_visibility_only', EVENT_APPEARANCE_HEAD) and args.init_head)
-         or (args.head in GRAY_HEADS and not args.init_head))
+         or (args.head in GRAY_HEADS and not args.init_head) or (research_ray and args.init_head))
         and args.steps and args.validation_only and args.geometry == 'predicted'
         and args.known_source_intrinsics and args.target_offset == 4
         and args.dsec_temporal_cameras and args.eventscape_cameras
         and not any((args.source_view_weight, args.leaf_color_weight, args.depth_gauge_training, args.boundary,
                      args.color_head_only, args.gaussian_adapter_only, args.leaf_position_only,
-                     args.feature_readout_only, args.exposure_only, args.dsec_span_training)))
+                     args.feature_readout_only, args.exposure_only,
+                     args.dsec_span_training and not research_ray)))
     if (not np.isfinite(args.source_raster_weight) or args.source_raster_weight < 0
             or args.source_raster_weight and not (args.source_raster_only or joint_source_supervision)):
         raise ValueError('Aligned source supervision requires a source-raster adapter or matched mixed head training')
@@ -1079,12 +1107,25 @@ def main(args):
                      args.gaussian_adapter_only, args.color_head_only, args.leaf_position_only,
                      args.source_raster_only, args.source_raster_weight, args.source_view_weight,
                      args.event_weight, args.rgb_teacher_weight)))
+    if args.head in FEEDBACK_HEADS and (args.image_size != 504 or not args.init_head or not args.known_source_intrinsics
+                                      or not args.dsec_temporal_cameras or not args.eventscape_cameras):
+        raise ValueError('Coarse feedback training and short-window scoring use the 504 mixed temporal protocol')
+    ray_query_training = (args.head in GRAY_HEADS and args.head not in FEEDBACK_HEADS
+                          and args.image_size == 504 and args.init_head and args.steps
+                          and args.validation_only and args.geometry == 'predicted' and args.known_source_intrinsics
+                          and args.target_offset == 4 and args.dsec_temporal_cameras and args.eventscape_cameras
+                          and args.dsec_span_sources == 'varying' and args.dsec_span_replace and args.dsec_span_queries
+                          and not any((args.source_view_weight, args.event_weight, args.boundary,
+                                       args.depth_gauge_training, args.leaf_color_weight)))
+    if (args.dsec_span_queries or args.train_reference_gauge) and not (ray_query_training and args.dsec_span_training):
+        raise ValueError('Paired ray queries and reference gauge require mixed 504 gray-ray head training')
+    span_head_training = span_head_training or ray_query_training
     if bool(args.dsec_span_training) != bool(args.dsec_span_sources) or (
             args.dsec_span_training and not (args.feature_readout_only or args.exposure_only
                                              or args.depth_gauge_training == 'scale' or span_head_training)):
         raise ValueError('DSEC span supervision requires frozen geometry training and an explicit source policy')
     if args.dsec_span_replace and not (args.dsec_span_training and span_head_training):
-        raise ValueError('DSEC span replacement requires mixed pixel-attribute head training')
+        raise ValueError('DSEC span replacement requires mixed training with an eligible Gaussian head')
     if args.report_source_depth and not (args.dsec_temporal_cameras and args.eventscape_root and
             (args.init_head or (args.head in RAY_HEADS and args.validation_only and args.known_source_intrinsics))):
         raise ValueError('Source depth reporting requires a mixed temporal checkpoint or ray-head validation')
@@ -1343,7 +1384,8 @@ def main(args):
                     for sequence, cohort in cohorts.items():
                         alias = f'DSEC-span/{sequence}'
                         source = DSECSpanGaussianSequence(args.root, sequence, cohort['anchors'], variants,
-                                                          offsets, args.dsec_span_sources == 'varying')
+                                                          offsets, args.dsec_span_sources == 'varying',
+                                                          query_policy=args.dsec_span_queries)
                         data[alias] = stack.enter_context(closing(source))
                         args.train.append(alias)
             if test:
@@ -1469,6 +1511,10 @@ if __name__=='__main__':
                          help='Second-event source policy for the matched anchors')
     parser.add_argument('--dsec-span-replace', action='store_true',
                          help='Replace equally spaced original DSEC windows with the paired anchors')
+    parser.add_argument('--dsec-span-queries', choices=('near', 'far'),
+                        help='Select the paired lower- or higher-parallax query on identical sources')
+    parser.add_argument('--train-reference-gauge', action='store_true',
+                        help='Use reference source and query translations in the predicted depth gauge at training')
     parser.add_argument('--event-weight',type=float,default=0.,
                         help='Weight for target-side native-pixel event supervision during MVSEC voxel-head training')
     parser.add_argument('--event-threshold',type=float,default=.1,

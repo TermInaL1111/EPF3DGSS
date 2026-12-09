@@ -1,0 +1,18 @@
+# 504 相机监督与粗体素回注对照
+
+2026-12-09 在原服务器 GPU 0、1 启动。全部从同一份 504 supervised 12k 权重续训，各组再训练 12,000 步，学习率 1e−4，种子 11。按固定 DSEC / EventScape 训练序列和同一条更新顺序。推理使用左事件时序、已知源内参及预测源位姿，目标相机只用于指定查询。24 步与重载用于联调。
+
+| GPU | 对照 | 操作 |
+|---|---|---|
+| 0 | predicted / reference × near / far | 参考组用有效训练深度约束预测深度的尺度，将同一尺度用于参考源相机和目标相机的平移。查询组固定源事件和选窗，在较小和较大投影视差查询间切换。 |
+| 1 | spatial_control / feedback | 两组均池化粗体素、插值最近四个体素，以零初始化残差回注 DVLT 最终空间 token，再解码几何。控制组仅在单视图池化，实验组用其他视图中的深度重投影检验可见性并跨视图池化。两组的参数量、深度及射线监督、192,000 个高斯相同。 |
+
+GPU 0 共采用 6 条训练序列的 765 个查询锚点。按稀疏参考深度反投影和查询视锥支持检查，两个查询组的角视差中位数分别为 1.666° 和 2.807°。这是驾驶序列上的相对高低视差对照。查询到最近源包末端的时间距离至少为 149,912 μs，每个源事件包为 50,000 μs。EventScape 训练窗口保持原取样。
+
+相机分支借鉴 InfiniSplat v2 的冻结几何、尺度一致相机与宽基线目标监督，直接沿用 EPF 的事件头和光度损失。粗体素分支借鉴 VG²GT 的粗尺度几何特征回注。两组使用轻量投影与体素池化，在共同深度和射线监督下隔离跨视图证据的作用。 [InfiniSplat v2 论文](https://arxiv.org/html/2610.20341v1#S3) · [VG²GT 公开实现](https://github.com/Zhaoyibinn/VGVGGT/blob/8b0784200becc305a5159f6db0fd7e5ee800e0a6/vggt/models/amb3r/model.py#L110-L134)
+
+固定验证为 DSEC 27、EventScape 117、Zurich 72 个查询，Zurich 含 18 个外推。分列真实与全零事件、PSNR、SSIM、LPIPS-VGG／Alex、覆盖、原尺度与对齐深度、点图与相对位姿。通过原 PSNR 门槛的分支按验证排序选择权重，自动运行固定严格留出并复算。两项研究的对比均以原 504 supervised 为公共参照，粗体素结果另报相对等容量逐视图控制的变化。
+
+- 服务器目录 `/data/userwj/epf-runs/ray_research_504_1209`。查询清单为 `query_pairs.json`，原终点权重及各组哈希分别记录在 `queries.inputs.sha256` 和 `feedback.inputs.sha256`。
+- 训练服务为 `epf-ray504-query-study` 与 `epf-ray504-voxel-feedback`。终点任务为 `epf-ray504-query-finish` 与 `epf-ray504-feedback-finish`。
+- [查询清单生成](../../scripts/prepare_ray_query_pairs.py) · [训练入口](../../scripts/run_ray_research_504.sh) · [验证审计](../../scripts/audit_ray_research_504.py) · [归档与条件留出](../../scripts/finish_ray_research_504.sh)

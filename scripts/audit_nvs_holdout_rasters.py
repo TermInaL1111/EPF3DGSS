@@ -38,7 +38,7 @@ def verify_rasters(folder, row, mode_scores, shape, perceptual=None):
     return target_hash
 
 
-def audit(replay, work, control, candidate, wide_only=False, in_place=False, perceptual=None):
+def audit(replay, work, control, candidate, wide_only=False, in_place=False, perceptual=None, control_work=None):
     arms = (control, candidate)
     roster = ROOT.parent / 'dsec_wide_nvs/cameras.json'
     manifest = read(roster)
@@ -52,9 +52,10 @@ def audit(replay, work, control, candidate, wide_only=False, in_place=False, per
     targets = {}
     result = {'camera_manifest_sha256': digest(roster), 'arms': {}}
     for arm in arms:
-        original = work / f'{arm}_holdout'
+        arm_work = control_work if arm == control and control_work is not None else work
+        original = arm_work / f'{arm}_holdout'
         folder = original if in_place else replay / arm
-        weight = work / f'{arm}_train/step_012000.pt'
+        weight = arm_work / f'{arm}_train/step_012000.pt'
         training = read(weight.with_name('config.json'))
         assert all('thun_00_a' not in training[split] for split in ('train', 'val'))
         summary = {'weight_sha256': digest(weight)}
@@ -103,6 +104,7 @@ if __name__ == '__main__':
     parser.add_argument('--wide-only', action='store_true')
     parser.add_argument('--in-place', action='store_true',
                         help='Audit rasters saved during the initial holdout in WORK/ARM_holdout')
+    parser.add_argument('--control-work', type=Path, help='Read the control checkpoint and original archive from this work root')
     parser.add_argument('--cpu-perceptual', action='store_true',
                         help='Also recompute SSIM and both LPIPS backbones from the float rasters on CPU')
     args = parser.parse_args()
@@ -116,5 +118,6 @@ if __name__ == '__main__':
         torch.set_num_threads(4)
         with redirect_stdout(sys.stderr):
             perceptual = PerceptualMetrics('cpu')
-    report = audit(args.replay, args.work, args.control, args.candidate, args.wide_only, args.in_place, perceptual)
+    report = audit(args.replay, args.work, args.control, args.candidate, args.wide_only, args.in_place,
+                   perceptual, control_work=args.control_work)
     print(json.dumps(report, indent=2, allow_nan=False))

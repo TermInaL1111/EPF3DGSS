@@ -117,11 +117,13 @@ class DSECTemporalGaussianSequence(DSECSequence):
         return pixels @ np.linalg.inv(event_k).astype(np.float32).T
 
     def event_gray_supervision(self, index, depth):
+        return self.event_gray_at([index + offset for offset in self.source_offsets], depth)
+
+    def event_gray_at(self, frames, depth):
         poses = self.rgb_from_event.astype(np.float32)
         rgb_k = self.rgb_k.astype(np.float32)
         targets, masks = [], []
-        for offset, source_depth in zip(self.source_offsets, depth, strict=True):
-            frame = index + offset
+        for frame, source_depth in zip(frames, depth, strict=True):
             points = (self.event_label_rays * source_depth[..., None]) @ poses[:3, :3].T + poses[:3, 3]
             z = points[..., 2]
             projected = points @ rgb_k.T
