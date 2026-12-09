@@ -1,6 +1,7 @@
 """Compare the 504 detail decoder with the same-budget supervised ray head."""
 
 import json
+from math import log10
 from pathlib import Path
 from statistics import fmean
 
@@ -11,6 +12,26 @@ from audit_ray_heads import WORK
 from audit_ray_resolution import GROUPS, schedule, short_queries
 from select_geometry_interpolation import SHORT_PSNR_TOLERANCE, WIDE_PSNR_MIN_GAIN
 from summarize_depth_gauge import frames
+
+
+def source_gray(rows, reference):
+    result = {}
+    counts = ('pixels', 'horizontal_pairs', 'vertical_pairs')
+    for mode in ('matched', 'zero'):
+        key = f'{mode}_source_raster'
+        for identity, row in rows.items():
+            assert all(row[key][field] == reference[identity][key][field] for field in counts)
+        fields = (*counts, 'squared_error', 'horizontal_absolute_error', 'vertical_absolute_error')
+        totals = {field: sum(sum(row[key][field]) for row in rows.values()) for field in fields}
+        support = totals['horizontal_pairs'] + totals['vertical_pairs']
+        result[mode] = {
+            'source_pixels': totals['pixels'],
+            'source_gradient_edges': support,
+            'source_psnr_pooled': -10 * log10(max(totals['squared_error'] / totals['pixels'], 1e-12)),
+            'source_gradient_mae': (totals['horizontal_absolute_error'] +
+                                    totals['vertical_absolute_error']) / support,
+        }
+    return result
 
 
 def audit():
@@ -33,7 +54,7 @@ def audit():
     assert order == schedule(folders[1], partial=False)
     assert [step for step, _, _ in order] == list(range(1, 12001))
     geometry = torch.load(base['geometry_checkpoint'], map_location='cpu', weights_only=True)['model']
-    summary, fixed = {}, None
+    summary, fixed, reference_short = {}, None, None
     for name, folder in zip(('supervised', 'detail'), folders, strict=True):
         weight = folder / 'step_012000.pt'
         ck = torch.load(weight, map_location='cpu', weights_only=True)
@@ -48,12 +69,14 @@ def audit():
         identity = keys, by_query.keys(), wide['camera_manifest_sha256']
         if fixed is None:
             fixed = identity
+            reference_short = short
         assert fixed == identity
         result = {'sha256': wide['weights_sha256']}
         for domain, count in (('dsec', 27), ('eventscape', 117)):
             group = {k: r for k, r in short.items() if k[0].startswith('Town') == (domain == 'eventscape')}
             assert len(group) == count
             result[domain] = scores(group)
+            result[domain]['source_gray'] = source_gray(group, reference_short)
         for label, offset in (('wide', None), ('60', 60)):
             group = [r for key, r in by_query.items() if offset is None or key[-1] == offset]
             assert len(group) == (72 if offset is None else 18)
