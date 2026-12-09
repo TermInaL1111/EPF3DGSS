@@ -23,7 +23,7 @@ from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle, masked_source_raster_metrics
 from query_rasters import write_query_rasters
 from octree_allocation import ALLOCATION_MODES
-from ray_gaussians import GRAY_HEADS, LAYER_HEADS, RAY_HEADS
+from ray_gaussians import DETAIL_HEAD, GRAY_HEADS, LAYER_HEADS, RAY_HEADS
 from voxel_gaussians import (EVENT_APPEARANCE_HEAD, FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, PIXEL_ATTRIBUTES_HEAD, SOURCE_RASTER_HEAD, SPARSE_CONTEXT_HEAD,
                              SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD,
@@ -969,7 +969,7 @@ def run(args, data, checkpoint, test, dsec_train=()):
 def main(args):
     frozen_validation = args.validation_only and args.steps == 0
     if not np.isfinite(args.ray_alpha_weight) or args.ray_alpha_weight < 0 or (
-            args.ray_alpha_weight and not (args.head == 'ray_joint' and args.validation_only and args.steps)):
+            args.ray_alpha_weight and not (args.head in ('ray_joint', DETAIL_HEAD) and args.validation_only and args.steps)):
         raise ValueError('Coverage supervision requires joint ray training')
     if args.save_query_rasters and (args.steps or not args.init_head):
         raise ValueError('Query raster export requires a frozen evaluation checkpoint')

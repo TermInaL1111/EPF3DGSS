@@ -681,3 +681,9 @@
 - Thun 4 查询直接 PSNR 为 IncEventGS／gray／supervised 4.331／18.545／18.448 dB，Town05 8 查询为 8.926／16.518／15.961 dB。已核对共同前缀与查询、场景权重、原始灰度、直接评分、计时和全零查询重用。第 13 页补入 224 同预算短窗和新 504 共同查询，三行论文原值与其他幻灯片均通过文件核验。 [共同查询归档](../results/ray_heads_1208/inceventgs/)
 - 224 短窗留出另建 96 条 Draftpaper 证据预览 `binding-packet-5b9c177ed6c04ee4ae4cf80aa9516197`，作者确认待处理。
 - GPU 0 运行 `epf-ray-single-budget-504`。单层 300×320 网格与双层 Plane 同为双源 192,000 高斯。CPU 已验证共享参数初值、同预算、单表面深度和梯度。验证走原短窗与 Zurich 门槛，冒烟只检查实现。
+
+## 2026-12-09 固定窗干预与 504 新一轮 12k
+
+- 已归档两组预测／参考位姿下的 144 个短窗干预及 Zurich 72 查询的共同覆盖分解。EventScape 源灰度替换提升 8.677／8.828 dB。Zurich 外推中仅 gray 覆盖的 6.07% 像素贡献 .00335 的 supervised 相对 gray 的 MSE 增量。 [固定窗证据](../results/ray_heads_1208/attribute_validation/)
+- 以后续训练均用 504 为准。新增细节头的 224 排队任务在生成检查点前停止；四组已完成的 224 对照继续作为历史分辨率数据。GPU 1 的 `epf-ray-detail-504` 和 GPU 0 的 `epf-ray-single-budget-504` 已通过 24 步联调与权重重载，进入 12k。 [细节头](../scripts/finish_ray_detail.sh) · [等数单层](../scripts/finish_ray_budget.sh)
+- 共同查询的 12 份报告已全部完成 CPU 指标重放。严格留出已另存 Draftpaper 60 条证据预览 `binding-packet-0ea94f8cc2144c918201c7966fab9f01`。 [重放输出](../results/ray_heads_1208/inceventgs/cpu_replay/)

@@ -10,12 +10,17 @@ width=${2:-504}
 if [[ "$width" == 224 ]]; then
     work="$run/ray_heads_224_1209"
 elif [[ "$width" != 504 ]]; then exit 2; fi
+if [[ "$width" != 504 && ( "$arm" == detail || "$arm" == single_budget ) ]]; then
+    printf '%s\n' 'This experiment uses 504 geometry inputs.' >&2
+    exit 2
+fi
 extra=()
 case "$arm" in
     depth) gpu=0; head=ray_depth; lock=0-pixel-transfer ;;
     gray) gpu=1; head=ray_gray; lock=1-pixel-transfer; extra=(--source-raster-weight .5) ;;
     joint) gpu=0; head=ray_joint; lock=0; extra=(--source-raster-weight .5) ;;
     supervised) gpu=1; head=ray_joint; lock=1; extra=(--source-raster-weight .5 --ray-alpha-weight .02 --lpips-weight .1) ;;
+    detail) gpu=1; head=ray_joint_detail; lock=1; extra=(--source-raster-weight .5 --ray-alpha-weight .02 --lpips-weight .1) ;;
     surface) gpu=0; head=ray_surface; lock=0 ;;
     plane) gpu=1; head=ray_plane; lock=1 ;;
     heatmap) gpu=0; head=ray_heatmap; lock=0-pixel-transfer ;;
@@ -38,7 +43,7 @@ fit() {
     shift
     if [[ "$phase" != reload ]]; then
         set -- "$@" "${extra[@]}"
-        case "$arm" in depth|gray|joint|supervised) set -- "$@" --report-source-depth ;; esac
+        case "$arm" in depth|gray|joint|supervised|detail) set -- "$@" --report-source-depth ;; esac
     fi
     python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fields" "$geometry" "$work/${arm}_$phase" \
         --eventscape-root /data/userwj/datasets/EventScape --eventscape-cameras "$run/eventscape_rgbd_cameras" \
@@ -57,7 +62,7 @@ for x,y in zip(a,b):
     assert all(x[k]==y[k] for k in ('sequence','frame','matched_gaussian_count','zero_gaussian_count'))
     assert all(abs(x[k]-y[k])<.002 for k in ('matched_psnr','zero_psnr'))
 PY
-if [[ "$arm" =~ ^(surface|plane|depth|gray|joint|supervised)$ ]]; then
+if [[ "$arm" =~ ^(surface|plane|depth|gray|joint|supervised|detail)$ ]]; then
     python - "$work" "$arm" "$width" <<'PYTEST'
 import json, sys
 from pathlib import Path
@@ -79,13 +84,33 @@ if arm not in ('surface','plane'):
                        if k.startswith('gs_head.'+name+'.'))
     if arm!='depth':
         assert any(r['aligned_source_pixels']>0 for r in rows)
-    if arm=='supervised':
+    if arm in ('supervised','detail'):
         assert all(r['ray_alpha_loss']>=0 and r['lpips_loss']>0 for r in rows)
 for branch in ('geometry','texture'):
     assert any(v>0 for r in rows for k,v in r.get('parameter_grad_norms',{}).items()
                if k.startswith('gs_head.background.'+branch+'.'))
 assert all(r['matched_gaussian_count']==192000 for r in json.loads((path/'val_000024.json').read_text()))
 PYTEST
+fi
+if [[ "$arm" == detail ]]; then
+    python - "$work" <<'PYDETAIL'
+import json, sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+candidate = root / 'detail_smoke'
+read = lambda path: json.loads(path.read_text())
+initial = read(candidate / 'initial_parameters.json')
+baseline = read(root / 'supervised_smoke/initial_parameters.json')
+assert {k: v for k, v in initial.items() if not k.startswith('gs_head.detail_radiance.')} == baseline
+for first, second in zip(read(candidate / 'val_000000.json'),
+                         read(root / 'supervised_smoke/val_000000.json'), strict=True):
+    assert all(first[key] == second[key] for key in ('sequence', 'frame', 'sources', 'target'))
+    assert all(abs(first[key] - second[key]) < .002 for key in ('matched_psnr', 'zero_psnr'))
+records = [json.loads(line) for line in (candidate / 'train.jsonl').read_text().splitlines()]
+assert any(v > 0 for row in records for k, v in row.get('parameter_grad_norms', {}).items()
+           if k.startswith('gs_head.detail_radiance.'))
+PYDETAIL
 fi
 if [[ "$arm" == single_budget ]]; then
     python - "$work" <<'PYBUDGET'

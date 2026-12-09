@@ -5,8 +5,9 @@ import torch.nn.functional as F
 
 from voxel_gaussians import haar_high_bands
 
-REFINED_HEADS = ('ray_depth', 'ray_joint')
-GRAY_HEADS = ('ray_gray', 'ray_joint')
+DETAIL_HEAD = 'ray_joint_detail'
+REFINED_HEADS = ('ray_depth', 'ray_joint', DETAIL_HEAD)
+GRAY_HEADS = ('ray_gray', 'ray_joint', DETAIL_HEAD)
 LAYER_HEADS = ('ray_surface', 'ray_plane', 'ray_depth', *GRAY_HEADS)
 BUDGET_HEAD = 'ray_single_budget'
 RAY_HEADS = ('ray_heatmap', 'ray_frequency', BUDGET_HEAD, *LAYER_HEADS)
@@ -89,6 +90,11 @@ class RayGaussians(nn.Module):
         if kind in GRAY_HEADS:
             with torch.random.fork_rng(devices=[]):
                 self.radiance = ResidualDecoder(16)
+        if kind == DETAIL_HEAD:
+            self.detail_radiance = nn.Sequential(
+                conv(48 + 4 * 5, 48), conv(48, 32), nn.Conv2d(32, 4, 1), nn.PixelShuffle(2))
+            nn.init.zeros_(self.detail_radiance[-2].weight)
+            nn.init.zeros_(self.detail_radiance[-2].bias)
 
     def forward(self, pyramid, appearance, points, valid, *, confidence, view_geometry, **kwargs):
         intrinsic, poses, source_depth, _ = view_geometry
@@ -109,6 +115,10 @@ class RayGaussians(nn.Module):
             depth = depth * (-.3 * front.tanh()).exp()
         if self.kind in GRAY_HEADS:
             gray_logits = F.pixel_shuffle(self.radiance(features).float(), 4)
+        if self.kind == DETAIL_HEAD:
+            fine_events = F.pixel_unshuffle(appearance[:, -5:], 2)
+            radiance_context = F.interpolate(features, fine_events.shape[-2:], mode='bilinear', align_corners=False)
+            gray_logits = gray_logits + self.detail_radiance(torch.cat((radiance_context, fine_events), 1)).float()
         grid_h = h * 5 // 8 if self.kind == BUDGET_HEAD else h // 2
         grid_w = w // 2
         grid = pixel_grid(grid_h, grid_w, k.device)

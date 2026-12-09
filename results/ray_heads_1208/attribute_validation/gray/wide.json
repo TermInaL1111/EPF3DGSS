@@ -1,0 +1,5583 @@
+{
+  "method": "epf",
+  "weights_sha256": "cf1f0305c513b706a70905fdfa37ed94b4892894525fef2c3893a5d130d819e2",
+  "camera_manifest_sha256": "5f0911c21e03848e8288bf5ec51a2c1ece4c4c6d8add8f55619434add0007d72",
+  "metrics": {
+    "epf_predicted": {
+      "psnr": 15.703180286619398,
+      "ssim": 0.6014015906386905,
+      "lpips_vgg": 0.6744812097814348,
+      "lpips_alex": 0.6795495723684629,
+      "mean_alpha": 0.9247277975082397,
+      "low_fraction": 0.014069146195450029,
+      "low_mse": 0.0005703252387937791,
+      "covered_mse": 0.028199354303069413
+    },
+    "epf_reference": {
+      "psnr": 16.30174261993832,
+      "ssim": 0.6090030123790106,
+      "lpips_vgg": 0.6599883702066209,
+      "lpips_alex": 0.6468329653143883,
+      "mean_alpha": 0.9206172732843293,
+      "low_fraction": 0.01573689823210442,
+      "low_mse": 0.0007738306853692645,
+      "covered_mse": 0.023782105586077604
+    },
+    "epf_zero": {
+      "psnr": 8.677939414978027,
+      "ssim": 0.3747734052853452,
+      "lpips_vgg": 0.7050239948762788,
+      "lpips_alex": 0.8489075377583504,
+      "mean_alpha": 0.6808583446674876,
+      "low_fraction": 0.21482815900486052,
+      "low_mse": 0.04328749708117859,
+      "covered_mse": 0.0938062054855335
+    }
+  },
+  "results": [
+    {
+      "sequence": "zurich_city_01_a",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 12,
+      "target_offset": 10,
+      "source_displacement_m": 13.164488517361132,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.59628677368164,
+          "ssim": 0.62019944190979,
+          "lpips_vgg": 0.6036351323127747,
+          "lpips_alex": 0.6021026372909546,
+          "mean_alpha": 0.9601138830184937,
+          "low_fraction": 0.0010709635680541396,
+          "low_mse": 0.00014631256635766476,
+          "covered_mse": 0.017246561124920845
+        },
+        "epf_reference": {
+          "psnr": 17.868114471435547,
+          "ssim": 0.6272187829017639,
+          "lpips_vgg": 0.5961151123046875,
+          "lpips_alex": 0.583042562007904,
+          "mean_alpha": 0.9421171545982361,
+          "low_fraction": 0.0018066406482830644,
+          "low_mse": 0.00014905957505106926,
+          "covered_mse": 0.01618856191635132
+        },
+        "epf_zero": {
+          "psnr": 7.786249160766602,
+          "ssim": 0.416653037071228,
+          "lpips_vgg": 0.7147926092147827,
+          "lpips_alex": 0.8144575357437134,
+          "mean_alpha": 0.8516860008239746,
+          "low_fraction": 0.05414388328790665,
+          "low_mse": 0.02733043022453785,
+          "covered_mse": 0.1391545832157135
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.23433277010917664,
+          "delta1": 0.6447977423667908,
+          "scale": 1.4538308382034302,
+          "unscaled_absrel": 0.3448948264122009,
+          "unscaled_delta1": 0.18142010271549225,
+          "point_absrel": 0.301251083612442,
+          "point_inlier25": 0.5303838849067688,
+          "metric_point_absrel": 0.39531493186950684,
+          "source_displacement_m": 5.528348445892334,
+          "displacement_absolute_error_m": 7.6361403465271,
+          "translation_error_m": 7.637731552124023,
+          "translation_direction_error_deg": 1.0473582744598389,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        74005,
+        86771
+      ],
+      "depth_scored_pixels": [
+        74005,
+        86771
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_a__000002__000012.npz",
+        "sha256": "cd9132bde49b8be16ca90db3606485fe6a36ae2139979d699bff4e27bd04e809"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_a",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 27,
+      "target_offset": 25,
+      "source_displacement_m": 13.164488517361132,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.015783309936523,
+          "ssim": 0.6349378228187561,
+          "lpips_vgg": 0.6320290565490723,
+          "lpips_alex": 0.6344664096832275,
+          "mean_alpha": 0.9696824550628662,
+          "low_fraction": 0.000950520858168602,
+          "low_mse": 6.28800364665949e-07,
+          "covered_mse": 0.025027113035321236
+        },
+        "epf_reference": {
+          "psnr": 16.21966552734375,
+          "ssim": 0.615618109703064,
+          "lpips_vgg": 0.6213877201080322,
+          "lpips_alex": 0.614545464515686,
+          "mean_alpha": 0.9297335743904114,
+          "low_fraction": 0.005725911818444729,
+          "low_mse": 8.164039172697812e-06,
+          "covered_mse": 0.02387179434299469
+        },
+        "epf_zero": {
+          "psnr": 7.961836338043213,
+          "ssim": 0.4203651547431946,
+          "lpips_vgg": 0.6997451186180115,
+          "lpips_alex": 0.8016025424003601,
+          "mean_alpha": 0.8492853045463562,
+          "low_fraction": 0.009980469010770321,
+          "low_mse": 0.00013196273357607424,
+          "covered_mse": 0.15975621342658997
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.23433277010917664,
+          "delta1": 0.6447977423667908,
+          "scale": 1.4538308382034302,
+          "unscaled_absrel": 0.3448948264122009,
+          "unscaled_delta1": 0.18142010271549225,
+          "point_absrel": 0.301251083612442,
+          "point_inlier25": 0.5303838849067688,
+          "metric_point_absrel": 0.39531493186950684,
+          "source_displacement_m": 5.528348445892334,
+          "displacement_absolute_error_m": 7.6361403465271,
+          "translation_error_m": 7.637731552124023,
+          "translation_direction_error_deg": 1.0473582744598389,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        74005,
+        86771
+      ],
+      "depth_scored_pixels": [
+        74005,
+        86771
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_a__000002__000027.npz",
+        "sha256": "a14abcac7422609ea9a7c0b84516bba41922775a69284ca0219ce4ead55b4bf1"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_a",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 42,
+      "target_offset": 40,
+      "source_displacement_m": 13.164488517361132,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.377506256103516,
+          "ssim": 0.6298215389251709,
+          "lpips_vgg": 0.6448377966880798,
+          "lpips_alex": 0.6585691571235657,
+          "mean_alpha": 0.961975634098053,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.02899007871747017
+        },
+        "epf_reference": {
+          "psnr": 15.503329277038574,
+          "ssim": 0.6066011786460876,
+          "lpips_vgg": 0.6319895386695862,
+          "lpips_alex": 0.6522696614265442,
+          "mean_alpha": 0.9385272264480591,
+          "low_fraction": 0.01363932341337204,
+          "low_mse": 4.341308886068873e-05,
+          "covered_mse": 0.028118817135691643
+        },
+        "epf_zero": {
+          "psnr": 8.020059585571289,
+          "ssim": 0.41745463013648987,
+          "lpips_vgg": 0.6822206974029541,
+          "lpips_alex": 0.8242382407188416,
+          "mean_alpha": 0.7890002727508545,
+          "low_fraction": 0.019915364682674408,
+          "low_mse": 3.7358422559918836e-05,
+          "covered_mse": 0.1577215939760208
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.23433277010917664,
+          "delta1": 0.6447977423667908,
+          "scale": 1.4538308382034302,
+          "unscaled_absrel": 0.3448948264122009,
+          "unscaled_delta1": 0.18142010271549225,
+          "point_absrel": 0.301251083612442,
+          "point_inlier25": 0.5303838849067688,
+          "metric_point_absrel": 0.39531493186950684,
+          "source_displacement_m": 5.528348445892334,
+          "displacement_absolute_error_m": 7.6361403465271,
+          "translation_error_m": 7.637731552124023,
+          "translation_direction_error_deg": 1.0473582744598389,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        74005,
+        86771
+      ],
+      "depth_scored_pixels": [
+        74005,
+        86771
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_a__000002__000042.npz",
+        "sha256": "8dbf149c7affd47aa95d7852d01f6f52ffbf3a0ec37f32091fe009e35efc4c47"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_a",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 62,
+      "target_offset": 60,
+      "source_displacement_m": 13.164488517361132,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.111227989196777,
+          "ssim": 0.6284276843070984,
+          "lpips_vgg": 0.6545166969299316,
+          "lpips_alex": 0.6427292823791504,
+          "mean_alpha": 0.9126025438308716,
+          "low_fraction": 0.0024609374813735485,
+          "low_mse": 0.00010589542944217101,
+          "covered_mse": 0.030717264860868454
+        },
+        "epf_reference": {
+          "psnr": 15.485391616821289,
+          "ssim": 0.6563066840171814,
+          "lpips_vgg": 0.638475239276886,
+          "lpips_alex": 0.6101838946342468,
+          "mean_alpha": 0.9590259194374084,
+          "low_fraction": 8.138021075865254e-05,
+          "low_mse": 1.8114202248398215e-05,
+          "covered_mse": 0.02826068364083767
+        },
+        "epf_zero": {
+          "psnr": 7.508518695831299,
+          "ssim": 0.3553279638290405,
+          "lpips_vgg": 0.6923506855964661,
+          "lpips_alex": 0.822140097618103,
+          "mean_alpha": 0.4763391613960266,
+          "low_fraction": 0.5010579824447632,
+          "low_mse": 0.128308966755867,
+          "covered_mse": 0.049170490354299545
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.23433277010917664,
+          "delta1": 0.6447977423667908,
+          "scale": 1.4538308382034302,
+          "unscaled_absrel": 0.3448948264122009,
+          "unscaled_delta1": 0.18142010271549225,
+          "point_absrel": 0.301251083612442,
+          "point_inlier25": 0.5303838849067688,
+          "metric_point_absrel": 0.39531493186950684,
+          "source_displacement_m": 5.528348445892334,
+          "displacement_absolute_error_m": 7.6361403465271,
+          "translation_error_m": 7.637731552124023,
+          "translation_direction_error_deg": 1.0473582744598389,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        74005,
+        86771
+      ],
+      "depth_scored_pixels": [
+        74005,
+        86771
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_a__000002__000062.npz",
+        "sha256": "7ccb6f482be9dcce4d383f268c397fe457bc06d9c7b595962f2d98c65a9bf857"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_a",
+      "sources": [
+        250,
+        300
+      ],
+      "target": 260,
+      "target_offset": 10,
+      "source_displacement_m": 19.516505521596986,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.986135482788086,
+          "ssim": 0.6392279267311096,
+          "lpips_vgg": 0.6345717906951904,
+          "lpips_alex": 0.5793391466140747,
+          "mean_alpha": 0.9418550729751587,
+          "low_fraction": 0.0024088541977107525,
+          "low_mse": 1.6625555872451514e-05,
+          "covered_mse": 0.025182565674185753
+        },
+        "epf_reference": {
+          "psnr": 15.892830848693848,
+          "ssim": 0.6398518681526184,
+          "lpips_vgg": 0.6305437088012695,
+          "lpips_alex": 0.5509990453720093,
+          "mean_alpha": 0.9121319055557251,
+          "low_fraction": 0.004840495064854622,
+          "low_mse": 2.469012360961642e-05,
+          "covered_mse": 0.025721734389662743
+        },
+        "epf_zero": {
+          "psnr": 8.193473815917969,
+          "ssim": 0.4537556767463684,
+          "lpips_vgg": 0.7142770290374756,
+          "lpips_alex": 0.7919144630432129,
+          "mean_alpha": 0.8758811950683594,
+          "low_fraction": 0.005758463870733976,
+          "low_mse": 0.0005739855696447194,
+          "covered_mse": 0.15100976824760437
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.24311931431293488,
+          "delta1": 0.530217170715332,
+          "scale": 1.8379569053649902,
+          "unscaled_absrel": 0.4524020552635193,
+          "unscaled_delta1": 0.07862278074026108,
+          "point_absrel": 0.32986584305763245,
+          "point_inlier25": 0.5604758858680725,
+          "metric_point_absrel": 0.5050248503684998,
+          "source_displacement_m": 6.259355068206787,
+          "displacement_absolute_error_m": 13.257148742675781,
+          "translation_error_m": 13.257525444030762,
+          "translation_direction_error_deg": 0.5162413120269775,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        70406,
+        62151
+      ],
+      "depth_scored_pixels": [
+        70406,
+        62151
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_a__000250__000260.npz",
+        "sha256": "c2ff253f4f040dc1065f3a1b4bfeba8c9783f16bda36dbea34c5f27b78b48082"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_a",
+      "sources": [
+        250,
+        300
+      ],
+      "target": 275,
+      "target_offset": 25,
+      "source_displacement_m": 19.516505521596986,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.584131240844727,
+          "ssim": 0.6504205465316772,
+          "lpips_vgg": 0.6561331748962402,
+          "lpips_alex": 0.6246130466461182,
+          "mean_alpha": 0.9616706371307373,
+          "low_fraction": 0.0019466145895421505,
+          "low_mse": 5.0328008001088165e-06,
+          "covered_mse": 0.027638079598546028
+        },
+        "epf_reference": {
+          "psnr": 15.640305519104004,
+          "ssim": 0.6212038397789001,
+          "lpips_vgg": 0.6510663032531738,
+          "lpips_alex": 0.6081628799438477,
+          "mean_alpha": 0.9010690450668335,
+          "low_fraction": 0.023304037749767303,
+          "low_mse": 0.00017394460155628622,
+          "covered_mse": 0.027113914489746094
+        },
+        "epf_zero": {
+          "psnr": 8.967111587524414,
+          "ssim": 0.45216861367225647,
+          "lpips_vgg": 0.689723789691925,
+          "lpips_alex": 0.7975670099258423,
+          "mean_alpha": 0.7942613363265991,
+          "low_fraction": 0.010569661855697632,
+          "low_mse": 0.0004280596040189266,
+          "covered_mse": 0.1264214664697647
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.24311931431293488,
+          "delta1": 0.530217170715332,
+          "scale": 1.8379569053649902,
+          "unscaled_absrel": 0.4524020552635193,
+          "unscaled_delta1": 0.07862278074026108,
+          "point_absrel": 0.32986584305763245,
+          "point_inlier25": 0.5604758858680725,
+          "metric_point_absrel": 0.5050248503684998,
+          "source_displacement_m": 6.259355068206787,
+          "displacement_absolute_error_m": 13.257148742675781,
+          "translation_error_m": 13.257525444030762,
+          "translation_direction_error_deg": 0.5162413120269775,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        70406,
+        62151
+      ],
+      "depth_scored_pixels": [
+        70406,
+        62151
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_a__000250__000275.npz",
+        "sha256": "09d2ed4a4a3f2d7053fa352b4e14413cfe1a0c6a93a295d2584b12aa5d9c824a"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_a",
+      "sources": [
+        250,
+        300
+      ],
+      "target": 290,
+      "target_offset": 40,
+      "source_displacement_m": 19.516505521596986,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.61239242553711,
+          "ssim": 0.6168081164360046,
+          "lpips_vgg": 0.6596483588218689,
+          "lpips_alex": 0.6175183653831482,
+          "mean_alpha": 0.9271444082260132,
+          "low_fraction": 0.005071614868938923,
+          "low_mse": 7.034782174741849e-05,
+          "covered_mse": 0.021744929254055023
+        },
+        "epf_reference": {
+          "psnr": 15.94087028503418,
+          "ssim": 0.5959682464599609,
+          "lpips_vgg": 0.6599233746528625,
+          "lpips_alex": 0.6208529472351074,
+          "mean_alpha": 0.9088031053543091,
+          "low_fraction": 0.03220377862453461,
+          "low_mse": 0.0004640495462808758,
+          "covered_mse": 0.024999145418405533
+        },
+        "epf_zero": {
+          "psnr": 8.366094589233398,
+          "ssim": 0.3174533545970917,
+          "lpips_vgg": 0.7061526775360107,
+          "lpips_alex": 0.8435274362564087,
+          "mean_alpha": 0.4753227233886719,
+          "low_fraction": 0.4994726777076721,
+          "low_mse": 0.10422233492136002,
+          "covered_mse": 0.04145452380180359
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.24311931431293488,
+          "delta1": 0.530217170715332,
+          "scale": 1.8379569053649902,
+          "unscaled_absrel": 0.4524020552635193,
+          "unscaled_delta1": 0.07862278074026108,
+          "point_absrel": 0.32986584305763245,
+          "point_inlier25": 0.5604758858680725,
+          "metric_point_absrel": 0.5050248503684998,
+          "source_displacement_m": 6.259355068206787,
+          "displacement_absolute_error_m": 13.257148742675781,
+          "translation_error_m": 13.257525444030762,
+          "translation_direction_error_deg": 0.5162413120269775,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        70406,
+        62151
+      ],
+      "depth_scored_pixels": [
+        70406,
+        62151
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_a__000250__000290.npz",
+        "sha256": "cb53ed8f8d057831e1bedd525c21da336502376218cc9b6b25000a621a428690"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_a",
+      "sources": [
+        250,
+        300
+      ],
+      "target": 310,
+      "target_offset": 60,
+      "source_displacement_m": 19.516505521596986,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.231760025024414,
+          "ssim": 0.6040793061256409,
+          "lpips_vgg": 0.6770645380020142,
+          "lpips_alex": 0.6850129961967468,
+          "mean_alpha": 0.8854154944419861,
+          "low_fraction": 0.022776693105697632,
+          "low_mse": 0.00038583832792937756,
+          "covered_mse": 0.01852993108332157
+        },
+        "epf_reference": {
+          "psnr": 17.708019256591797,
+          "ssim": 0.6341733336448669,
+          "lpips_vgg": 0.6656569838523865,
+          "lpips_alex": 0.6320975422859192,
+          "mean_alpha": 0.9367554783821106,
+          "low_fraction": 0.0050292969681322575,
+          "low_mse": 0.00011062603880418465,
+          "covered_mse": 0.016840480268001556
+        },
+        "epf_zero": {
+          "psnr": 8.191104888916016,
+          "ssim": 0.2988554835319519,
+          "lpips_vgg": 0.7205210328102112,
+          "lpips_alex": 0.8645212650299072,
+          "mean_alpha": 0.45414644479751587,
+          "low_fraction": 0.528027355670929,
+          "low_mse": 0.10636891424655914,
+          "covered_mse": 0.04529755190014839
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.24311931431293488,
+          "delta1": 0.530217170715332,
+          "scale": 1.8379569053649902,
+          "unscaled_absrel": 0.4524020552635193,
+          "unscaled_delta1": 0.07862278074026108,
+          "point_absrel": 0.32986584305763245,
+          "point_inlier25": 0.5604758858680725,
+          "metric_point_absrel": 0.5050248503684998,
+          "source_displacement_m": 6.259355068206787,
+          "displacement_absolute_error_m": 13.257148742675781,
+          "translation_error_m": 13.257525444030762,
+          "translation_direction_error_deg": 0.5162413120269775,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        70406,
+        62151
+      ],
+      "depth_scored_pixels": [
+        70406,
+        62151
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_a__000250__000310.npz",
+        "sha256": "e8624ac6c47b92ba87e9b9801be7f9483887cfd3d5442e8250cf1d7a5177c97f"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_a",
+      "sources": [
+        560,
+        610
+      ],
+      "target": 570,
+      "target_offset": 10,
+      "source_displacement_m": 12.92098968436165,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.767385482788086,
+          "ssim": 0.7012888193130493,
+          "lpips_vgg": 0.6032987833023071,
+          "lpips_alex": 0.4862019419670105,
+          "mean_alpha": 0.9521979093551636,
+          "low_fraction": 0.003948567900806665,
+          "low_mse": 0.0013723688898608088,
+          "covered_mse": 0.015348603017628193
+        },
+        "epf_reference": {
+          "psnr": 17.140411376953125,
+          "ssim": 0.7049195766448975,
+          "lpips_vgg": 0.5980232357978821,
+          "lpips_alex": 0.4864029288291931,
+          "mean_alpha": 0.9369328022003174,
+          "low_fraction": 0.011865234933793545,
+          "low_mse": 0.0053389123640954494,
+          "covered_mse": 0.013978944160044193
+        },
+        "epf_zero": {
+          "psnr": 7.676447868347168,
+          "ssim": 0.4044218957424164,
+          "lpips_vgg": 0.7213549613952637,
+          "lpips_alex": 0.7591074705123901,
+          "mean_alpha": 0.7703937292098999,
+          "low_fraction": 0.14685547351837158,
+          "low_mse": 0.05260801315307617,
+          "covered_mse": 0.1181398406624794
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.21199992299079895,
+          "delta1": 0.7432051301002502,
+          "scale": 1.858389973640442,
+          "unscaled_absrel": 0.4242430031299591,
+          "unscaled_delta1": 0.08141526579856873,
+          "point_absrel": 0.20806068181991577,
+          "point_inlier25": 0.731431782245636,
+          "metric_point_absrel": 0.4525037705898285,
+          "source_displacement_m": 5.655801296234131,
+          "displacement_absolute_error_m": 7.265188694000244,
+          "translation_error_m": 7.269614219665527,
+          "translation_direction_error_deg": 1.7000781297683716,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8095238095238095,
+          "pose_auc30": 0.8709677419354839
+        }
+      },
+      "depth_label_pixels": [
+        55351,
+        74858
+      ],
+      "depth_scored_pixels": [
+        55351,
+        74858
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_a__000560__000570.npz",
+        "sha256": "1ab780cec3bb48c2b4df6fca731420b7c4eb025dc1b02868b4a254b895f6d348"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_a",
+      "sources": [
+        560,
+        610
+      ],
+      "target": 585,
+      "target_offset": 25,
+      "source_displacement_m": 12.92098968436165,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.45379638671875,
+          "ssim": 0.6749222278594971,
+          "lpips_vgg": 0.6543514728546143,
+          "lpips_alex": 0.604724645614624,
+          "mean_alpha": 0.9583337903022766,
+          "low_fraction": 0.010904948227107525,
+          "low_mse": 0.003724438836798072,
+          "covered_mse": 0.024760834872722626
+        },
+        "epf_reference": {
+          "psnr": 14.626230239868164,
+          "ssim": 0.6239117980003357,
+          "lpips_vgg": 0.6471974849700928,
+          "lpips_alex": 0.5794309973716736,
+          "mean_alpha": 0.8363577127456665,
+          "low_fraction": 0.11416341364383698,
+          "low_mse": 0.012443117797374725,
+          "covered_mse": 0.022021785378456116
+        },
+        "epf_zero": {
+          "psnr": 8.64469051361084,
+          "ssim": 0.4258102476596832,
+          "lpips_vgg": 0.7022165656089783,
+          "lpips_alex": 0.7748129367828369,
+          "mean_alpha": 0.6990493535995483,
+          "low_fraction": 0.1811002641916275,
+          "low_mse": 0.02163711190223694,
+          "covered_mse": 0.11498812586069107
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.21199992299079895,
+          "delta1": 0.7432051301002502,
+          "scale": 1.858389973640442,
+          "unscaled_absrel": 0.4242430031299591,
+          "unscaled_delta1": 0.08141526579856873,
+          "point_absrel": 0.20806068181991577,
+          "point_inlier25": 0.731431782245636,
+          "metric_point_absrel": 0.4525037705898285,
+          "source_displacement_m": 5.655801296234131,
+          "displacement_absolute_error_m": 7.265188694000244,
+          "translation_error_m": 7.269614219665527,
+          "translation_direction_error_deg": 1.7000781297683716,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8095238095238095,
+          "pose_auc30": 0.8709677419354839
+        }
+      },
+      "depth_label_pixels": [
+        55351,
+        74858
+      ],
+      "depth_scored_pixels": [
+        55351,
+        74858
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_a__000560__000585.npz",
+        "sha256": "96a0f1996e7b7a4102fc00a6bb14d580ce266690e8e48e3182f4f3bc353491a1"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_a",
+      "sources": [
+        560,
+        610
+      ],
+      "target": 600,
+      "target_offset": 40,
+      "source_displacement_m": 12.92098968436165,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.65831184387207,
+          "ssim": 0.6527233123779297,
+          "lpips_vgg": 0.6697703003883362,
+          "lpips_alex": 0.6295274496078491,
+          "mean_alpha": 0.9575834274291992,
+          "low_fraction": 0.00041015626629814506,
+          "low_mse": 8.101271305349655e-06,
+          "covered_mse": 0.027166856452822685
+        },
+        "epf_reference": {
+          "psnr": 16.200923919677734,
+          "ssim": 0.6256070733070374,
+          "lpips_vgg": 0.6571899652481079,
+          "lpips_alex": 0.6020607948303223,
+          "mean_alpha": 0.8750509023666382,
+          "low_fraction": 0.0877571627497673,
+          "low_mse": 0.0026707968208938837,
+          "covered_mse": 0.02131243422627449
+        },
+        "epf_zero": {
+          "psnr": 9.634739875793457,
+          "ssim": 0.4569772481918335,
+          "lpips_vgg": 0.6971611976623535,
+          "lpips_alex": 0.8066887259483337,
+          "mean_alpha": 0.7306626439094543,
+          "low_fraction": 0.1139030009508133,
+          "low_mse": 0.006307015661150217,
+          "covered_mse": 0.10246720910072327
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.21199992299079895,
+          "delta1": 0.7432051301002502,
+          "scale": 1.858389973640442,
+          "unscaled_absrel": 0.4242430031299591,
+          "unscaled_delta1": 0.08141526579856873,
+          "point_absrel": 0.20806068181991577,
+          "point_inlier25": 0.731431782245636,
+          "metric_point_absrel": 0.4525037705898285,
+          "source_displacement_m": 5.655801296234131,
+          "displacement_absolute_error_m": 7.265188694000244,
+          "translation_error_m": 7.269614219665527,
+          "translation_direction_error_deg": 1.7000781297683716,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8095238095238095,
+          "pose_auc30": 0.8709677419354839
+        }
+      },
+      "depth_label_pixels": [
+        55351,
+        74858
+      ],
+      "depth_scored_pixels": [
+        55351,
+        74858
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_a__000560__000600.npz",
+        "sha256": "2e39dad63068c4f767b82105f7b695fb78c591483c96f30b3e2fbc571c830198"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_a",
+      "sources": [
+        560,
+        610
+      ],
+      "target": 620,
+      "target_offset": 60,
+      "source_displacement_m": 12.92098968436165,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 12.976030349731445,
+          "ssim": 0.5925948619842529,
+          "lpips_vgg": 0.6954025030136108,
+          "lpips_alex": 0.6901429295539856,
+          "mean_alpha": 0.9363871216773987,
+          "low_fraction": 0.0011132812360301614,
+          "low_mse": 1.7976566596189514e-05,
+          "covered_mse": 0.05037813261151314
+        },
+        "epf_reference": {
+          "psnr": 14.94039535522461,
+          "ssim": 0.6365481615066528,
+          "lpips_vgg": 0.6731778383255005,
+          "lpips_alex": 0.6514741778373718,
+          "mean_alpha": 0.9466356635093689,
+          "low_fraction": 0.010263672098517418,
+          "low_mse": 0.0008056733058765531,
+          "covered_mse": 0.031254108995199203
+        },
+        "epf_zero": {
+          "psnr": 8.729960441589355,
+          "ssim": 0.447858989238739,
+          "lpips_vgg": 0.7091861367225647,
+          "lpips_alex": 0.8512219190597534,
+          "mean_alpha": 0.7030141353607178,
+          "low_fraction": 0.06535481661558151,
+          "low_mse": 0.013255993835628033,
+          "covered_mse": 0.12071290612220764
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.21199992299079895,
+          "delta1": 0.7432051301002502,
+          "scale": 1.858389973640442,
+          "unscaled_absrel": 0.4242430031299591,
+          "unscaled_delta1": 0.08141526579856873,
+          "point_absrel": 0.20806068181991577,
+          "point_inlier25": 0.731431782245636,
+          "metric_point_absrel": 0.4525037705898285,
+          "source_displacement_m": 5.655801296234131,
+          "displacement_absolute_error_m": 7.265188694000244,
+          "translation_error_m": 7.269614219665527,
+          "translation_direction_error_deg": 1.7000781297683716,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8095238095238095,
+          "pose_auc30": 0.8709677419354839
+        }
+      },
+      "depth_label_pixels": [
+        55351,
+        74858
+      ],
+      "depth_scored_pixels": [
+        55351,
+        74858
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_a__000560__000620.npz",
+        "sha256": "a5ebe68a8c229b49a31974c7c660de4d9f8c9a671001d808abda444e7fcd95df"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_b",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 12,
+      "target_offset": 10,
+      "source_displacement_m": 3.4857749421348014,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.606170654296875,
+          "ssim": 0.6000433564186096,
+          "lpips_vgg": 0.6418241262435913,
+          "lpips_alex": 0.5875635147094727,
+          "mean_alpha": 0.9714784026145935,
+          "low_fraction": 0.0011035156203433871,
+          "low_mse": 7.883600119384937e-06,
+          "covered_mse": 0.02183866873383522
+        },
+        "epf_reference": {
+          "psnr": 16.9581241607666,
+          "ssim": 0.6033608913421631,
+          "lpips_vgg": 0.6441024541854858,
+          "lpips_alex": 0.582775354385376,
+          "mean_alpha": 0.9730326533317566,
+          "low_fraction": 3.2552084121562075e-06,
+          "low_mse": 3.221074740267227e-09,
+          "covered_mse": 0.02014593593776226
+        },
+        "epf_zero": {
+          "psnr": 8.373811721801758,
+          "ssim": 0.37611252069473267,
+          "lpips_vgg": 0.7359520196914673,
+          "lpips_alex": 0.8502637147903442,
+          "mean_alpha": 0.7653288841247559,
+          "low_fraction": 0.1614648550748825,
+          "low_mse": 0.05066513642668724,
+          "covered_mse": 0.09475311636924744
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.18652699887752533,
+          "delta1": 0.7034822702407837,
+          "scale": 1.095829725265503,
+          "unscaled_absrel": 0.18418404459953308,
+          "unscaled_delta1": 0.6877483129501343,
+          "point_absrel": 0.16111601889133453,
+          "point_inlier25": 0.857641339302063,
+          "metric_point_absrel": 0.17470012605190277,
+          "source_displacement_m": 3.05981183052063,
+          "displacement_absolute_error_m": 0.4259629249572754,
+          "translation_error_m": 0.451567679643631,
+          "translation_direction_error_deg": 2.6300177574157715,
+          "pose_auc3": 0.25,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        76456,
+        72267
+      ],
+      "depth_scored_pixels": [
+        76456,
+        72267
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_b__000002__000012.npz",
+        "sha256": "af231657d4f3cc6708d9a75e4ebb1b45e81881e443308fa8eda592cd6aa852fb"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_b",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 27,
+      "target_offset": 25,
+      "source_displacement_m": 3.4857749421348014,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.528879165649414,
+          "ssim": 0.571948766708374,
+          "lpips_vgg": 0.6646121144294739,
+          "lpips_alex": 0.6606185436248779,
+          "mean_alpha": 0.976599931716919,
+          "low_fraction": 0.0013151041930541396,
+          "low_mse": 1.4285936231317464e-05,
+          "covered_mse": 0.02798275649547577
+        },
+        "epf_reference": {
+          "psnr": 16.13060188293457,
+          "ssim": 0.5762173533439636,
+          "lpips_vgg": 0.6572816967964172,
+          "lpips_alex": 0.6393465995788574,
+          "mean_alpha": 0.9800291061401367,
+          "low_fraction": 0.00012369791511446238,
+          "low_mse": 5.250969934422756e-06,
+          "covered_mse": 0.024369487538933754
+        },
+        "epf_zero": {
+          "psnr": 9.75289535522461,
+          "ssim": 0.39667782187461853,
+          "lpips_vgg": 0.7198874950408936,
+          "lpips_alex": 0.8283724188804626,
+          "mean_alpha": 0.7668430209159851,
+          "low_fraction": 0.14435221254825592,
+          "low_mse": 0.017367610707879066,
+          "covered_mse": 0.08848714083433151
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.18652699887752533,
+          "delta1": 0.7034822702407837,
+          "scale": 1.095829725265503,
+          "unscaled_absrel": 0.18418404459953308,
+          "unscaled_delta1": 0.6877483129501343,
+          "point_absrel": 0.16111601889133453,
+          "point_inlier25": 0.857641339302063,
+          "metric_point_absrel": 0.17470012605190277,
+          "source_displacement_m": 3.05981183052063,
+          "displacement_absolute_error_m": 0.4259629249572754,
+          "translation_error_m": 0.451567679643631,
+          "translation_direction_error_deg": 2.6300177574157715,
+          "pose_auc3": 0.25,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        76456,
+        72267
+      ],
+      "depth_scored_pixels": [
+        76456,
+        72267
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_b__000002__000027.npz",
+        "sha256": "d6abf0b9f75c9ffee1e645d4151cf0d015b3ddebde7e4ab19e1316a3bcc96e65"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_b",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 42,
+      "target_offset": 40,
+      "source_displacement_m": 3.4857749421348014,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.19351863861084,
+          "ssim": 0.5556203722953796,
+          "lpips_vgg": 0.6755797863006592,
+          "lpips_alex": 0.6897198557853699,
+          "mean_alpha": 0.9782117009162903,
+          "low_fraction": 0.002063802210614085,
+          "low_mse": 9.569419489707798e-05,
+          "covered_mse": 0.03014892339706421
+        },
+        "epf_reference": {
+          "psnr": 15.90247917175293,
+          "ssim": 0.5822587013244629,
+          "lpips_vgg": 0.6617143154144287,
+          "lpips_alex": 0.674217939376831,
+          "mean_alpha": 0.9804233908653259,
+          "low_fraction": 0.0006119791651144624,
+          "low_mse": 5.493915523402393e-05,
+          "covered_mse": 0.02563435584306717
+        },
+        "epf_zero": {
+          "psnr": 10.398149490356445,
+          "ssim": 0.39918071031570435,
+          "lpips_vgg": 0.7171990275382996,
+          "lpips_alex": 0.8310465812683105,
+          "mean_alpha": 0.7536190152168274,
+          "low_fraction": 0.15433594584465027,
+          "low_mse": 0.011820581741631031,
+          "covered_mse": 0.07941937446594238
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.18652699887752533,
+          "delta1": 0.7034822702407837,
+          "scale": 1.095829725265503,
+          "unscaled_absrel": 0.18418404459953308,
+          "unscaled_delta1": 0.6877483129501343,
+          "point_absrel": 0.16111601889133453,
+          "point_inlier25": 0.857641339302063,
+          "metric_point_absrel": 0.17470012605190277,
+          "source_displacement_m": 3.05981183052063,
+          "displacement_absolute_error_m": 0.4259629249572754,
+          "translation_error_m": 0.451567679643631,
+          "translation_direction_error_deg": 2.6300177574157715,
+          "pose_auc3": 0.25,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        76456,
+        72267
+      ],
+      "depth_scored_pixels": [
+        76456,
+        72267
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_b__000002__000042.npz",
+        "sha256": "26a93c80267615f54964bdcddaca3e239e14ecd019de1f5467a24786cb96eb49"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_b",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 62,
+      "target_offset": 60,
+      "source_displacement_m": 3.4857749421348014,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.528448104858398,
+          "ssim": 0.5417987704277039,
+          "lpips_vgg": 0.6767677068710327,
+          "lpips_alex": 0.6963392496109009,
+          "mean_alpha": 0.9772533178329468,
+          "low_fraction": 0.0045019532553851604,
+          "low_mse": 0.0006587131647393107,
+          "covered_mse": 0.03459096699953079
+        },
+        "epf_reference": {
+          "psnr": 15.086565017700195,
+          "ssim": 0.5671421885490417,
+          "lpips_vgg": 0.6639816164970398,
+          "lpips_alex": 0.6794250011444092,
+          "mean_alpha": 0.968599259853363,
+          "low_fraction": 0.006959635764360428,
+          "low_mse": 0.0008923103450797498,
+          "covered_mse": 0.03010639175772667
+        },
+        "epf_zero": {
+          "psnr": 9.891056060791016,
+          "ssim": 0.3836759626865387,
+          "lpips_vgg": 0.7191945910453796,
+          "lpips_alex": 0.8266417980194092,
+          "mean_alpha": 0.7302542328834534,
+          "low_fraction": 0.17657552659511566,
+          "low_mse": 0.01463533565402031,
+          "covered_mse": 0.0879049077630043
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.18652699887752533,
+          "delta1": 0.7034822702407837,
+          "scale": 1.095829725265503,
+          "unscaled_absrel": 0.18418404459953308,
+          "unscaled_delta1": 0.6877483129501343,
+          "point_absrel": 0.16111601889133453,
+          "point_inlier25": 0.857641339302063,
+          "metric_point_absrel": 0.17470012605190277,
+          "source_displacement_m": 3.05981183052063,
+          "displacement_absolute_error_m": 0.4259629249572754,
+          "translation_error_m": 0.451567679643631,
+          "translation_direction_error_deg": 2.6300177574157715,
+          "pose_auc3": 0.25,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        76456,
+        72267
+      ],
+      "depth_scored_pixels": [
+        76456,
+        72267
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_b__000002__000062.npz",
+        "sha256": "a1e47277b569d0cc5e2a9ad152bb0076e1391d7f69c303974e0ea3149e3e44d3"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_b",
+      "sources": [
+        622,
+        672
+      ],
+      "target": 632,
+      "target_offset": 10,
+      "source_displacement_m": 27.718125362515746,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.07830810546875,
+          "ssim": 0.6691895127296448,
+          "lpips_vgg": 0.638594388961792,
+          "lpips_alex": 0.5993968844413757,
+          "mean_alpha": 0.9475162029266357,
+          "low_fraction": 0.00044921875814907253,
+          "low_mse": 5.856098596268566e-06,
+          "covered_mse": 0.0195902232080698
+        },
+        "epf_reference": {
+          "psnr": 17.570274353027344,
+          "ssim": 0.6744951009750366,
+          "lpips_vgg": 0.6330493092536926,
+          "lpips_alex": 0.5685856342315674,
+          "mean_alpha": 0.9082751870155334,
+          "low_fraction": 0.0010742187732830644,
+          "low_mse": 1.4197904420143459e-05,
+          "covered_mse": 0.017483172938227654
+        },
+        "epf_zero": {
+          "psnr": 8.656074523925781,
+          "ssim": 0.4437871277332306,
+          "lpips_vgg": 0.6881797313690186,
+          "lpips_alex": 0.8096793293952942,
+          "mean_alpha": 0.8521344065666199,
+          "low_fraction": 0.01228841207921505,
+          "low_mse": 0.001808657543733716,
+          "covered_mse": 0.13445891439914703
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.138779416680336,
+          "delta1": 0.8092813491821289,
+          "scale": 2.3875176906585693,
+          "unscaled_absrel": 0.5873959064483643,
+          "unscaled_delta1": 0.0032539041712880135,
+          "point_absrel": 0.2081362009048462,
+          "point_inlier25": 0.6946089267730713,
+          "metric_point_absrel": 0.6282820105552673,
+          "source_displacement_m": 6.340793132781982,
+          "displacement_absolute_error_m": 21.377330780029297,
+          "translation_error_m": 21.387739181518555,
+          "translation_direction_error_deg": 2.883780002593994,
+          "pose_auc3": 0.25,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        49551,
+        40802
+      ],
+      "depth_scored_pixels": [
+        49551,
+        40802
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_b__000622__000632.npz",
+        "sha256": "09eb72fa584e572e8b1573002076a235ba73e4a17f061f2f64f31068efe850de"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_b",
+      "sources": [
+        622,
+        672
+      ],
+      "target": 647,
+      "target_offset": 25,
+      "source_displacement_m": 27.718125362515746,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.904618263244629,
+          "ssim": 0.6525255441665649,
+          "lpips_vgg": 0.6591358184814453,
+          "lpips_alex": 0.6623600721359253,
+          "mean_alpha": 0.9520420432090759,
+          "low_fraction": 0.0002539062697906047,
+          "low_mse": 4.302970864955569e-06,
+          "covered_mse": 0.02567233331501484
+        },
+        "epf_reference": {
+          "psnr": 15.526080131530762,
+          "ssim": 0.6339368224143982,
+          "lpips_vgg": 0.6660526990890503,
+          "lpips_alex": 0.6511996388435364,
+          "mean_alpha": 0.8747444748878479,
+          "low_fraction": 0.028652343899011612,
+          "low_mse": 0.00031765567837283015,
+          "covered_mse": 0.02769743651151657
+        },
+        "epf_zero": {
+          "psnr": 9.759754180908203,
+          "ssim": 0.4413849711418152,
+          "lpips_vgg": 0.6717775464057922,
+          "lpips_alex": 0.8407666683197021,
+          "mean_alpha": 0.7819340229034424,
+          "low_fraction": 0.013717448338866234,
+          "low_mse": 7.723812450421974e-05,
+          "covered_mse": 0.10561048984527588
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.138779416680336,
+          "delta1": 0.8092813491821289,
+          "scale": 2.3875176906585693,
+          "unscaled_absrel": 0.5873959064483643,
+          "unscaled_delta1": 0.0032539041712880135,
+          "point_absrel": 0.2081362009048462,
+          "point_inlier25": 0.6946089267730713,
+          "metric_point_absrel": 0.6282820105552673,
+          "source_displacement_m": 6.340793132781982,
+          "displacement_absolute_error_m": 21.377330780029297,
+          "translation_error_m": 21.387739181518555,
+          "translation_direction_error_deg": 2.883780002593994,
+          "pose_auc3": 0.25,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        49551,
+        40802
+      ],
+      "depth_scored_pixels": [
+        49551,
+        40802
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_b__000622__000647.npz",
+        "sha256": "364bd8e624c324589ba79ad21bce877826752dba5baff39dcbac3a15cb519ad2"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_b",
+      "sources": [
+        622,
+        672
+      ],
+      "target": 662,
+      "target_offset": 40,
+      "source_displacement_m": 27.718125362515746,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.7367525100708,
+          "ssim": 0.6284818053245544,
+          "lpips_vgg": 0.6922468543052673,
+          "lpips_alex": 0.6962902545928955,
+          "mean_alpha": 0.8810619115829468,
+          "low_fraction": 0.004430338740348816,
+          "low_mse": 5.659524322254583e-05,
+          "covered_mse": 0.03354228287935257
+        },
+        "epf_reference": {
+          "psnr": 16.816383361816406,
+          "ssim": 0.6355079412460327,
+          "lpips_vgg": 0.686158299446106,
+          "lpips_alex": 0.6644799709320068,
+          "mean_alpha": 0.8443693518638611,
+          "low_fraction": 0.07309245318174362,
+          "low_mse": 0.0014852070016786456,
+          "covered_mse": 0.019329089671373367
+        },
+        "epf_zero": {
+          "psnr": 8.476363182067871,
+          "ssim": 0.3249443769454956,
+          "lpips_vgg": 0.7239885330200195,
+          "lpips_alex": 0.878533124923706,
+          "mean_alpha": 0.4625859558582306,
+          "low_fraction": 0.5282649993896484,
+          "low_mse": 0.10122277587652206,
+          "covered_mse": 0.040801867842674255
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.138779416680336,
+          "delta1": 0.8092813491821289,
+          "scale": 2.3875176906585693,
+          "unscaled_absrel": 0.5873959064483643,
+          "unscaled_delta1": 0.0032539041712880135,
+          "point_absrel": 0.2081362009048462,
+          "point_inlier25": 0.6946089267730713,
+          "metric_point_absrel": 0.6282820105552673,
+          "source_displacement_m": 6.340793132781982,
+          "displacement_absolute_error_m": 21.377330780029297,
+          "translation_error_m": 21.387739181518555,
+          "translation_direction_error_deg": 2.883780002593994,
+          "pose_auc3": 0.25,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        49551,
+        40802
+      ],
+      "depth_scored_pixels": [
+        49551,
+        40802
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_b__000622__000662.npz",
+        "sha256": "9a11ec1d55f9e914532a23e7f5588e1e7cbcdff8bff5d8a1ae9ee98b788733da"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_b",
+      "sources": [
+        622,
+        672
+      ],
+      "target": 682,
+      "target_offset": 60,
+      "source_displacement_m": 27.718125362515746,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 13.511113166809082,
+          "ssim": 0.5769627690315247,
+          "lpips_vgg": 0.7313787937164307,
+          "lpips_alex": 0.7914235591888428,
+          "mean_alpha": 0.7490628957748413,
+          "low_fraction": 0.07533203065395355,
+          "low_mse": 0.0038240915164351463,
+          "covered_mse": 0.04073011130094528
+        },
+        "epf_reference": {
+          "psnr": 16.653287887573242,
+          "ssim": 0.6719213724136353,
+          "lpips_vgg": 0.68779456615448,
+          "lpips_alex": 0.6960746049880981,
+          "mean_alpha": 0.9270941615104675,
+          "low_fraction": 0.0004459635529201478,
+          "low_mse": 7.199274841696024e-05,
+          "covered_mse": 0.021538829430937767
+        },
+        "epf_zero": {
+          "psnr": 7.37924861907959,
+          "ssim": 0.2134300023317337,
+          "lpips_vgg": 0.6961737871170044,
+          "lpips_alex": 0.8910776972770691,
+          "mean_alpha": 0.24858561158180237,
+          "low_fraction": 0.7126595377922058,
+          "low_mse": 0.17976725101470947,
+          "covered_mse": 0.003074399195611477
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.138779416680336,
+          "delta1": 0.8092813491821289,
+          "scale": 2.3875176906585693,
+          "unscaled_absrel": 0.5873959064483643,
+          "unscaled_delta1": 0.0032539041712880135,
+          "point_absrel": 0.2081362009048462,
+          "point_inlier25": 0.6946089267730713,
+          "metric_point_absrel": 0.6282820105552673,
+          "source_displacement_m": 6.340793132781982,
+          "displacement_absolute_error_m": 21.377330780029297,
+          "translation_error_m": 21.387739181518555,
+          "translation_direction_error_deg": 2.883780002593994,
+          "pose_auc3": 0.25,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        49551,
+        40802
+      ],
+      "depth_scored_pixels": [
+        49551,
+        40802
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_b__000622__000682.npz",
+        "sha256": "6beefd3a2a2aeb8c5ce9045740639514b574eba34897204fa4a10ff0d05d6852"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_b",
+      "sources": [
+        1242,
+        1292
+      ],
+      "target": 1252,
+      "target_offset": 10,
+      "source_displacement_m": 28.3606332378007,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.518288612365723,
+          "ssim": 0.6914432048797607,
+          "lpips_vgg": 0.64472496509552,
+          "lpips_alex": 0.6307963132858276,
+          "mean_alpha": 0.9778454899787903,
+          "low_fraction": 9.765624781721272e-06,
+          "low_mse": 3.9951211761035665e-07,
+          "covered_mse": 0.028064997866749763
+        },
+        "epf_reference": {
+          "psnr": 17.110267639160156,
+          "ssim": 0.687298595905304,
+          "lpips_vgg": 0.6321544647216797,
+          "lpips_alex": 0.5831122994422913,
+          "mean_alpha": 0.9181585907936096,
+          "low_fraction": 0.0010188802843913436,
+          "low_mse": 3.296901923022233e-05,
+          "covered_mse": 0.019419440999627113
+        },
+        "epf_zero": {
+          "psnr": 8.794837951660156,
+          "ssim": 0.45532917976379395,
+          "lpips_vgg": 0.686673641204834,
+          "lpips_alex": 0.8060997724533081,
+          "mean_alpha": 0.8551032543182373,
+          "low_fraction": 0.006992187816649675,
+          "low_mse": 0.002193502150475979,
+          "covered_mse": 0.12978897988796234
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.14863274991512299,
+          "delta1": 0.7483857870101929,
+          "scale": 1.6373605728149414,
+          "unscaled_absrel": 0.41964879631996155,
+          "unscaled_delta1": 0.0370572954416275,
+          "point_absrel": 0.4164389967918396,
+          "point_inlier25": 0.4311302900314331,
+          "metric_point_absrel": 0.5680660605430603,
+          "source_displacement_m": 3.0520894527435303,
+          "displacement_absolute_error_m": 25.308544158935547,
+          "translation_error_m": 25.31639289855957,
+          "translation_direction_error_deg": 3.882772207260132,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8095238095238095,
+          "pose_auc30": 0.8709677419354839
+        }
+      },
+      "depth_label_pixels": [
+        44899,
+        48335
+      ],
+      "depth_scored_pixels": [
+        44899,
+        48335
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_b__001242__001252.npz",
+        "sha256": "7e83a6c3fe8d9066d801f7a8eff8f1ad3f5174edf79315c7300587486c54cec1"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_b",
+      "sources": [
+        1242,
+        1292
+      ],
+      "target": 1267,
+      "target_offset": 25,
+      "source_displacement_m": 28.3606332378007,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.40616226196289,
+          "ssim": 0.6502989530563354,
+          "lpips_vgg": 0.6502909660339355,
+          "lpips_alex": 0.6355879902839661,
+          "mean_alpha": 0.9405418038368225,
+          "low_fraction": 0.0005305989761836827,
+          "low_mse": 2.232277620350942e-05,
+          "covered_mse": 0.022853873670101166
+        },
+        "epf_reference": {
+          "psnr": 16.191280364990234,
+          "ssim": 0.6311598420143127,
+          "lpips_vgg": 0.6446465849876404,
+          "lpips_alex": 0.6253207921981812,
+          "mean_alpha": 0.8872460126876831,
+          "low_fraction": 0.016240235418081284,
+          "low_mse": 0.00037943891948089004,
+          "covered_mse": 0.02365710400044918
+        },
+        "epf_zero": {
+          "psnr": 9.185407638549805,
+          "ssim": 0.4459977447986603,
+          "lpips_vgg": 0.6714745759963989,
+          "lpips_alex": 0.8371753692626953,
+          "mean_alpha": 0.7763861417770386,
+          "low_fraction": 0.00017252605175599456,
+          "low_mse": 7.040803211566526e-07,
+          "covered_mse": 0.12063039094209671
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.14863274991512299,
+          "delta1": 0.7483857870101929,
+          "scale": 1.6373605728149414,
+          "unscaled_absrel": 0.41964879631996155,
+          "unscaled_delta1": 0.0370572954416275,
+          "point_absrel": 0.4164389967918396,
+          "point_inlier25": 0.4311302900314331,
+          "metric_point_absrel": 0.5680660605430603,
+          "source_displacement_m": 3.0520894527435303,
+          "displacement_absolute_error_m": 25.308544158935547,
+          "translation_error_m": 25.31639289855957,
+          "translation_direction_error_deg": 3.882772207260132,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8095238095238095,
+          "pose_auc30": 0.8709677419354839
+        }
+      },
+      "depth_label_pixels": [
+        44899,
+        48335
+      ],
+      "depth_scored_pixels": [
+        44899,
+        48335
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_b__001242__001267.npz",
+        "sha256": "7f4439dc0cf3f12d6d32e769ec7b12e9bee4c6c0baab9ccfa6b6e587c3d0ebcb"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_b",
+      "sources": [
+        1242,
+        1292
+      ],
+      "target": 1282,
+      "target_offset": 40,
+      "source_displacement_m": 28.3606332378007,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.633453369140625,
+          "ssim": 0.6167426705360413,
+          "lpips_vgg": 0.6787847876548767,
+          "lpips_alex": 0.6657863259315491,
+          "mean_alpha": 0.8884860277175903,
+          "low_fraction": 0.004277343861758709,
+          "low_mse": 5.182299355510622e-05,
+          "covered_mse": 0.017192838713526726
+        },
+        "epf_reference": {
+          "psnr": 16.807546615600586,
+          "ssim": 0.6102921366691589,
+          "lpips_vgg": 0.652146577835083,
+          "lpips_alex": 0.6252599954605103,
+          "mean_alpha": 0.8877512812614441,
+          "low_fraction": 0.031253255903720856,
+          "low_mse": 0.0013268048642203212,
+          "covered_mse": 0.019529886543750763
+        },
+        "epf_zero": {
+          "psnr": 8.915897369384766,
+          "ssim": 0.3461422324180603,
+          "lpips_vgg": 0.6978926658630371,
+          "lpips_alex": 0.8580073118209839,
+          "mean_alpha": 0.4429561495780945,
+          "low_fraction": 0.5511914491653442,
+          "low_mse": 0.09665726870298386,
+          "covered_mse": 0.031697001308202744
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.14863274991512299,
+          "delta1": 0.7483857870101929,
+          "scale": 1.6373605728149414,
+          "unscaled_absrel": 0.41964879631996155,
+          "unscaled_delta1": 0.0370572954416275,
+          "point_absrel": 0.4164389967918396,
+          "point_inlier25": 0.4311302900314331,
+          "metric_point_absrel": 0.5680660605430603,
+          "source_displacement_m": 3.0520894527435303,
+          "displacement_absolute_error_m": 25.308544158935547,
+          "translation_error_m": 25.31639289855957,
+          "translation_direction_error_deg": 3.882772207260132,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8095238095238095,
+          "pose_auc30": 0.8709677419354839
+        }
+      },
+      "depth_label_pixels": [
+        44899,
+        48335
+      ],
+      "depth_scored_pixels": [
+        44899,
+        48335
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_b__001242__001282.npz",
+        "sha256": "f988043614ee0545cbeef7d3e4a15ac3ac49a33d50d4018059ff9e5b34834025"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_b",
+      "sources": [
+        1242,
+        1292
+      ],
+      "target": 1302,
+      "target_offset": 60,
+      "source_displacement_m": 28.3606332378007,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.973788261413574,
+          "ssim": 0.5847998261451721,
+          "lpips_vgg": 0.6891266107559204,
+          "lpips_alex": 0.7182382345199585,
+          "mean_alpha": 0.7624730467796326,
+          "low_fraction": 0.07689778506755829,
+          "low_mse": 0.0016071813879534602,
+          "covered_mse": 0.023663746193051338
+        },
+        "epf_reference": {
+          "psnr": 17.639419555664062,
+          "ssim": 0.6334970593452454,
+          "lpips_vgg": 0.6632213592529297,
+          "lpips_alex": 0.646654486656189,
+          "mean_alpha": 0.9311332702636719,
+          "low_fraction": 0.0008300781482830644,
+          "low_mse": 1.2161042832303792e-05,
+          "covered_mse": 0.017208827659487724
+        },
+        "epf_zero": {
+          "psnr": 8.458941459655762,
+          "ssim": 0.43100959062576294,
+          "lpips_vgg": 0.7088189721107483,
+          "lpips_alex": 0.8484314680099487,
+          "mean_alpha": 0.4643091857433319,
+          "low_fraction": 0.5383008122444153,
+          "low_mse": 0.10384446382522583,
+          "covered_mse": 0.03875104337930679
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.14863274991512299,
+          "delta1": 0.7483857870101929,
+          "scale": 1.6373605728149414,
+          "unscaled_absrel": 0.41964879631996155,
+          "unscaled_delta1": 0.0370572954416275,
+          "point_absrel": 0.4164389967918396,
+          "point_inlier25": 0.4311302900314331,
+          "metric_point_absrel": 0.5680660605430603,
+          "source_displacement_m": 3.0520894527435303,
+          "displacement_absolute_error_m": 25.308544158935547,
+          "translation_error_m": 25.31639289855957,
+          "translation_direction_error_deg": 3.882772207260132,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8095238095238095,
+          "pose_auc30": 0.8709677419354839
+        }
+      },
+      "depth_label_pixels": [
+        44899,
+        48335
+      ],
+      "depth_scored_pixels": [
+        44899,
+        48335
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_b__001242__001302.npz",
+        "sha256": "db3d711115d35508d76051e86f42beca6d10f6a3389200b64e2f1cd6e28c2bab"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_c",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 12,
+      "target_offset": 10,
+      "source_displacement_m": 15.777795256684959,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.206295013427734,
+          "ssim": 0.6328683495521545,
+          "lpips_vgg": 0.6462450623512268,
+          "lpips_alex": 0.6371729969978333,
+          "mean_alpha": 0.9770039916038513,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.02395358867943287
+        },
+        "epf_reference": {
+          "psnr": 16.452014923095703,
+          "ssim": 0.6513996720314026,
+          "lpips_vgg": 0.636772871017456,
+          "lpips_alex": 0.6261807084083557,
+          "mean_alpha": 0.9538549184799194,
+          "low_fraction": 0.0003678385401144624,
+          "low_mse": 1.7018075595842674e-05,
+          "covered_mse": 0.022618915885686874
+        },
+        "epf_zero": {
+          "psnr": 8.422249794006348,
+          "ssim": 0.3969445824623108,
+          "lpips_vgg": 0.7051159143447876,
+          "lpips_alex": 0.8310788869857788,
+          "mean_alpha": 0.860041618347168,
+          "low_fraction": 0.04043945297598839,
+          "low_mse": 0.015297939069569111,
+          "covered_mse": 0.12850742042064667
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.1957317739725113,
+          "delta1": 0.6775212287902832,
+          "scale": 1.4177480936050415,
+          "unscaled_absrel": 0.35085049271583557,
+          "unscaled_delta1": 0.09850206971168518,
+          "point_absrel": 0.27830150723457336,
+          "point_inlier25": 0.5062362551689148,
+          "metric_point_absrel": 0.4251246452331543,
+          "source_displacement_m": 4.787473678588867,
+          "displacement_absolute_error_m": 10.99032211303711,
+          "translation_error_m": 10.992728233337402,
+          "translation_direction_error_deg": 1.5165901184082031,
+          "pose_auc3": 0.75,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        34927,
+        46452
+      ],
+      "depth_scored_pixels": [
+        34927,
+        46452
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_c__000002__000012.npz",
+        "sha256": "caf5e7f8ed7eb21d87c29841462e4197c3458f326443847b7196d0bcf3f83d99"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_c",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 27,
+      "target_offset": 25,
+      "source_displacement_m": 15.777795256684959,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.141650199890137,
+          "ssim": 0.626906156539917,
+          "lpips_vgg": 0.6668137311935425,
+          "lpips_alex": 0.705797553062439,
+          "mean_alpha": 0.9758838415145874,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.030608000233769417
+        },
+        "epf_reference": {
+          "psnr": 15.624814987182617,
+          "ssim": 0.6238313317298889,
+          "lpips_vgg": 0.6512273550033569,
+          "lpips_alex": 0.6675742268562317,
+          "mean_alpha": 0.943280041217804,
+          "low_fraction": 0.0008333333535119891,
+          "low_mse": 7.262201961566461e-06,
+          "covered_mse": 0.027378102764487267
+        },
+        "epf_zero": {
+          "psnr": 8.806974411010742,
+          "ssim": 0.40764591097831726,
+          "lpips_vgg": 0.681698203086853,
+          "lpips_alex": 0.8395512700080872,
+          "mean_alpha": 0.8348166346549988,
+          "low_fraction": 0.000950520858168602,
+          "low_mse": 6.8453437052085064e-06,
+          "covered_mse": 0.1316072940826416
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.1957317739725113,
+          "delta1": 0.6775212287902832,
+          "scale": 1.4177480936050415,
+          "unscaled_absrel": 0.35085049271583557,
+          "unscaled_delta1": 0.09850206971168518,
+          "point_absrel": 0.27830150723457336,
+          "point_inlier25": 0.5062362551689148,
+          "metric_point_absrel": 0.4251246452331543,
+          "source_displacement_m": 4.787473678588867,
+          "displacement_absolute_error_m": 10.99032211303711,
+          "translation_error_m": 10.992728233337402,
+          "translation_direction_error_deg": 1.5165901184082031,
+          "pose_auc3": 0.75,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        34927,
+        46452
+      ],
+      "depth_scored_pixels": [
+        34927,
+        46452
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_c__000002__000027.npz",
+        "sha256": "f087f808fa455ea64529da616a62190b6f944896cc0d37eeca1bf17d8650f314"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_c",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 42,
+      "target_offset": 40,
+      "source_displacement_m": 15.777795256684959,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.153919219970703,
+          "ssim": 0.583869457244873,
+          "lpips_vgg": 0.6723023653030396,
+          "lpips_alex": 0.7366427779197693,
+          "mean_alpha": 0.9530855417251587,
+          "low_fraction": 0.00042968749767169356,
+          "low_mse": 1.3843268789059948e-05,
+          "covered_mse": 0.03841065242886543
+        },
+        "epf_reference": {
+          "psnr": 14.912199974060059,
+          "ssim": 0.5837002992630005,
+          "lpips_vgg": 0.656345546245575,
+          "lpips_alex": 0.6902400851249695,
+          "mean_alpha": 0.9443402290344238,
+          "low_fraction": 0.0021907552145421505,
+          "low_mse": 3.224869942641817e-05,
+          "covered_mse": 0.03223634511232376
+        },
+        "epf_zero": {
+          "psnr": 8.592638969421387,
+          "ssim": 0.35641855001449585,
+          "lpips_vgg": 0.6766322255134583,
+          "lpips_alex": 0.8741326332092285,
+          "mean_alpha": 0.766472339630127,
+          "low_fraction": 0.015065104700624943,
+          "low_mse": 0.0003219257923774421,
+          "covered_mse": 0.13795064389705658
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.1957317739725113,
+          "delta1": 0.6775212287902832,
+          "scale": 1.4177480936050415,
+          "unscaled_absrel": 0.35085049271583557,
+          "unscaled_delta1": 0.09850206971168518,
+          "point_absrel": 0.27830150723457336,
+          "point_inlier25": 0.5062362551689148,
+          "metric_point_absrel": 0.4251246452331543,
+          "source_displacement_m": 4.787473678588867,
+          "displacement_absolute_error_m": 10.99032211303711,
+          "translation_error_m": 10.992728233337402,
+          "translation_direction_error_deg": 1.5165901184082031,
+          "pose_auc3": 0.75,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        34927,
+        46452
+      ],
+      "depth_scored_pixels": [
+        34927,
+        46452
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_c__000002__000042.npz",
+        "sha256": "4bcbb01c10b8cf778ca3c0226149233afffd83c8ffa3e41ec0b333c87634c232"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_c",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 62,
+      "target_offset": 60,
+      "source_displacement_m": 15.777795256684959,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 12.464781761169434,
+          "ssim": 0.5354012250900269,
+          "lpips_vgg": 0.6892417073249817,
+          "lpips_alex": 0.7455713748931885,
+          "mean_alpha": 0.9012380242347717,
+          "low_fraction": 0.0073697916232049465,
+          "low_mse": 0.0002637914440128952,
+          "covered_mse": 0.056428223848342896
+        },
+        "epf_reference": {
+          "psnr": 13.644804954528809,
+          "ssim": 0.5763900279998779,
+          "lpips_vgg": 0.6822414398193359,
+          "lpips_alex": 0.7416406273841858,
+          "mean_alpha": 0.9550755023956299,
+          "low_fraction": 0.00011718750465661287,
+          "low_mse": 4.26527185481973e-06,
+          "covered_mse": 0.043199289590120316
+        },
+        "epf_zero": {
+          "psnr": 7.880638122558594,
+          "ssim": 0.26447170972824097,
+          "lpips_vgg": 0.7104401588439941,
+          "lpips_alex": 0.8792940974235535,
+          "mean_alpha": 0.44268229603767395,
+          "low_fraction": 0.5563151240348816,
+          "low_mse": 0.1243290901184082,
+          "covered_mse": 0.038576576858758926
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.1957317739725113,
+          "delta1": 0.6775212287902832,
+          "scale": 1.4177480936050415,
+          "unscaled_absrel": 0.35085049271583557,
+          "unscaled_delta1": 0.09850206971168518,
+          "point_absrel": 0.27830150723457336,
+          "point_inlier25": 0.5062362551689148,
+          "metric_point_absrel": 0.4251246452331543,
+          "source_displacement_m": 4.787473678588867,
+          "displacement_absolute_error_m": 10.99032211303711,
+          "translation_error_m": 10.992728233337402,
+          "translation_direction_error_deg": 1.5165901184082031,
+          "pose_auc3": 0.75,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        34927,
+        46452
+      ],
+      "depth_scored_pixels": [
+        34927,
+        46452
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_c__000002__000062.npz",
+        "sha256": "ca86d715fe09d8da6636934697fe212f15c23082548a8849e8ae8497850a8882"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_c",
+      "sources": [
+        436,
+        486
+      ],
+      "target": 446,
+      "target_offset": 10,
+      "source_displacement_m": 26.4424337485154,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.10962677001953,
+          "ssim": 0.6040811538696289,
+          "lpips_vgg": 0.645228922367096,
+          "lpips_alex": 0.6121199727058411,
+          "mean_alpha": 0.9630177021026611,
+          "low_fraction": 7.486979302484542e-05,
+          "low_mse": 3.1621524954061897e-07,
+          "covered_mse": 0.0194549597799778
+        },
+        "epf_reference": {
+          "psnr": 17.966819763183594,
+          "ssim": 0.6249073147773743,
+          "lpips_vgg": 0.6242210268974304,
+          "lpips_alex": 0.5650078058242798,
+          "mean_alpha": 0.9158186912536621,
+          "low_fraction": 0.007151693105697632,
+          "low_mse": 0.00011045196879422292,
+          "covered_mse": 0.01586003042757511
+        },
+        "epf_zero": {
+          "psnr": 8.023542404174805,
+          "ssim": 0.3834089934825897,
+          "lpips_vgg": 0.7080376148223877,
+          "lpips_alex": 0.8376219272613525,
+          "mean_alpha": 0.8563513159751892,
+          "low_fraction": 0.008945312350988388,
+          "low_mse": 0.002297799102962017,
+          "covered_mse": 0.1553346961736679
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.28426894545555115,
+          "delta1": 0.4595987796783447,
+          "scale": 1.4711921215057373,
+          "unscaled_absrel": 0.3901929259300232,
+          "unscaled_delta1": 0.13059107959270477,
+          "point_absrel": 0.57364422082901,
+          "point_inlier25": 0.40348511934280396,
+          "metric_point_absrel": 0.5956106781959534,
+          "source_displacement_m": 1.8986375331878662,
+          "displacement_absolute_error_m": 24.543794631958008,
+          "translation_error_m": 28.332996368408203,
+          "translation_direction_error_deg": 174.52732849121094,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.7619047619047619,
+          "pose_auc30": 0.8387096774193548
+        }
+      },
+      "depth_label_pixels": [
+        41505,
+        53356
+      ],
+      "depth_scored_pixels": [
+        41505,
+        53356
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_c__000436__000446.npz",
+        "sha256": "5c1df178b0d824c57e8dee16058dd867eb4e72f382ff350b5af2723b94c46e84"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_c",
+      "sources": [
+        436,
+        486
+      ],
+      "target": 461,
+      "target_offset": 25,
+      "source_displacement_m": 26.4424337485154,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.090185165405273,
+          "ssim": 0.5985467433929443,
+          "lpips_vgg": 0.6615065932273865,
+          "lpips_alex": 0.6484673023223877,
+          "mean_alpha": 0.9273744821548462,
+          "low_fraction": 0.0028873698320239782,
+          "low_mse": 3.3505255032650894e-06,
+          "covered_mse": 0.019539205357432365
+        },
+        "epf_reference": {
+          "psnr": 18.254257202148438,
+          "ssim": 0.6092914938926697,
+          "lpips_vgg": 0.6420005559921265,
+          "lpips_alex": 0.617827832698822,
+          "mean_alpha": 0.888913094997406,
+          "low_fraction": 0.024635417386889458,
+          "low_mse": 0.00013108269195072353,
+          "covered_mse": 0.014816614799201488
+        },
+        "epf_zero": {
+          "psnr": 8.567116737365723,
+          "ssim": 0.3925720751285553,
+          "lpips_vgg": 0.6732537746429443,
+          "lpips_alex": 0.854472815990448,
+          "mean_alpha": 0.7742437124252319,
+          "low_fraction": 0.0029492187313735485,
+          "low_mse": 3.3616840937611414e-06,
+          "covered_mse": 0.13908423483371735
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.28426894545555115,
+          "delta1": 0.4595987796783447,
+          "scale": 1.4711921215057373,
+          "unscaled_absrel": 0.3901929259300232,
+          "unscaled_delta1": 0.13059107959270477,
+          "point_absrel": 0.57364422082901,
+          "point_inlier25": 0.40348511934280396,
+          "metric_point_absrel": 0.5956106781959534,
+          "source_displacement_m": 1.8986375331878662,
+          "displacement_absolute_error_m": 24.543794631958008,
+          "translation_error_m": 28.332996368408203,
+          "translation_direction_error_deg": 174.52732849121094,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.7619047619047619,
+          "pose_auc30": 0.8387096774193548
+        }
+      },
+      "depth_label_pixels": [
+        41505,
+        53356
+      ],
+      "depth_scored_pixels": [
+        41505,
+        53356
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_c__000436__000461.npz",
+        "sha256": "148dbfc30cbf68aabfe124ee56245eb214fdf12c8756a7e40a05a13e0cce5b62"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_c",
+      "sources": [
+        436,
+        486
+      ],
+      "target": 476,
+      "target_offset": 40,
+      "source_displacement_m": 26.4424337485154,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.697513580322266,
+          "ssim": 0.5662725567817688,
+          "lpips_vgg": 0.6919370889663696,
+          "lpips_alex": 0.7244091033935547,
+          "mean_alpha": 0.884475827217102,
+          "low_fraction": 0.01412760466337204,
+          "low_mse": 7.019665645202622e-05,
+          "covered_mse": 0.026860568672418594
+        },
+        "epf_reference": {
+          "psnr": 18.302671432495117,
+          "ssim": 0.6024007797241211,
+          "lpips_vgg": 0.6669120788574219,
+          "lpips_alex": 0.6572314500808716,
+          "mean_alpha": 0.9028326869010925,
+          "low_fraction": 0.02459309995174408,
+          "low_mse": 0.00018165769870392978,
+          "covered_mse": 0.014600328169763088
+        },
+        "epf_zero": {
+          "psnr": 8.162494659423828,
+          "ssim": 0.2917375862598419,
+          "lpips_vgg": 0.7169523239135742,
+          "lpips_alex": 0.8848551511764526,
+          "mean_alpha": 0.4440627098083496,
+          "low_fraction": 0.5537044405937195,
+          "low_mse": 0.11554364860057831,
+          "covered_mse": 0.037125226110219955
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.28426894545555115,
+          "delta1": 0.4595987796783447,
+          "scale": 1.4711921215057373,
+          "unscaled_absrel": 0.3901929259300232,
+          "unscaled_delta1": 0.13059107959270477,
+          "point_absrel": 0.57364422082901,
+          "point_inlier25": 0.40348511934280396,
+          "metric_point_absrel": 0.5956106781959534,
+          "source_displacement_m": 1.8986375331878662,
+          "displacement_absolute_error_m": 24.543794631958008,
+          "translation_error_m": 28.332996368408203,
+          "translation_direction_error_deg": 174.52732849121094,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.7619047619047619,
+          "pose_auc30": 0.8387096774193548
+        }
+      },
+      "depth_label_pixels": [
+        41505,
+        53356
+      ],
+      "depth_scored_pixels": [
+        41505,
+        53356
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_c__000436__000476.npz",
+        "sha256": "54cca40f8d15f84625fffb9a06ea9ac7782107c8282db755c828cb3cfa2ed64e"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_c",
+      "sources": [
+        436,
+        486
+      ],
+      "target": 496,
+      "target_offset": 60,
+      "source_displacement_m": 26.4424337485154,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.428610801696777,
+          "ssim": 0.5570710301399231,
+          "lpips_vgg": 0.7060421705245972,
+          "lpips_alex": 0.7364184856414795,
+          "mean_alpha": 0.7995980381965637,
+          "low_fraction": 0.070068359375,
+          "low_mse": 0.0006032637902535498,
+          "covered_mse": 0.035466134548187256
+        },
+        "epf_reference": {
+          "psnr": 16.785999298095703,
+          "ssim": 0.6082828640937805,
+          "lpips_vgg": 0.6701478958129883,
+          "lpips_alex": 0.6523648500442505,
+          "mean_alpha": 0.9327172040939331,
+          "low_fraction": 0.0005078125395812094,
+          "low_mse": 1.6470869013573974e-05,
+          "covered_mse": 0.020943963900208473
+        },
+        "epf_zero": {
+          "psnr": 8.663475036621094,
+          "ssim": 0.35258716344833374,
+          "lpips_vgg": 0.7180935740470886,
+          "lpips_alex": 0.8442595601081848,
+          "mean_alpha": 0.46629491448402405,
+          "low_fraction": 0.5435579419136047,
+          "low_mse": 0.10808766633272171,
+          "covered_mse": 0.027947915717959404
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.28426894545555115,
+          "delta1": 0.4595987796783447,
+          "scale": 1.4711921215057373,
+          "unscaled_absrel": 0.3901929259300232,
+          "unscaled_delta1": 0.13059107959270477,
+          "point_absrel": 0.57364422082901,
+          "point_inlier25": 0.40348511934280396,
+          "metric_point_absrel": 0.5956106781959534,
+          "source_displacement_m": 1.8986375331878662,
+          "displacement_absolute_error_m": 24.543794631958008,
+          "translation_error_m": 28.332996368408203,
+          "translation_direction_error_deg": 174.52732849121094,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.7619047619047619,
+          "pose_auc30": 0.8387096774193548
+        }
+      },
+      "depth_label_pixels": [
+        41505,
+        53356
+      ],
+      "depth_scored_pixels": [
+        41505,
+        53356
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_c__000436__000496.npz",
+        "sha256": "e5b43fac06bf23d3c2e4257c1013bcf0ce008870caa65a7172ba88476838d474"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_c",
+      "sources": [
+        870,
+        920
+      ],
+      "target": 880,
+      "target_offset": 10,
+      "source_displacement_m": 22.60236588873332,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 18.011005401611328,
+          "ssim": 0.7010791301727295,
+          "lpips_vgg": 0.6487110257148743,
+          "lpips_alex": 0.638043224811554,
+          "mean_alpha": 0.975439190864563,
+          "low_fraction": 0.00020833333837799728,
+          "low_mse": 2.7544017484615324e-06,
+          "covered_mse": 0.01580606773495674
+        },
+        "epf_reference": {
+          "psnr": 17.649547576904297,
+          "ssim": 0.6852725148200989,
+          "lpips_vgg": 0.6346458196640015,
+          "lpips_alex": 0.578845739364624,
+          "mean_alpha": 0.9062778949737549,
+          "low_fraction": 0.0061490884982049465,
+          "low_mse": 5.946450255578384e-05,
+          "covered_mse": 0.01712140627205372
+        },
+        "epf_zero": {
+          "psnr": 9.048152923583984,
+          "ssim": 0.4505874216556549,
+          "lpips_vgg": 0.6886887550354004,
+          "lpips_alex": 0.8160853981971741,
+          "mean_alpha": 0.862442135810852,
+          "low_fraction": 0.007939453236758709,
+          "low_mse": 0.0007134675979614258,
+          "covered_mse": 0.12379094958305359
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.3267454504966736,
+          "delta1": 0.44515275955200195,
+          "scale": 1.2834733724594116,
+          "unscaled_absrel": 0.35231465101242065,
+          "unscaled_delta1": 0.43222275376319885,
+          "point_absrel": 0.5389770865440369,
+          "point_inlier25": 0.4073370099067688,
+          "metric_point_absrel": 0.4718995690345764,
+          "source_displacement_m": 4.138826370239258,
+          "displacement_absolute_error_m": 18.463539123535156,
+          "translation_error_m": 18.464115142822266,
+          "translation_direction_error_deg": 0.8641138672828674,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        33767,
+        49373
+      ],
+      "depth_scored_pixels": [
+        33767,
+        49373
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_c__000870__000880.npz",
+        "sha256": "2a90484c1810577d2542b51f69e0b1c33f8f7c4ac6258906d4246f921bcd1f8f"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_c",
+      "sources": [
+        870,
+        920
+      ],
+      "target": 895,
+      "target_offset": 25,
+      "source_displacement_m": 22.60236588873332,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.719161987304688,
+          "ssim": 0.6934904456138611,
+          "lpips_vgg": 0.659555971622467,
+          "lpips_alex": 0.6532559394836426,
+          "mean_alpha": 0.9426603317260742,
+          "low_fraction": 0.00017903646221384406,
+          "low_mse": 3.3125500067399116e-06,
+          "covered_mse": 0.016904357820749283
+        },
+        "epf_reference": {
+          "psnr": 17.22469711303711,
+          "ssim": 0.6672114729881287,
+          "lpips_vgg": 0.6560074090957642,
+          "lpips_alex": 0.6260557770729065,
+          "mean_alpha": 0.8772244453430176,
+          "low_fraction": 0.028688151389360428,
+          "low_mse": 0.00039554486284032464,
+          "covered_mse": 0.018551016226410866
+        },
+        "epf_zero": {
+          "psnr": 9.207745552062988,
+          "ssim": 0.43860265612602234,
+          "lpips_vgg": 0.675000786781311,
+          "lpips_alex": 0.8621571660041809,
+          "mean_alpha": 0.7763043642044067,
+          "low_fraction": 0.014749349094927311,
+          "low_mse": 9.921278979163617e-05,
+          "covered_mse": 0.1199130043387413
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.3267454504966736,
+          "delta1": 0.44515275955200195,
+          "scale": 1.2834733724594116,
+          "unscaled_absrel": 0.35231465101242065,
+          "unscaled_delta1": 0.43222275376319885,
+          "point_absrel": 0.5389770865440369,
+          "point_inlier25": 0.4073370099067688,
+          "metric_point_absrel": 0.4718995690345764,
+          "source_displacement_m": 4.138826370239258,
+          "displacement_absolute_error_m": 18.463539123535156,
+          "translation_error_m": 18.464115142822266,
+          "translation_direction_error_deg": 0.8641138672828674,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        33767,
+        49373
+      ],
+      "depth_scored_pixels": [
+        33767,
+        49373
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_c__000870__000895.npz",
+        "sha256": "f47f2a20cfdf97b9d94bfb50aff83f812c032f0260bd6a187f9b64aa4fb8b7e6"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_c",
+      "sources": [
+        870,
+        920
+      ],
+      "target": 910,
+      "target_offset": 40,
+      "source_displacement_m": 22.60236588873332,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.325838088989258,
+          "ssim": 0.6779689788818359,
+          "lpips_vgg": 0.6671555042266846,
+          "lpips_alex": 0.6658715009689331,
+          "mean_alpha": 0.902698814868927,
+          "low_fraction": 0.0036458333488553762,
+          "low_mse": 3.459655636106618e-05,
+          "covered_mse": 0.01847582496702671
+        },
+        "epf_reference": {
+          "psnr": 17.759817123413086,
+          "ssim": 0.670012354850769,
+          "lpips_vgg": 0.6617464423179626,
+          "lpips_alex": 0.6370600461959839,
+          "mean_alpha": 0.8930389881134033,
+          "low_fraction": 0.026289062574505806,
+          "low_mse": 0.00023665140906814486,
+          "covered_mse": 0.016513487324118614
+        },
+        "epf_zero": {
+          "psnr": 8.484929084777832,
+          "ssim": 0.30206453800201416,
+          "lpips_vgg": 0.7197242975234985,
+          "lpips_alex": 0.89603590965271,
+          "mean_alpha": 0.4445836544036865,
+          "low_fraction": 0.5510677099227905,
+          "low_mse": 0.10658717155456543,
+          "covered_mse": 0.03515761345624924
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.3267454504966736,
+          "delta1": 0.44515275955200195,
+          "scale": 1.2834733724594116,
+          "unscaled_absrel": 0.35231465101242065,
+          "unscaled_delta1": 0.43222275376319885,
+          "point_absrel": 0.5389770865440369,
+          "point_inlier25": 0.4073370099067688,
+          "metric_point_absrel": 0.4718995690345764,
+          "source_displacement_m": 4.138826370239258,
+          "displacement_absolute_error_m": 18.463539123535156,
+          "translation_error_m": 18.464115142822266,
+          "translation_direction_error_deg": 0.8641138672828674,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        33767,
+        49373
+      ],
+      "depth_scored_pixels": [
+        33767,
+        49373
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_c__000870__000910.npz",
+        "sha256": "04dff6f974c3f340cddf779ed851bba95e780133e1328a2aafb0973a771613ce"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_c",
+      "sources": [
+        870,
+        920
+      ],
+      "target": 930,
+      "target_offset": 60,
+      "source_displacement_m": 22.60236588873332,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.398401260375977,
+          "ssim": 0.620597779750824,
+          "lpips_vgg": 0.6836226582527161,
+          "lpips_alex": 0.6970415115356445,
+          "mean_alpha": 0.8329119086265564,
+          "low_fraction": 0.02763671986758709,
+          "low_mse": 0.00028557065525092185,
+          "covered_mse": 0.02263154461979866
+        },
+        "epf_reference": {
+          "psnr": 17.42967414855957,
+          "ssim": 0.6656323671340942,
+          "lpips_vgg": 0.6659011840820312,
+          "lpips_alex": 0.6406679749488831,
+          "mean_alpha": 0.935356855392456,
+          "low_fraction": 4.2317707993788645e-05,
+          "low_mse": 6.702604338215679e-08,
+          "covered_mse": 0.018073035404086113
+        },
+        "epf_zero": {
+          "psnr": 7.723941326141357,
+          "ssim": 0.3024493455886841,
+          "lpips_vgg": 0.7243673205375671,
+          "lpips_alex": 0.8740394115447998,
+          "mean_alpha": 0.4515632092952728,
+          "low_fraction": 0.5465527772903442,
+          "low_mse": 0.11524226516485214,
+          "covered_mse": 0.05364849045872688
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.3267454504966736,
+          "delta1": 0.44515275955200195,
+          "scale": 1.2834733724594116,
+          "unscaled_absrel": 0.35231465101242065,
+          "unscaled_delta1": 0.43222275376319885,
+          "point_absrel": 0.5389770865440369,
+          "point_inlier25": 0.4073370099067688,
+          "metric_point_absrel": 0.4718995690345764,
+          "source_displacement_m": 4.138826370239258,
+          "displacement_absolute_error_m": 18.463539123535156,
+          "translation_error_m": 18.464115142822266,
+          "translation_direction_error_deg": 0.8641138672828674,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        33767,
+        49373
+      ],
+      "depth_scored_pixels": [
+        33767,
+        49373
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_c__000870__000930.npz",
+        "sha256": "3207b9abe20ba82716fb043602457e5e24c9b627fa76300f231a3750fbe2307e"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_d",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 12,
+      "target_offset": 10,
+      "source_displacement_m": 16.50632974394311,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 18.38022232055664,
+          "ssim": 0.6750488877296448,
+          "lpips_vgg": 0.6439145803451538,
+          "lpips_alex": 0.6323808431625366,
+          "mean_alpha": 0.9664807319641113,
+          "low_fraction": 0.0009082031319849193,
+          "low_mse": 2.3892138415249065e-05,
+          "covered_mse": 0.014496482908725739
+        },
+        "epf_reference": {
+          "psnr": 18.932973861694336,
+          "ssim": 0.6788674592971802,
+          "lpips_vgg": 0.6334277987480164,
+          "lpips_alex": 0.6121787428855896,
+          "mean_alpha": 0.9340115785598755,
+          "low_fraction": 0.002552083460614085,
+          "low_mse": 1.4861805539112538e-05,
+          "covered_mse": 0.012770191766321659
+        },
+        "epf_zero": {
+          "psnr": 8.366612434387207,
+          "ssim": 0.4401032626628876,
+          "lpips_vgg": 0.7067252397537231,
+          "lpips_alex": 0.8176336288452148,
+          "mean_alpha": 0.8645132780075073,
+          "low_fraction": 0.0362141951918602,
+          "low_mse": 0.016057545319199562,
+          "covered_mse": 0.12960192561149597
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.22899560630321503,
+          "delta1": 0.7703901529312134,
+          "scale": 1.7754377126693726,
+          "unscaled_absrel": 0.42330050468444824,
+          "unscaled_delta1": 0.038647204637527466,
+          "point_absrel": 0.30414849519729614,
+          "point_inlier25": 0.5613179802894592,
+          "metric_point_absrel": 0.46272459626197815,
+          "source_displacement_m": 4.92604923248291,
+          "displacement_absolute_error_m": 11.580281257629395,
+          "translation_error_m": 11.645076751708984,
+          "translation_direction_error_deg": 7.800894260406494,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.5714285714285714,
+          "pose_auc30": 0.7096774193548387
+        }
+      },
+      "depth_label_pixels": [
+        55820,
+        47551
+      ],
+      "depth_scored_pixels": [
+        55820,
+        47551
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_d__000002__000012.npz",
+        "sha256": "48348edd6b0322be60dd8fb0046bdaced72d524804d15379b64ad13b550ae4ed"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_d",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 27,
+      "target_offset": 25,
+      "source_displacement_m": 16.50632974394311,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.478605270385742,
+          "ssim": 0.6410346627235413,
+          "lpips_vgg": 0.6582775712013245,
+          "lpips_alex": 0.6731820106506348,
+          "mean_alpha": 0.968684732913971,
+          "low_fraction": 0.00027669270639307797,
+          "low_mse": 2.3339540348388255e-05,
+          "covered_mse": 0.02247442863881588
+        },
+        "epf_reference": {
+          "psnr": 16.702625274658203,
+          "ssim": 0.618706226348877,
+          "lpips_vgg": 0.655198335647583,
+          "lpips_alex": 0.6497589349746704,
+          "mean_alpha": 0.9151780605316162,
+          "low_fraction": 0.012698568403720856,
+          "low_mse": 0.00024883903097361326,
+          "covered_mse": 0.02111786976456642
+        },
+        "epf_zero": {
+          "psnr": 8.88256549835205,
+          "ssim": 0.4280506372451782,
+          "lpips_vgg": 0.6861091256141663,
+          "lpips_alex": 0.8330659866333008,
+          "mean_alpha": 0.8303228616714478,
+          "low_fraction": 0.004319661762565374,
+          "low_mse": 3.0942366720410064e-05,
+          "covered_mse": 0.12931221723556519
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.22899560630321503,
+          "delta1": 0.7703901529312134,
+          "scale": 1.7754377126693726,
+          "unscaled_absrel": 0.42330050468444824,
+          "unscaled_delta1": 0.038647204637527466,
+          "point_absrel": 0.30414849519729614,
+          "point_inlier25": 0.5613179802894592,
+          "metric_point_absrel": 0.46272459626197815,
+          "source_displacement_m": 4.92604923248291,
+          "displacement_absolute_error_m": 11.580281257629395,
+          "translation_error_m": 11.645076751708984,
+          "translation_direction_error_deg": 7.800894260406494,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.5714285714285714,
+          "pose_auc30": 0.7096774193548387
+        }
+      },
+      "depth_label_pixels": [
+        55820,
+        47551
+      ],
+      "depth_scored_pixels": [
+        55820,
+        47551
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_d__000002__000027.npz",
+        "sha256": "acd43dff5622003a64de69fe28eeda455e2ccd4177936788609af4113be2f6c1"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_d",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 42,
+      "target_offset": 40,
+      "source_displacement_m": 16.50632974394311,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.713595390319824,
+          "ssim": 0.5941012501716614,
+          "lpips_vgg": 0.6605754494667053,
+          "lpips_alex": 0.6751167178153992,
+          "mean_alpha": 0.9388403296470642,
+          "low_fraction": 0.0037792969960719347,
+          "low_mse": 0.00015415072266478091,
+          "covered_mse": 0.026677075773477554
+        },
+        "epf_reference": {
+          "psnr": 16.007097244262695,
+          "ssim": 0.5874877572059631,
+          "lpips_vgg": 0.6518456339836121,
+          "lpips_alex": 0.6479302048683167,
+          "mean_alpha": 0.9259436130523682,
+          "low_fraction": 0.014414062723517418,
+          "low_mse": 0.0005014674388803542,
+          "covered_mse": 0.02457638457417488
+        },
+        "epf_zero": {
+          "psnr": 8.781339645385742,
+          "ssim": 0.38984575867652893,
+          "lpips_vgg": 0.6689854860305786,
+          "lpips_alex": 0.8534795045852661,
+          "mean_alpha": 0.7744666934013367,
+          "low_fraction": 0.016054688021540642,
+          "low_mse": 0.00011236685531912372,
+          "covered_mse": 0.13228093087673187
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.22899560630321503,
+          "delta1": 0.7703901529312134,
+          "scale": 1.7754377126693726,
+          "unscaled_absrel": 0.42330050468444824,
+          "unscaled_delta1": 0.038647204637527466,
+          "point_absrel": 0.30414849519729614,
+          "point_inlier25": 0.5613179802894592,
+          "metric_point_absrel": 0.46272459626197815,
+          "source_displacement_m": 4.92604923248291,
+          "displacement_absolute_error_m": 11.580281257629395,
+          "translation_error_m": 11.645076751708984,
+          "translation_direction_error_deg": 7.800894260406494,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.5714285714285714,
+          "pose_auc30": 0.7096774193548387
+        }
+      },
+      "depth_label_pixels": [
+        55820,
+        47551
+      ],
+      "depth_scored_pixels": [
+        55820,
+        47551
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_d__000002__000042.npz",
+        "sha256": "ef727a52d08ea52741cb6eb34c8a4dd46fd75cbda9559ecc2089945567c805cd"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_d",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 62,
+      "target_offset": 60,
+      "source_displacement_m": 16.50632974394311,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.920595169067383,
+          "ssim": 0.5365661382675171,
+          "lpips_vgg": 0.6828142404556274,
+          "lpips_alex": 0.7251194715499878,
+          "mean_alpha": 0.8946865200996399,
+          "low_fraction": 0.018697917461395264,
+          "low_mse": 0.0005869530141353607,
+          "covered_mse": 0.024995405226945877
+        },
+        "epf_reference": {
+          "psnr": 17.335235595703125,
+          "ssim": 0.5787164568901062,
+          "lpips_vgg": 0.6686133146286011,
+          "lpips_alex": 0.7119835019111633,
+          "mean_alpha": 0.9459104537963867,
+          "low_fraction": 0.00044921875814907253,
+          "low_mse": 3.772237505472731e-06,
+          "covered_mse": 0.018466636538505554
+        },
+        "epf_zero": {
+          "psnr": 9.17916488647461,
+          "ssim": 0.3080623149871826,
+          "lpips_vgg": 0.7055720090866089,
+          "lpips_alex": 0.8577948808670044,
+          "mean_alpha": 0.4436461627483368,
+          "low_fraction": 0.5518001317977905,
+          "low_mse": 0.085063137114048,
+          "covered_mse": 0.03574147820472717
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.22899560630321503,
+          "delta1": 0.7703901529312134,
+          "scale": 1.7754377126693726,
+          "unscaled_absrel": 0.42330050468444824,
+          "unscaled_delta1": 0.038647204637527466,
+          "point_absrel": 0.30414849519729614,
+          "point_inlier25": 0.5613179802894592,
+          "metric_point_absrel": 0.46272459626197815,
+          "source_displacement_m": 4.92604923248291,
+          "displacement_absolute_error_m": 11.580281257629395,
+          "translation_error_m": 11.645076751708984,
+          "translation_direction_error_deg": 7.800894260406494,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.5714285714285714,
+          "pose_auc30": 0.7096774193548387
+        }
+      },
+      "depth_label_pixels": [
+        55820,
+        47551
+      ],
+      "depth_scored_pixels": [
+        55820,
+        47551
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_d__000002__000062.npz",
+        "sha256": "7a7abb8b8b4e8522f0efc27ee65a4c0b116a5b341b3e5783becef5824709f563"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_d",
+      "sources": [
+        312,
+        362
+      ],
+      "target": 322,
+      "target_offset": 10,
+      "source_displacement_m": 31.18636701210995,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 19.24602699279785,
+          "ssim": 0.6925052404403687,
+          "lpips_vgg": 0.6366239786148071,
+          "lpips_alex": 0.6208068132400513,
+          "mean_alpha": 0.9726579189300537,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.011895901523530483
+        },
+        "epf_reference": {
+          "psnr": 18.762475967407227,
+          "ssim": 0.6724831461906433,
+          "lpips_vgg": 0.633251428604126,
+          "lpips_alex": 0.5936060547828674,
+          "mean_alpha": 0.908749520778656,
+          "low_fraction": 0.007096354383975267,
+          "low_mse": 5.3331903473008424e-05,
+          "covered_mse": 0.013243631459772587
+        },
+        "epf_zero": {
+          "psnr": 9.498013496398926,
+          "ssim": 0.47848689556121826,
+          "lpips_vgg": 0.6762091517448425,
+          "lpips_alex": 0.8143713474273682,
+          "mean_alpha": 0.8530803322792053,
+          "low_fraction": 0.004303385503590107,
+          "low_mse": 0.0006664845277555287,
+          "covered_mse": 0.11158671230077744
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.14620551466941833,
+          "delta1": 0.7764323353767395,
+          "scale": 1.8459590673446655,
+          "unscaled_absrel": 0.4591749608516693,
+          "unscaled_delta1": 0.05572516843676567,
+          "point_absrel": 0.46440616250038147,
+          "point_inlier25": 0.14150172472000122,
+          "metric_point_absrel": 0.5634286999702454,
+          "source_displacement_m": 3.0397706031799316,
+          "displacement_absolute_error_m": 28.146596908569336,
+          "translation_error_m": 28.149072647094727,
+          "translation_direction_error_deg": 2.1973109245300293,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8571428571428571,
+          "pose_auc30": 0.9032258064516129
+        }
+      },
+      "depth_label_pixels": [
+        58369,
+        48082
+      ],
+      "depth_scored_pixels": [
+        58369,
+        48082
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_d__000312__000322.npz",
+        "sha256": "5e67bbf2d7ab5c871c7cc22a97419a0adbbe1bdbbe1af5b3bc2e7aba4b4a79ce"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_d",
+      "sources": [
+        312,
+        362
+      ],
+      "target": 337,
+      "target_offset": 25,
+      "source_displacement_m": 31.18636701210995,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 18.4183292388916,
+          "ssim": 0.6723393797874451,
+          "lpips_vgg": 0.667927086353302,
+          "lpips_alex": 0.6818232536315918,
+          "mean_alpha": 0.9221981167793274,
+          "low_fraction": 0.0005078125395812094,
+          "low_mse": 1.0071215911011677e-05,
+          "covered_mse": 0.01438345666974783
+        },
+        "epf_reference": {
+          "psnr": 18.514272689819336,
+          "ssim": 0.6587055325508118,
+          "lpips_vgg": 0.6657181978225708,
+          "lpips_alex": 0.6683657765388489,
+          "mean_alpha": 0.8670118451118469,
+          "low_fraction": 0.043216146528720856,
+          "low_mse": 0.00045473736827261746,
+          "covered_mse": 0.013624296523630619
+        },
+        "epf_zero": {
+          "psnr": 8.363994598388672,
+          "ssim": 0.33254942297935486,
+          "lpips_vgg": 0.689653754234314,
+          "lpips_alex": 0.8637657165527344,
+          "mean_alpha": 0.4602378308773041,
+          "low_fraction": 0.5192708373069763,
+          "low_mse": 0.10792103409767151,
+          "covered_mse": 0.03782631829380989
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.14620551466941833,
+          "delta1": 0.7764323353767395,
+          "scale": 1.8459590673446655,
+          "unscaled_absrel": 0.4591749608516693,
+          "unscaled_delta1": 0.05572516843676567,
+          "point_absrel": 0.46440616250038147,
+          "point_inlier25": 0.14150172472000122,
+          "metric_point_absrel": 0.5634286999702454,
+          "source_displacement_m": 3.0397706031799316,
+          "displacement_absolute_error_m": 28.146596908569336,
+          "translation_error_m": 28.149072647094727,
+          "translation_direction_error_deg": 2.1973109245300293,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8571428571428571,
+          "pose_auc30": 0.9032258064516129
+        }
+      },
+      "depth_label_pixels": [
+        58369,
+        48082
+      ],
+      "depth_scored_pixels": [
+        58369,
+        48082
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_d__000312__000337.npz",
+        "sha256": "ad33a19a067f5c0d8c7d380b376cfad039d03883e1d5e74d9d8e8a3e575c3563"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_d",
+      "sources": [
+        312,
+        362
+      ],
+      "target": 352,
+      "target_offset": 40,
+      "source_displacement_m": 31.18636701210995,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.020309448242188,
+          "ssim": 0.6483778357505798,
+          "lpips_vgg": 0.6929091215133667,
+          "lpips_alex": 0.7137159109115601,
+          "mean_alpha": 0.8249165415763855,
+          "low_fraction": 0.0515429712831974,
+          "low_mse": 0.001069728285074234,
+          "covered_mse": 0.018789807334542274
+        },
+        "epf_reference": {
+          "psnr": 18.640390396118164,
+          "ssim": 0.6615309119224548,
+          "lpips_vgg": 0.6758021116256714,
+          "lpips_alex": 0.6874804496765137,
+          "mean_alpha": 0.8290767669677734,
+          "low_fraction": 0.07813802361488342,
+          "low_mse": 0.0013795695267617702,
+          "covered_mse": 0.012296491302549839
+        },
+        "epf_zero": {
+          "psnr": 7.908735752105713,
+          "ssim": 0.3260035514831543,
+          "lpips_vgg": 0.7214339971542358,
+          "lpips_alex": 0.8883413672447205,
+          "mean_alpha": 0.4426075220108032,
+          "low_fraction": 0.55057293176651,
+          "low_mse": 0.12222511321306229,
+          "covered_mse": 0.0396299809217453
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.14620551466941833,
+          "delta1": 0.7764323353767395,
+          "scale": 1.8459590673446655,
+          "unscaled_absrel": 0.4591749608516693,
+          "unscaled_delta1": 0.05572516843676567,
+          "point_absrel": 0.46440616250038147,
+          "point_inlier25": 0.14150172472000122,
+          "metric_point_absrel": 0.5634286999702454,
+          "source_displacement_m": 3.0397706031799316,
+          "displacement_absolute_error_m": 28.146596908569336,
+          "translation_error_m": 28.149072647094727,
+          "translation_direction_error_deg": 2.1973109245300293,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8571428571428571,
+          "pose_auc30": 0.9032258064516129
+        }
+      },
+      "depth_label_pixels": [
+        58369,
+        48082
+      ],
+      "depth_scored_pixels": [
+        58369,
+        48082
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_d__000312__000352.npz",
+        "sha256": "76bbdded82ab5c7c0415c8d043e27635f2685ea88cafd17afd63712da1c71d81"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_d",
+      "sources": [
+        312,
+        362
+      ],
+      "target": 372,
+      "target_offset": 60,
+      "source_displacement_m": 31.18636701210995,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 11.975516319274902,
+          "ssim": 0.5628169178962708,
+          "lpips_vgg": 0.7283833026885986,
+          "lpips_alex": 0.7878686785697937,
+          "mean_alpha": 0.7444133162498474,
+          "low_fraction": 0.11555013060569763,
+          "low_mse": 0.007254062686115503,
+          "covered_mse": 0.056198395788669586
+        },
+        "epf_reference": {
+          "psnr": 17.757051467895508,
+          "ssim": 0.6922882795333862,
+          "lpips_vgg": 0.6743869781494141,
+          "lpips_alex": 0.6641373634338379,
+          "mean_alpha": 0.9155553579330444,
+          "low_fraction": 0.0007128906436264515,
+          "low_mse": 2.097092874464579e-05,
+          "covered_mse": 0.01673983223736286
+        },
+        "epf_zero": {
+          "psnr": 8.049448013305664,
+          "ssim": 0.41449740529060364,
+          "lpips_vgg": 0.7154385447502136,
+          "lpips_alex": 0.8655336499214172,
+          "mean_alpha": 0.5159888863563538,
+          "low_fraction": 0.4567220211029053,
+          "low_mse": 0.11452522873878479,
+          "covered_mse": 0.042169805616140366
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.14620551466941833,
+          "delta1": 0.7764323353767395,
+          "scale": 1.8459590673446655,
+          "unscaled_absrel": 0.4591749608516693,
+          "unscaled_delta1": 0.05572516843676567,
+          "point_absrel": 0.46440616250038147,
+          "point_inlier25": 0.14150172472000122,
+          "metric_point_absrel": 0.5634286999702454,
+          "source_displacement_m": 3.0397706031799316,
+          "displacement_absolute_error_m": 28.146596908569336,
+          "translation_error_m": 28.149072647094727,
+          "translation_direction_error_deg": 2.1973109245300293,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8571428571428571,
+          "pose_auc30": 0.9032258064516129
+        }
+      },
+      "depth_label_pixels": [
+        58369,
+        48082
+      ],
+      "depth_scored_pixels": [
+        58369,
+        48082
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_d__000312__000372.npz",
+        "sha256": "469710c4286c3c5e5263d6da1f51c7eb62b8e4bc1ab2bdf36749947653de6d17"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_d",
+      "sources": [
+        684,
+        734
+      ],
+      "target": 694,
+      "target_offset": 10,
+      "source_displacement_m": 30.96684037971793,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.45351219177246,
+          "ssim": 0.6890720129013062,
+          "lpips_vgg": 0.6469801068305969,
+          "lpips_alex": 0.6731553673744202,
+          "mean_alpha": 0.9804427027702332,
+          "low_fraction": 8.138021075865254e-05,
+          "low_mse": 1.7844741933004116e-06,
+          "covered_mse": 0.022626355290412903
+        },
+        "epf_reference": {
+          "psnr": 17.542282104492188,
+          "ssim": 0.6774197816848755,
+          "lpips_vgg": 0.631036639213562,
+          "lpips_alex": 0.6034695506095886,
+          "mean_alpha": 0.8937367796897888,
+          "low_fraction": 0.00668294308707118,
+          "low_mse": 4.6630815631942824e-05,
+          "covered_mse": 0.017563877627253532
+        },
+        "epf_zero": {
+          "psnr": 9.26955795288086,
+          "ssim": 0.48832207918167114,
+          "lpips_vgg": 0.6892775893211365,
+          "lpips_alex": 0.8173709511756897,
+          "mean_alpha": 0.852165937423706,
+          "low_fraction": 0.0040657552890479565,
+          "low_mse": 0.000695006106980145,
+          "covered_mse": 0.11762118339538574
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.19220829010009766,
+          "delta1": 0.6383213400840759,
+          "scale": 1.8301942348480225,
+          "unscaled_absrel": 0.4798574149608612,
+          "unscaled_delta1": 0.01569182239472866,
+          "point_absrel": 0.3962796926498413,
+          "point_inlier25": 0.48277464509010315,
+          "metric_point_absrel": 0.5961793661117554,
+          "source_displacement_m": 3.9961397647857666,
+          "displacement_absolute_error_m": 26.970701217651367,
+          "translation_error_m": 26.972959518432617,
+          "translation_direction_error_deg": 1.7987444400787354,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8571428571428571,
+          "pose_auc30": 0.9032258064516129
+        }
+      },
+      "depth_label_pixels": [
+        44036,
+        48560
+      ],
+      "depth_scored_pixels": [
+        44036,
+        48560
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_d__000684__000694.npz",
+        "sha256": "a8097ba82951bbf9acbfe25927b204d07def24ca9a1668781ea8f24871a394d8"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_d",
+      "sources": [
+        684,
+        734
+      ],
+      "target": 709,
+      "target_offset": 25,
+      "source_displacement_m": 30.96684037971793,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.43294906616211,
+          "ssim": 0.6280483603477478,
+          "lpips_vgg": 0.6697255373001099,
+          "lpips_alex": 0.6874330639839172,
+          "mean_alpha": 0.914992094039917,
+          "low_fraction": 0.010354817844927311,
+          "low_mse": 0.00016152395983226597,
+          "covered_mse": 0.028460821136832237
+        },
+        "epf_reference": {
+          "psnr": 16.386354446411133,
+          "ssim": 0.6145840883255005,
+          "lpips_vgg": 0.6542999744415283,
+          "lpips_alex": 0.6467933654785156,
+          "mean_alpha": 0.8258096575737,
+          "low_fraction": 0.0815722644329071,
+          "low_mse": 0.0012739382218569517,
+          "covered_mse": 0.0217068400233984
+        },
+        "epf_zero": {
+          "psnr": 8.23666000366211,
+          "ssim": 0.3329578638076782,
+          "lpips_vgg": 0.6927334070205688,
+          "lpips_alex": 0.8639419078826904,
+          "mean_alpha": 0.45874646306037903,
+          "low_fraction": 0.5220019817352295,
+          "low_mse": 0.11132871359586716,
+          "covered_mse": 0.0387551449239254
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.19220829010009766,
+          "delta1": 0.6383213400840759,
+          "scale": 1.8301942348480225,
+          "unscaled_absrel": 0.4798574149608612,
+          "unscaled_delta1": 0.01569182239472866,
+          "point_absrel": 0.3962796926498413,
+          "point_inlier25": 0.48277464509010315,
+          "metric_point_absrel": 0.5961793661117554,
+          "source_displacement_m": 3.9961397647857666,
+          "displacement_absolute_error_m": 26.970701217651367,
+          "translation_error_m": 26.972959518432617,
+          "translation_direction_error_deg": 1.7987444400787354,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8571428571428571,
+          "pose_auc30": 0.9032258064516129
+        }
+      },
+      "depth_label_pixels": [
+        44036,
+        48560
+      ],
+      "depth_scored_pixels": [
+        44036,
+        48560
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_d__000684__000709.npz",
+        "sha256": "d3ed444f81c753011611b0bde59e351ab8f6f7d2ea1b1cb543ce3f648590b369"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_d",
+      "sources": [
+        684,
+        734
+      ],
+      "target": 724,
+      "target_offset": 40,
+      "source_displacement_m": 30.96684037971793,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.050277709960938,
+          "ssim": 0.5718310475349426,
+          "lpips_vgg": 0.7099473476409912,
+          "lpips_alex": 0.7432565689086914,
+          "mean_alpha": 0.8308747410774231,
+          "low_fraction": 0.048847656697034836,
+          "low_mse": 0.002569069853052497,
+          "covered_mse": 0.036783430725336075
+        },
+        "epf_reference": {
+          "psnr": 14.7236909866333,
+          "ssim": 0.5872624516487122,
+          "lpips_vgg": 0.6669666171073914,
+          "lpips_alex": 0.6995426416397095,
+          "mean_alpha": 0.8410925269126892,
+          "low_fraction": 0.06334635615348816,
+          "low_mse": 0.002337082987651229,
+          "covered_mse": 0.031363002955913544
+        },
+        "epf_zero": {
+          "psnr": 7.997220039367676,
+          "ssim": 0.33499565720558167,
+          "lpips_vgg": 0.7049020528793335,
+          "lpips_alex": 0.8743851184844971,
+          "mean_alpha": 0.4431315064430237,
+          "low_fraction": 0.5489388108253479,
+          "low_mse": 0.11297785490751266,
+          "covered_mse": 0.04561294615268707
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.19220829010009766,
+          "delta1": 0.6383213400840759,
+          "scale": 1.8301942348480225,
+          "unscaled_absrel": 0.4798574149608612,
+          "unscaled_delta1": 0.01569182239472866,
+          "point_absrel": 0.3962796926498413,
+          "point_inlier25": 0.48277464509010315,
+          "metric_point_absrel": 0.5961793661117554,
+          "source_displacement_m": 3.9961397647857666,
+          "displacement_absolute_error_m": 26.970701217651367,
+          "translation_error_m": 26.972959518432617,
+          "translation_direction_error_deg": 1.7987444400787354,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8571428571428571,
+          "pose_auc30": 0.9032258064516129
+        }
+      },
+      "depth_label_pixels": [
+        44036,
+        48560
+      ],
+      "depth_scored_pixels": [
+        44036,
+        48560
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_d__000684__000724.npz",
+        "sha256": "8b15e445ee82faf4c3c71fcee6cb0c760601cd1a984fc944efb7a2c5f5e21c03"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_d",
+      "sources": [
+        684,
+        734
+      ],
+      "target": 744,
+      "target_offset": 60,
+      "source_displacement_m": 30.96684037971793,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 12.161075592041016,
+          "ssim": 0.5565082430839539,
+          "lpips_vgg": 0.731908917427063,
+          "lpips_alex": 0.7948817610740662,
+          "mean_alpha": 0.781585693359375,
+          "low_fraction": 0.07647786289453506,
+          "low_mse": 0.004708975087851286,
+          "covered_mse": 0.05608946457505226
+        },
+        "epf_reference": {
+          "psnr": 15.471202850341797,
+          "ssim": 0.6226708292961121,
+          "lpips_vgg": 0.672402024269104,
+          "lpips_alex": 0.6927411556243896,
+          "mean_alpha": 0.9342980980873108,
+          "low_fraction": 0.0008300781482830644,
+          "low_mse": 2.5263298084610142e-05,
+          "covered_mse": 0.028346065431833267
+        },
+        "epf_zero": {
+          "psnr": 8.529367446899414,
+          "ssim": 0.42475441098213196,
+          "lpips_vgg": 0.6989704966545105,
+          "lpips_alex": 0.8503779768943787,
+          "mean_alpha": 0.49644172191619873,
+          "low_fraction": 0.49138346314430237,
+          "low_mse": 0.1018853560090065,
+          "covered_mse": 0.03841644525527954
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.19220829010009766,
+          "delta1": 0.6383213400840759,
+          "scale": 1.8301942348480225,
+          "unscaled_absrel": 0.4798574149608612,
+          "unscaled_delta1": 0.01569182239472866,
+          "point_absrel": 0.3962796926498413,
+          "point_inlier25": 0.48277464509010315,
+          "metric_point_absrel": 0.5961793661117554,
+          "source_displacement_m": 3.9961397647857666,
+          "displacement_absolute_error_m": 26.970701217651367,
+          "translation_error_m": 26.972959518432617,
+          "translation_direction_error_deg": 1.7987444400787354,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8571428571428571,
+          "pose_auc30": 0.9032258064516129
+        }
+      },
+      "depth_label_pixels": [
+        44036,
+        48560
+      ],
+      "depth_scored_pixels": [
+        44036,
+        48560
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_d__000684__000744.npz",
+        "sha256": "c44a3fbc46a1026a77a2e57f6d03da3884216311b1e757514e6b3373f53c1c32"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_e",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 12,
+      "target_offset": 10,
+      "source_displacement_m": 10.527025859050083,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.833160400390625,
+          "ssim": 0.5325123071670532,
+          "lpips_vgg": 0.6749588251113892,
+          "lpips_alex": 0.6695683002471924,
+          "mean_alpha": 0.9730258584022522,
+          "low_fraction": 0.0027311197482049465,
+          "low_mse": 0.00017922573897521943,
+          "covered_mse": 0.020554814487695694
+        },
+        "epf_reference": {
+          "psnr": 16.480907440185547,
+          "ssim": 0.5310301184654236,
+          "lpips_vgg": 0.67166668176651,
+          "lpips_alex": 0.6646425127983093,
+          "mean_alpha": 0.9604261517524719,
+          "low_fraction": 0.003365885466337204,
+          "low_mse": 0.00019168258586432785,
+          "covered_mse": 0.022294161841273308
+        },
+        "epf_zero": {
+          "psnr": 8.410950660705566,
+          "ssim": 0.3190443813800812,
+          "lpips_vgg": 0.7614828944206238,
+          "lpips_alex": 0.8899978399276733,
+          "mean_alpha": 0.8282343745231628,
+          "low_fraction": 0.09035482257604599,
+          "low_mse": 0.036987558007240295,
+          "covered_mse": 0.10719241201877594
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.20876061916351318,
+          "delta1": 0.6664244532585144,
+          "scale": 1.4232159852981567,
+          "unscaled_absrel": 0.31642812490463257,
+          "unscaled_delta1": 0.2255426049232483,
+          "point_absrel": 0.25872641801834106,
+          "point_inlier25": 0.6374648213386536,
+          "metric_point_absrel": 0.36343860626220703,
+          "source_displacement_m": 4.153489589691162,
+          "displacement_absolute_error_m": 6.373536586761475,
+          "translation_error_m": 6.375147342681885,
+          "translation_direction_error_deg": 1.2417503595352173,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        50336,
+        46005
+      ],
+      "depth_scored_pixels": [
+        50336,
+        46005
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_e__000002__000012.npz",
+        "sha256": "c8e0bc3a8786967adb997fadc410fe22181ebb755d63e49d0867b64ffc927119"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_e",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 27,
+      "target_offset": 25,
+      "source_displacement_m": 10.527025859050083,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.727197647094727,
+          "ssim": 0.5225514769554138,
+          "lpips_vgg": 0.6930645704269409,
+          "lpips_alex": 0.7237014770507812,
+          "mean_alpha": 0.9877357482910156,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.02124614827334881
+        },
+        "epf_reference": {
+          "psnr": 16.24820327758789,
+          "ssim": 0.5111851096153259,
+          "lpips_vgg": 0.6792038083076477,
+          "lpips_alex": 0.694028913974762,
+          "mean_alpha": 0.965502142906189,
+          "low_fraction": 1.9531249563442543e-05,
+          "low_mse": 3.760681011044653e-08,
+          "covered_mse": 0.023723511025309563
+        },
+        "epf_zero": {
+          "psnr": 9.074013710021973,
+          "ssim": 0.3491874635219574,
+          "lpips_vgg": 0.7398456335067749,
+          "lpips_alex": 0.8795535564422607,
+          "mean_alpha": 0.8695902824401855,
+          "low_fraction": 0.008570963516831398,
+          "low_mse": 0.0016010659746825695,
+          "covered_mse": 0.12216418236494064
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.20876061916351318,
+          "delta1": 0.6664244532585144,
+          "scale": 1.4232159852981567,
+          "unscaled_absrel": 0.31642812490463257,
+          "unscaled_delta1": 0.2255426049232483,
+          "point_absrel": 0.25872641801834106,
+          "point_inlier25": 0.6374648213386536,
+          "metric_point_absrel": 0.36343860626220703,
+          "source_displacement_m": 4.153489589691162,
+          "displacement_absolute_error_m": 6.373536586761475,
+          "translation_error_m": 6.375147342681885,
+          "translation_direction_error_deg": 1.2417503595352173,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        50336,
+        46005
+      ],
+      "depth_scored_pixels": [
+        50336,
+        46005
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_e__000002__000027.npz",
+        "sha256": "2dd478b05f64b75f990c780c99cce985d17e01c398d175b8c144448412db00c7"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_e",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 42,
+      "target_offset": 40,
+      "source_displacement_m": 10.527025859050083,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.990987777709961,
+          "ssim": 0.5070472955703735,
+          "lpips_vgg": 0.702559232711792,
+          "lpips_alex": 0.7613126039505005,
+          "mean_alpha": 0.9908233880996704,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.03168846666812897
+        },
+        "epf_reference": {
+          "psnr": 14.779891014099121,
+          "ssim": 0.5063729286193848,
+          "lpips_vgg": 0.7007225751876831,
+          "lpips_alex": 0.7441186904907227,
+          "mean_alpha": 0.9855896234512329,
+          "low_fraction": 0.0003222656378056854,
+          "low_mse": 4.543647946775309e-07,
+          "covered_mse": 0.0332663357257843
+        },
+        "epf_zero": {
+          "psnr": 9.228490829467773,
+          "ssim": 0.3420582711696625,
+          "lpips_vgg": 0.712164580821991,
+          "lpips_alex": 0.8817863464355469,
+          "mean_alpha": 0.8268088698387146,
+          "low_fraction": 0.0007747396011836827,
+          "low_mse": 7.393322789539525e-07,
+          "covered_mse": 0.11943957209587097
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.20876061916351318,
+          "delta1": 0.6664244532585144,
+          "scale": 1.4232159852981567,
+          "unscaled_absrel": 0.31642812490463257,
+          "unscaled_delta1": 0.2255426049232483,
+          "point_absrel": 0.25872641801834106,
+          "point_inlier25": 0.6374648213386536,
+          "metric_point_absrel": 0.36343860626220703,
+          "source_displacement_m": 4.153489589691162,
+          "displacement_absolute_error_m": 6.373536586761475,
+          "translation_error_m": 6.375147342681885,
+          "translation_direction_error_deg": 1.2417503595352173,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        50336,
+        46005
+      ],
+      "depth_scored_pixels": [
+        50336,
+        46005
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_e__000002__000042.npz",
+        "sha256": "2d76ba995b83e8bb7bb056cd4beb505d1357d24b6b6d981aca6a37572ae2cfd9"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_e",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 62,
+      "target_offset": 60,
+      "source_displacement_m": 10.527025859050083,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.184441566467285,
+          "ssim": 0.5079450607299805,
+          "lpips_vgg": 0.7092020511627197,
+          "lpips_alex": 0.7282530665397644,
+          "mean_alpha": 0.9402684569358826,
+          "low_fraction": 0.00020833333837799728,
+          "low_mse": 4.439567874214845e-06,
+          "covered_mse": 0.03815094754099846
+        },
+        "epf_reference": {
+          "psnr": 14.570060729980469,
+          "ssim": 0.5170267820358276,
+          "lpips_vgg": 0.6939370632171631,
+          "lpips_alex": 0.7112646698951721,
+          "mean_alpha": 0.9622802734375,
+          "low_fraction": 1.9531249563442543e-05,
+          "low_mse": 4.725314283859916e-06,
+          "covered_mse": 0.03490882366895676
+        },
+        "epf_zero": {
+          "psnr": 8.515342712402344,
+          "ssim": 0.3529309630393982,
+          "lpips_vgg": 0.684760570526123,
+          "lpips_alex": 0.8774629831314087,
+          "mean_alpha": 0.7723855376243591,
+          "low_fraction": 0.003541666781529784,
+          "low_mse": 5.517453701031627e-06,
+          "covered_mse": 0.14075009524822235
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.20876061916351318,
+          "delta1": 0.6664244532585144,
+          "scale": 1.4232159852981567,
+          "unscaled_absrel": 0.31642812490463257,
+          "unscaled_delta1": 0.2255426049232483,
+          "point_absrel": 0.25872641801834106,
+          "point_inlier25": 0.6374648213386536,
+          "metric_point_absrel": 0.36343860626220703,
+          "source_displacement_m": 4.153489589691162,
+          "displacement_absolute_error_m": 6.373536586761475,
+          "translation_error_m": 6.375147342681885,
+          "translation_direction_error_deg": 1.2417503595352173,
+          "pose_auc3": 0.5,
+          "pose_auc20": 0.9523809523809523,
+          "pose_auc30": 0.967741935483871
+        }
+      },
+      "depth_label_pixels": [
+        50336,
+        46005
+      ],
+      "depth_scored_pixels": [
+        50336,
+        46005
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_e__000002__000062.npz",
+        "sha256": "6d2b94e7fdc4e23c862c06f18e10073c40a68bbad225fe192f3272056f051103"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_e",
+      "sources": [
+        932,
+        982
+      ],
+      "target": 942,
+      "target_offset": 10,
+      "source_displacement_m": 12.937782636633392,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.76906967163086,
+          "ssim": 0.6460182070732117,
+          "lpips_vgg": 0.6576346755027771,
+          "lpips_alex": 0.6660215854644775,
+          "mean_alpha": 0.9210236072540283,
+          "low_fraction": 0.0068033854477107525,
+          "low_mse": 0.0002493501524440944,
+          "covered_mse": 0.020792946219444275
+        },
+        "epf_reference": {
+          "psnr": 17.47527313232422,
+          "ssim": 0.6333759427070618,
+          "lpips_vgg": 0.6521207094192505,
+          "lpips_alex": 0.6213592290878296,
+          "mean_alpha": 0.8811682462692261,
+          "low_fraction": 0.020094402134418488,
+          "low_mse": 0.0022839808370918036,
+          "covered_mse": 0.015600346028804779
+        },
+        "epf_zero": {
+          "psnr": 9.290360450744629,
+          "ssim": 0.3742697834968567,
+          "lpips_vgg": 0.7087295055389404,
+          "lpips_alex": 0.8302424550056458,
+          "mean_alpha": 0.6830834150314331,
+          "low_fraction": 0.2461458444595337,
+          "low_mse": 0.038116514682769775,
+          "covered_mse": 0.07963433116674423
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.262103408575058,
+          "delta1": 0.6621904969215393,
+          "scale": 1.5606038570404053,
+          "unscaled_absrel": 0.37872955203056335,
+          "unscaled_delta1": 0.13228510320186615,
+          "point_absrel": 0.4668166935443878,
+          "point_inlier25": 0.5088033080101013,
+          "metric_point_absrel": 0.6193581223487854,
+          "source_displacement_m": 5.853702068328857,
+          "displacement_absolute_error_m": 7.084080219268799,
+          "translation_error_m": 18.158926010131836,
+          "translation_direction_error_deg": 147.74575805664062,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.0,
+          "pose_auc30": 0.1935483870967742
+        }
+      },
+      "depth_label_pixels": [
+        28904,
+        56064
+      ],
+      "depth_scored_pixels": [
+        28904,
+        56064
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_e__000932__000942.npz",
+        "sha256": "b660d6e05cced7d7770ee77e4e946c7adcb39d3cfa283a08b8936460c657c5a0"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_e",
+      "sources": [
+        932,
+        982
+      ],
+      "target": 957,
+      "target_offset": 25,
+      "source_displacement_m": 12.937782636633392,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.076311111450195,
+          "ssim": 0.5820039510726929,
+          "lpips_vgg": 0.6922568678855896,
+          "lpips_alex": 0.664856493473053,
+          "mean_alpha": 0.8974302411079407,
+          "low_fraction": 0.01881510391831398,
+          "low_mse": 0.0004858665924984962,
+          "covered_mse": 0.024195484817028046
+        },
+        "epf_reference": {
+          "psnr": 15.270029067993164,
+          "ssim": 0.5619989037513733,
+          "lpips_vgg": 0.6723029017448425,
+          "lpips_alex": 0.6277772188186646,
+          "mean_alpha": 0.8471695184707642,
+          "low_fraction": 0.04173828288912773,
+          "low_mse": 0.009201740846037865,
+          "covered_mse": 0.020514721050858498
+        },
+        "epf_zero": {
+          "psnr": 8.12677001953125,
+          "ssim": 0.26285508275032043,
+          "lpips_vgg": 0.7299098372459412,
+          "lpips_alex": 0.840721845626831,
+          "mean_alpha": 0.574012279510498,
+          "low_fraction": 0.34648439288139343,
+          "low_mse": 0.04607817530632019,
+          "covered_mse": 0.10785172879695892
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.262103408575058,
+          "delta1": 0.6621904969215393,
+          "scale": 1.5606038570404053,
+          "unscaled_absrel": 0.37872955203056335,
+          "unscaled_delta1": 0.13228510320186615,
+          "point_absrel": 0.4668166935443878,
+          "point_inlier25": 0.5088033080101013,
+          "metric_point_absrel": 0.6193581223487854,
+          "source_displacement_m": 5.853702068328857,
+          "displacement_absolute_error_m": 7.084080219268799,
+          "translation_error_m": 18.158926010131836,
+          "translation_direction_error_deg": 147.74575805664062,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.0,
+          "pose_auc30": 0.1935483870967742
+        }
+      },
+      "depth_label_pixels": [
+        28904,
+        56064
+      ],
+      "depth_scored_pixels": [
+        28904,
+        56064
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_e__000932__000957.npz",
+        "sha256": "ce6f7782e0d9bcd34c003febbd2e1deeb4f8f7d3a256134f442f679a16e14bb4"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_e",
+      "sources": [
+        932,
+        982
+      ],
+      "target": 972,
+      "target_offset": 40,
+      "source_displacement_m": 12.937782636633392,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.767007827758789,
+          "ssim": 0.546989917755127,
+          "lpips_vgg": 0.716399073600769,
+          "lpips_alex": 0.7011528015136719,
+          "mean_alpha": 0.8514150977134705,
+          "low_fraction": 0.07180989533662796,
+          "low_mse": 0.0033323082607239485,
+          "covered_mse": 0.023170948028564453
+        },
+        "epf_reference": {
+          "psnr": 15.000905990600586,
+          "ssim": 0.5255382657051086,
+          "lpips_vgg": 0.6807971000671387,
+          "lpips_alex": 0.655428409576416,
+          "mean_alpha": 0.8685305118560791,
+          "low_fraction": 0.04717447981238365,
+          "low_mse": 0.007054193876683712,
+          "covered_mse": 0.024561984464526176
+        },
+        "epf_zero": {
+          "psnr": 8.87961196899414,
+          "ssim": 0.2211706042289734,
+          "lpips_vgg": 0.7266498804092407,
+          "lpips_alex": 0.867329478263855,
+          "mean_alpha": 0.4219997823238373,
+          "low_fraction": 0.5006087422370911,
+          "low_mse": 0.058591194450855255,
+          "covered_mse": 0.07083995640277863
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.262103408575058,
+          "delta1": 0.6621904969215393,
+          "scale": 1.5606038570404053,
+          "unscaled_absrel": 0.37872955203056335,
+          "unscaled_delta1": 0.13228510320186615,
+          "point_absrel": 0.4668166935443878,
+          "point_inlier25": 0.5088033080101013,
+          "metric_point_absrel": 0.6193581223487854,
+          "source_displacement_m": 5.853702068328857,
+          "displacement_absolute_error_m": 7.084080219268799,
+          "translation_error_m": 18.158926010131836,
+          "translation_direction_error_deg": 147.74575805664062,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.0,
+          "pose_auc30": 0.1935483870967742
+        }
+      },
+      "depth_label_pixels": [
+        28904,
+        56064
+      ],
+      "depth_scored_pixels": [
+        28904,
+        56064
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_e__000932__000972.npz",
+        "sha256": "5379c38e8cc0fc792ef8ffa959fc22cd8cac3ae521d6c4505746345e7ce8e10c"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_e",
+      "sources": [
+        932,
+        982
+      ],
+      "target": 992,
+      "target_offset": 60,
+      "source_displacement_m": 12.937782636633392,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.010181427001953,
+          "ssim": 0.5085699558258057,
+          "lpips_vgg": 0.7150832414627075,
+          "lpips_alex": 0.7115525007247925,
+          "mean_alpha": 0.7885681390762329,
+          "low_fraction": 0.14641927182674408,
+          "low_mse": 0.003719744738191366,
+          "covered_mse": 0.021340304985642433
+        },
+        "epf_reference": {
+          "psnr": 15.427142143249512,
+          "ssim": 0.5686575770378113,
+          "lpips_vgg": 0.6573702096939087,
+          "lpips_alex": 0.668493390083313,
+          "mean_alpha": 0.9300456047058105,
+          "low_fraction": 0.0010546875419095159,
+          "low_mse": 8.24693706817925e-05,
+          "covered_mse": 0.02857816405594349
+        },
+        "epf_zero": {
+          "psnr": 8.208887100219727,
+          "ssim": 0.15265297889709473,
+          "lpips_vgg": 0.7158571481704712,
+          "lpips_alex": 0.8846752643585205,
+          "mean_alpha": 0.2530985176563263,
+          "low_fraction": 0.7346028685569763,
+          "low_mse": 0.12265817075967789,
+          "covered_mse": 0.028388557955622673
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.262103408575058,
+          "delta1": 0.6621904969215393,
+          "scale": 1.5606038570404053,
+          "unscaled_absrel": 0.37872955203056335,
+          "unscaled_delta1": 0.13228510320186615,
+          "point_absrel": 0.4668166935443878,
+          "point_inlier25": 0.5088033080101013,
+          "metric_point_absrel": 0.6193581223487854,
+          "source_displacement_m": 5.853702068328857,
+          "displacement_absolute_error_m": 7.084080219268799,
+          "translation_error_m": 18.158926010131836,
+          "translation_direction_error_deg": 147.74575805664062,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.0,
+          "pose_auc30": 0.1935483870967742
+        }
+      },
+      "depth_label_pixels": [
+        28904,
+        56064
+      ],
+      "depth_scored_pixels": [
+        28904,
+        56064
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_e__000932__000992.npz",
+        "sha256": "195571f9daf021d188dc699a0f74caa10e05521b5ce3eccb495375b1f43383aa"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_e",
+      "sources": [
+        1924,
+        1974
+      ],
+      "target": 1934,
+      "target_offset": 10,
+      "source_displacement_m": 10.253728130628526,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.06534767150879,
+          "ssim": 0.5875864028930664,
+          "lpips_vgg": 0.6575182676315308,
+          "lpips_alex": 0.6101990938186646,
+          "mean_alpha": 0.9685707688331604,
+          "low_fraction": 6.510416824312415e-06,
+          "low_mse": 2.3212380906301178e-09,
+          "covered_mse": 0.024743739515542984
+        },
+        "epf_reference": {
+          "psnr": 15.706782341003418,
+          "ssim": 0.5946477055549622,
+          "lpips_vgg": 0.6514714956283569,
+          "lpips_alex": 0.5981404185295105,
+          "mean_alpha": 0.9478933811187744,
+          "low_fraction": 0.0022070312406867743,
+          "low_mse": 0.00020302260236348957,
+          "covered_mse": 0.02667032927274704
+        },
+        "epf_zero": {
+          "psnr": 8.615728378295898,
+          "ssim": 0.3750843405723572,
+          "lpips_vgg": 0.7453805804252625,
+          "lpips_alex": 0.8474106192588806,
+          "mean_alpha": 0.8408480882644653,
+          "low_fraction": 0.0706087276339531,
+          "low_mse": 0.03190969303250313,
+          "covered_mse": 0.10562970489263535
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.26174235343933105,
+          "delta1": 0.589969277381897,
+          "scale": 1.497617244720459,
+          "unscaled_absrel": 0.3352659046649933,
+          "unscaled_delta1": 0.2334907352924347,
+          "point_absrel": 0.2728339433670044,
+          "point_inlier25": 0.5342169404029846,
+          "metric_point_absrel": 0.35305696725845337,
+          "source_displacement_m": 4.710708141326904,
+          "displacement_absolute_error_m": 5.543019771575928,
+          "translation_error_m": 5.610727310180664,
+          "translation_direction_error_deg": 7.168914318084717,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.6666666666666666,
+          "pose_auc30": 0.7741935483870968
+        }
+      },
+      "depth_label_pixels": [
+        64012,
+        47804
+      ],
+      "depth_scored_pixels": [
+        64012,
+        47804
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_e__001924__001934.npz",
+        "sha256": "6148debea3a044e22032f9f3095bfbd1f7762bb0785a445e7d0f3611c83525d4"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_e",
+      "sources": [
+        1924,
+        1974
+      ],
+      "target": 1949,
+      "target_offset": 25,
+      "source_displacement_m": 10.253728130628526,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.957868576049805,
+          "ssim": 0.5555749535560608,
+          "lpips_vgg": 0.657567024230957,
+          "lpips_alex": 0.6629075407981873,
+          "mean_alpha": 0.9769954681396484,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.025363732129335403
+        },
+        "epf_reference": {
+          "psnr": 15.968890190124512,
+          "ssim": 0.548300564289093,
+          "lpips_vgg": 0.6484463214874268,
+          "lpips_alex": 0.6302690505981445,
+          "mean_alpha": 0.9484326243400574,
+          "low_fraction": 0.0021516927517950535,
+          "low_mse": 6.831799964857055e-06,
+          "covered_mse": 0.02529260888695717
+        },
+        "epf_zero": {
+          "psnr": 9.26024341583252,
+          "ssim": 0.3922608494758606,
+          "lpips_vgg": 0.7260392904281616,
+          "lpips_alex": 0.8592635989189148,
+          "mean_alpha": 0.8593003749847412,
+          "low_fraction": 0.009410807862877846,
+          "low_mse": 0.0018023664597421885,
+          "covered_mse": 0.11676786094903946
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.26174235343933105,
+          "delta1": 0.589969277381897,
+          "scale": 1.497617244720459,
+          "unscaled_absrel": 0.3352659046649933,
+          "unscaled_delta1": 0.2334907352924347,
+          "point_absrel": 0.2728339433670044,
+          "point_inlier25": 0.5342169404029846,
+          "metric_point_absrel": 0.35305696725845337,
+          "source_displacement_m": 4.710708141326904,
+          "displacement_absolute_error_m": 5.543019771575928,
+          "translation_error_m": 5.610727310180664,
+          "translation_direction_error_deg": 7.168914318084717,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.6666666666666666,
+          "pose_auc30": 0.7741935483870968
+        }
+      },
+      "depth_label_pixels": [
+        64012,
+        47804
+      ],
+      "depth_scored_pixels": [
+        64012,
+        47804
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_e__001924__001949.npz",
+        "sha256": "72adaaafd2cee4256265d853a778b568753be30233ab144fe6882ce78f2ff082"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_e",
+      "sources": [
+        1924,
+        1974
+      ],
+      "target": 1964,
+      "target_offset": 40,
+      "source_displacement_m": 10.253728130628526,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.850841522216797,
+          "ssim": 0.5486297011375427,
+          "lpips_vgg": 0.6697583198547363,
+          "lpips_alex": 0.6750005483627319,
+          "mean_alpha": 0.9725364446640015,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.03272772952914238
+        },
+        "epf_reference": {
+          "psnr": 15.151166915893555,
+          "ssim": 0.5317795872688293,
+          "lpips_vgg": 0.658451497554779,
+          "lpips_alex": 0.6311922669410706,
+          "mean_alpha": 0.956678569316864,
+          "low_fraction": 0.0032259116414934397,
+          "low_mse": 2.6710577003541403e-05,
+          "covered_mse": 0.030514288693666458
+        },
+        "epf_zero": {
+          "psnr": 8.774624824523926,
+          "ssim": 0.3731650412082672,
+          "lpips_vgg": 0.7069233655929565,
+          "lpips_alex": 0.8510258793830872,
+          "mean_alpha": 0.8209559321403503,
+          "low_fraction": 0.005100911483168602,
+          "low_mse": 0.00014567983453162014,
+          "covered_mse": 0.13245247304439545
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.26174235343933105,
+          "delta1": 0.589969277381897,
+          "scale": 1.497617244720459,
+          "unscaled_absrel": 0.3352659046649933,
+          "unscaled_delta1": 0.2334907352924347,
+          "point_absrel": 0.2728339433670044,
+          "point_inlier25": 0.5342169404029846,
+          "metric_point_absrel": 0.35305696725845337,
+          "source_displacement_m": 4.710708141326904,
+          "displacement_absolute_error_m": 5.543019771575928,
+          "translation_error_m": 5.610727310180664,
+          "translation_direction_error_deg": 7.168914318084717,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.6666666666666666,
+          "pose_auc30": 0.7741935483870968
+        }
+      },
+      "depth_label_pixels": [
+        64012,
+        47804
+      ],
+      "depth_scored_pixels": [
+        64012,
+        47804
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_e__001924__001964.npz",
+        "sha256": "1760b86a1758a404d57fedbecf090ca15d1e5e74f584b7e0c1024fa7578a2505"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_e",
+      "sources": [
+        1924,
+        1974
+      ],
+      "target": 1984,
+      "target_offset": 60,
+      "source_displacement_m": 10.253728130628526,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.010900497436523,
+          "ssim": 0.5283138751983643,
+          "lpips_vgg": 0.6808689832687378,
+          "lpips_alex": 0.6901617646217346,
+          "mean_alpha": 0.9551746845245361,
+          "low_fraction": 0.0006966146174818277,
+          "low_mse": 1.7977110474021174e-05,
+          "covered_mse": 0.039692942053079605
+        },
+        "epf_reference": {
+          "psnr": 14.826016426086426,
+          "ssim": 0.5385796427726746,
+          "lpips_vgg": 0.6809340119361877,
+          "lpips_alex": 0.6819760203361511,
+          "mean_alpha": 0.9728475213050842,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.03291533887386322
+        },
+        "epf_zero": {
+          "psnr": 8.144643783569336,
+          "ssim": 0.35053977370262146,
+          "lpips_vgg": 0.6846453547477722,
+          "lpips_alex": 0.8685289621353149,
+          "mean_alpha": 0.7731276154518127,
+          "low_fraction": 0.01674804650247097,
+          "low_mse": 5.411168240243569e-05,
+          "covered_mse": 0.15324360132217407
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.26174235343933105,
+          "delta1": 0.589969277381897,
+          "scale": 1.497617244720459,
+          "unscaled_absrel": 0.3352659046649933,
+          "unscaled_delta1": 0.2334907352924347,
+          "point_absrel": 0.2728339433670044,
+          "point_inlier25": 0.5342169404029846,
+          "metric_point_absrel": 0.35305696725845337,
+          "source_displacement_m": 4.710708141326904,
+          "displacement_absolute_error_m": 5.543019771575928,
+          "translation_error_m": 5.610727310180664,
+          "translation_direction_error_deg": 7.168914318084717,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.6666666666666666,
+          "pose_auc30": 0.7741935483870968
+        }
+      },
+      "depth_label_pixels": [
+        64012,
+        47804
+      ],
+      "depth_scored_pixels": [
+        64012,
+        47804
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_e__001924__001984.npz",
+        "sha256": "daa998616c66a6f7db087cd48dfba0e8a6b49fa3d851aba0a7622ef63e44499d"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_f",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 12,
+      "target_offset": 10,
+      "source_displacement_m": 14.903571074990047,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.35672664642334,
+          "ssim": 0.5541063547134399,
+          "lpips_vgg": 0.6862465143203735,
+          "lpips_alex": 0.6643227934837341,
+          "mean_alpha": 0.9645584225654602,
+          "low_fraction": 0.00040039062150754035,
+          "low_mse": 9.519931154500227e-07,
+          "covered_mse": 0.036670442670583725
+        },
+        "epf_reference": {
+          "psnr": 14.153749465942383,
+          "ssim": 0.5544796586036682,
+          "lpips_vgg": 0.6875219345092773,
+          "lpips_alex": 0.6628907918930054,
+          "mean_alpha": 0.9285224676132202,
+          "low_fraction": 0.0016243490390479565,
+          "low_mse": 9.449554636375979e-05,
+          "covered_mse": 0.03833149001002312
+        },
+        "epf_zero": {
+          "psnr": 7.324411392211914,
+          "ssim": 0.33648836612701416,
+          "lpips_vgg": 0.7583729028701782,
+          "lpips_alex": 0.8874643445014954,
+          "mean_alpha": 0.8656280636787415,
+          "low_fraction": 0.034361980855464935,
+          "low_mse": 0.019339410588145256,
+          "covered_mse": 0.16582559049129486
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.16922695934772491,
+          "delta1": 0.8153098225593567,
+          "scale": 1.6321258544921875,
+          "unscaled_absrel": 0.3835517168045044,
+          "unscaled_delta1": 0.05404610559344292,
+          "point_absrel": 0.23062269389629364,
+          "point_inlier25": 0.7012462615966797,
+          "metric_point_absrel": 0.4373367726802826,
+          "source_displacement_m": 5.260838985443115,
+          "displacement_absolute_error_m": 9.642730712890625,
+          "translation_error_m": 9.664647102355957,
+          "translation_direction_error_deg": 4.209939002990723,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8095238095238095,
+          "pose_auc30": 0.8709677419354839
+        }
+      },
+      "depth_label_pixels": [
+        49425,
+        52562
+      ],
+      "depth_scored_pixels": [
+        49425,
+        52562
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_f__000002__000012.npz",
+        "sha256": "f43612d4c1bb987f76b9f2edc66abc229cd703d742e87caead1697a04bc948ec"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_f",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 27,
+      "target_offset": 25,
+      "source_displacement_m": 14.903571074990047,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.227202415466309,
+          "ssim": 0.5278279781341553,
+          "lpips_vgg": 0.6843357086181641,
+          "lpips_alex": 0.7126467823982239,
+          "mean_alpha": 0.9787982702255249,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.030010951682925224
+        },
+        "epf_reference": {
+          "psnr": 15.724234580993652,
+          "ssim": 0.5122957825660706,
+          "lpips_vgg": 0.6811512112617493,
+          "lpips_alex": 0.69196617603302,
+          "mean_alpha": 0.91221684217453,
+          "low_fraction": 0.019283855333924294,
+          "low_mse": 0.0001665278832660988,
+          "covered_mse": 0.02659904584288597
+        },
+        "epf_zero": {
+          "psnr": 9.423521995544434,
+          "ssim": 0.3686786890029907,
+          "lpips_vgg": 0.7040889859199524,
+          "lpips_alex": 0.8671610355377197,
+          "mean_alpha": 0.8342069983482361,
+          "low_fraction": 0.0036653645802289248,
+          "low_mse": 4.9279620725428686e-05,
+          "covered_mse": 0.1141459196805954
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.16922695934772491,
+          "delta1": 0.8153098225593567,
+          "scale": 1.6321258544921875,
+          "unscaled_absrel": 0.3835517168045044,
+          "unscaled_delta1": 0.05404610559344292,
+          "point_absrel": 0.23062269389629364,
+          "point_inlier25": 0.7012462615966797,
+          "metric_point_absrel": 0.4373367726802826,
+          "source_displacement_m": 5.260838985443115,
+          "displacement_absolute_error_m": 9.642730712890625,
+          "translation_error_m": 9.664647102355957,
+          "translation_direction_error_deg": 4.209939002990723,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8095238095238095,
+          "pose_auc30": 0.8709677419354839
+        }
+      },
+      "depth_label_pixels": [
+        49425,
+        52562
+      ],
+      "depth_scored_pixels": [
+        49425,
+        52562
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_f__000002__000027.npz",
+        "sha256": "d12ebbaab1fb2309c11dc3cd2c053fb189c445723f0840ffd585cc378532ca30"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_f",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 42,
+      "target_offset": 40,
+      "source_displacement_m": 14.903571074990047,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.19095230102539,
+          "ssim": 0.5667473673820496,
+          "lpips_vgg": 0.6910909414291382,
+          "lpips_alex": 0.7268555164337158,
+          "mean_alpha": 0.9608433246612549,
+          "low_fraction": 0.0002864583511836827,
+          "low_mse": 4.727238689383739e-08,
+          "covered_mse": 0.030262451618909836
+        },
+        "epf_reference": {
+          "psnr": 16.35236167907715,
+          "ssim": 0.5590770244598389,
+          "lpips_vgg": 0.684007465839386,
+          "lpips_alex": 0.6984275579452515,
+          "mean_alpha": 0.9335528612136841,
+          "low_fraction": 0.01425781287252903,
+          "low_mse": 8.390367293031886e-05,
+          "covered_mse": 0.023077450692653656
+        },
+        "epf_zero": {
+          "psnr": 9.34479808807373,
+          "ssim": 0.3821054995059967,
+          "lpips_vgg": 0.6797566413879395,
+          "lpips_alex": 0.8680205941200256,
+          "mean_alpha": 0.7750926613807678,
+          "low_fraction": 0.017679037526249886,
+          "low_mse": 0.00022832075774203986,
+          "covered_mse": 0.11605575680732727
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.16922695934772491,
+          "delta1": 0.8153098225593567,
+          "scale": 1.6321258544921875,
+          "unscaled_absrel": 0.3835517168045044,
+          "unscaled_delta1": 0.05404610559344292,
+          "point_absrel": 0.23062269389629364,
+          "point_inlier25": 0.7012462615966797,
+          "metric_point_absrel": 0.4373367726802826,
+          "source_displacement_m": 5.260838985443115,
+          "displacement_absolute_error_m": 9.642730712890625,
+          "translation_error_m": 9.664647102355957,
+          "translation_direction_error_deg": 4.209939002990723,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8095238095238095,
+          "pose_auc30": 0.8709677419354839
+        }
+      },
+      "depth_label_pixels": [
+        49425,
+        52562
+      ],
+      "depth_scored_pixels": [
+        49425,
+        52562
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_f__000002__000042.npz",
+        "sha256": "1645ac8a62bc2cd0b6c1f64c497e8fb53f515e5798f4b5159ea6d7093ea10dd8"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_f",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 62,
+      "target_offset": 60,
+      "source_displacement_m": 14.903571074990047,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 11.13499641418457,
+          "ssim": 0.5184130072593689,
+          "lpips_vgg": 0.7395768165588379,
+          "lpips_alex": 0.8033246994018555,
+          "mean_alpha": 0.9316610097885132,
+          "low_fraction": 0.0043098959140479565,
+          "low_mse": 2.987232801388018e-05,
+          "covered_mse": 0.07697183638811111
+        },
+        "epf_reference": {
+          "psnr": 12.608880996704102,
+          "ssim": 0.5444241166114807,
+          "lpips_vgg": 0.7170876860618591,
+          "lpips_alex": 0.7832027673721313,
+          "mean_alpha": 0.9687929749488831,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.05484183132648468
+        },
+        "epf_zero": {
+          "psnr": 8.526491165161133,
+          "ssim": 0.28646042943000793,
+          "lpips_vgg": 0.7082488536834717,
+          "lpips_alex": 0.8868052363395691,
+          "mean_alpha": 0.4456299841403961,
+          "low_fraction": 0.5472623705863953,
+          "low_mse": 0.11919087916612625,
+          "covered_mse": 0.021203873679041862
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.16922695934772491,
+          "delta1": 0.8153098225593567,
+          "scale": 1.6321258544921875,
+          "unscaled_absrel": 0.3835517168045044,
+          "unscaled_delta1": 0.05404610559344292,
+          "point_absrel": 0.23062269389629364,
+          "point_inlier25": 0.7012462615966797,
+          "metric_point_absrel": 0.4373367726802826,
+          "source_displacement_m": 5.260838985443115,
+          "displacement_absolute_error_m": 9.642730712890625,
+          "translation_error_m": 9.664647102355957,
+          "translation_direction_error_deg": 4.209939002990723,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.8095238095238095,
+          "pose_auc30": 0.8709677419354839
+        }
+      },
+      "depth_label_pixels": [
+        49425,
+        52562
+      ],
+      "depth_scored_pixels": [
+        49425,
+        52562
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_f__000002__000062.npz",
+        "sha256": "709d4a940c31e82609014ec06319febabe07d93fffe92db952e5da9609ebb6ea"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_f",
+      "sources": [
+        746,
+        796
+      ],
+      "target": 756,
+      "target_offset": 10,
+      "source_displacement_m": 28.15716897064111,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.63529396057129,
+          "ssim": 0.6860945224761963,
+          "lpips_vgg": 0.648987352848053,
+          "lpips_alex": 0.6116088628768921,
+          "mean_alpha": 0.9688252806663513,
+          "low_fraction": 6.510416824312415e-06,
+          "low_mse": 7.884473518515733e-09,
+          "covered_mse": 0.0172373428940773
+        },
+        "epf_reference": {
+          "psnr": 17.13774871826172,
+          "ssim": 0.6747061014175415,
+          "lpips_vgg": 0.643572211265564,
+          "lpips_alex": 0.5957683324813843,
+          "mean_alpha": 0.9194334149360657,
+          "low_fraction": 0.002773437649011612,
+          "low_mse": 0.00011672878463286906,
+          "covered_mse": 0.019212977960705757
+        },
+        "epf_zero": {
+          "psnr": 8.913330078125,
+          "ssim": 0.49806028604507446,
+          "lpips_vgg": 0.6958111524581909,
+          "lpips_alex": 0.8042060136795044,
+          "mean_alpha": 0.8555397987365723,
+          "low_fraction": 0.007539062760770321,
+          "low_mse": 0.00232885405421257,
+          "covered_mse": 0.1261012852191925
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.1793287992477417,
+          "delta1": 0.6762416958808899,
+          "scale": 1.4109681844711304,
+          "unscaled_absrel": 0.32059431076049805,
+          "unscaled_delta1": 0.15765486657619476,
+          "point_absrel": 0.5501519441604614,
+          "point_inlier25": 0.22462457418441772,
+          "metric_point_absrel": 0.4995022118091583,
+          "source_displacement_m": 0.19453859329223633,
+          "displacement_absolute_error_m": 27.962631225585938,
+          "translation_error_m": 28.041406631469727,
+          "translation_direction_error_deg": 53.32346725463867,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.0,
+          "pose_auc30": 0.0
+        }
+      },
+      "depth_label_pixels": [
+        43111,
+        40927
+      ],
+      "depth_scored_pixels": [
+        43111,
+        40927
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_f__000746__000756.npz",
+        "sha256": "4097bd7ffbd9c52e6c056749ca6200a119cd41f413a9044ae59743f25773fea8"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_f",
+      "sources": [
+        746,
+        796
+      ],
+      "target": 771,
+      "target_offset": 25,
+      "source_displacement_m": 28.15716897064111,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.000728607177734,
+          "ssim": 0.6099552512168884,
+          "lpips_vgg": 0.6689748764038086,
+          "lpips_alex": 0.6590188145637512,
+          "mean_alpha": 0.9295687079429626,
+          "low_fraction": 0.0021256511099636555,
+          "low_mse": 0.0001663627481320873,
+          "covered_mse": 0.019782910123467445
+        },
+        "epf_reference": {
+          "psnr": 17.24357795715332,
+          "ssim": 0.5956006050109863,
+          "lpips_vgg": 0.6628257632255554,
+          "lpips_alex": 0.6345850825309753,
+          "mean_alpha": 0.8953776359558105,
+          "low_fraction": 0.014352213591337204,
+          "low_mse": 0.0004269146593287587,
+          "covered_mse": 0.018437450751662254
+        },
+        "epf_zero": {
+          "psnr": 8.793085098266602,
+          "ssim": 0.4179772436618805,
+          "lpips_vgg": 0.6821670532226562,
+          "lpips_alex": 0.854037344455719,
+          "mean_alpha": 0.7764506936073303,
+          "low_fraction": 0.0004361979372333735,
+          "low_mse": 2.297509354320937e-06,
+          "covered_mse": 0.13203345239162445
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.1793287992477417,
+          "delta1": 0.6762416958808899,
+          "scale": 1.4109681844711304,
+          "unscaled_absrel": 0.32059431076049805,
+          "unscaled_delta1": 0.15765486657619476,
+          "point_absrel": 0.5501519441604614,
+          "point_inlier25": 0.22462457418441772,
+          "metric_point_absrel": 0.4995022118091583,
+          "source_displacement_m": 0.19453859329223633,
+          "displacement_absolute_error_m": 27.962631225585938,
+          "translation_error_m": 28.041406631469727,
+          "translation_direction_error_deg": 53.32346725463867,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.0,
+          "pose_auc30": 0.0
+        }
+      },
+      "depth_label_pixels": [
+        43111,
+        40927
+      ],
+      "depth_scored_pixels": [
+        43111,
+        40927
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_f__000746__000771.npz",
+        "sha256": "9214d0982e7cdf592c1ccb5c02d1beca012960bf8fda58d7b3aacb4c37c902e7"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_f",
+      "sources": [
+        746,
+        796
+      ],
+      "target": 786,
+      "target_offset": 40,
+      "source_displacement_m": 28.15716897064111,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.38726043701172,
+          "ssim": 0.6041030883789062,
+          "lpips_vgg": 0.6898418664932251,
+          "lpips_alex": 0.6949667930603027,
+          "mean_alpha": 0.8843592405319214,
+          "low_fraction": 0.009667969308793545,
+          "low_mse": 0.00022686718148179352,
+          "covered_mse": 0.02274910919368267
+        },
+        "epf_reference": {
+          "psnr": 17.1762638092041,
+          "ssim": 0.6104133725166321,
+          "lpips_vgg": 0.6651508212089539,
+          "lpips_alex": 0.6486132144927979,
+          "mean_alpha": 0.8993891477584839,
+          "low_fraction": 0.02056315168738365,
+          "low_mse": 0.00016610545571893454,
+          "covered_mse": 0.018992923200130463
+        },
+        "epf_zero": {
+          "psnr": 8.232683181762695,
+          "ssim": 0.30020225048065186,
+          "lpips_vgg": 0.7200319766998291,
+          "lpips_alex": 0.8885198831558228,
+          "mean_alpha": 0.44340506196022034,
+          "low_fraction": 0.5497754216194153,
+          "low_mse": 0.11054974049329758,
+          "covered_mse": 0.039671629667282104
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.1793287992477417,
+          "delta1": 0.6762416958808899,
+          "scale": 1.4109681844711304,
+          "unscaled_absrel": 0.32059431076049805,
+          "unscaled_delta1": 0.15765486657619476,
+          "point_absrel": 0.5501519441604614,
+          "point_inlier25": 0.22462457418441772,
+          "metric_point_absrel": 0.4995022118091583,
+          "source_displacement_m": 0.19453859329223633,
+          "displacement_absolute_error_m": 27.962631225585938,
+          "translation_error_m": 28.041406631469727,
+          "translation_direction_error_deg": 53.32346725463867,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.0,
+          "pose_auc30": 0.0
+        }
+      },
+      "depth_label_pixels": [
+        43111,
+        40927
+      ],
+      "depth_scored_pixels": [
+        43111,
+        40927
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_f__000746__000786.npz",
+        "sha256": "117af352fbace80655f66ed8fbc444229b54ce893307bd63413ecdd75877f944"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_f",
+      "sources": [
+        746,
+        796
+      ],
+      "target": 806,
+      "target_offset": 60,
+      "source_displacement_m": 28.15716897064111,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.197758674621582,
+          "ssim": 0.5867232084274292,
+          "lpips_vgg": 0.7134490013122559,
+          "lpips_alex": 0.7366207838058472,
+          "mean_alpha": 0.7894831299781799,
+          "low_fraction": 0.06611654162406921,
+          "low_mse": 0.002554646460339427,
+          "covered_mse": 0.027660459280014038
+        },
+        "epf_reference": {
+          "psnr": 17.600242614746094,
+          "ssim": 0.6813055872917175,
+          "lpips_vgg": 0.6720533967018127,
+          "lpips_alex": 0.6516789793968201,
+          "mean_alpha": 0.9285467863082886,
+          "low_fraction": 0.0005078125395812094,
+          "low_mse": 7.465320231858641e-05,
+          "covered_mse": 0.017302380874753
+        },
+        "epf_zero": {
+          "psnr": 8.798004150390625,
+          "ssim": 0.3675510883331299,
+          "lpips_vgg": 0.7448928356170654,
+          "lpips_alex": 0.8700054883956909,
+          "mean_alpha": 0.4686078131198883,
+          "low_fraction": 0.5337076783180237,
+          "low_mse": 0.1033228263258934,
+          "covered_mse": 0.028563454747200012
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.1793287992477417,
+          "delta1": 0.6762416958808899,
+          "scale": 1.4109681844711304,
+          "unscaled_absrel": 0.32059431076049805,
+          "unscaled_delta1": 0.15765486657619476,
+          "point_absrel": 0.5501519441604614,
+          "point_inlier25": 0.22462457418441772,
+          "metric_point_absrel": 0.4995022118091583,
+          "source_displacement_m": 0.19453859329223633,
+          "displacement_absolute_error_m": 27.962631225585938,
+          "translation_error_m": 28.041406631469727,
+          "translation_direction_error_deg": 53.32346725463867,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.0,
+          "pose_auc30": 0.0
+        }
+      },
+      "depth_label_pixels": [
+        43111,
+        40927
+      ],
+      "depth_scored_pixels": [
+        43111,
+        40927
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_f__000746__000806.npz",
+        "sha256": "84f404cf10b4a15c80812b173c8447f1bb05ee1904956c9e1bbca71f96dbc400"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_f",
+      "sources": [
+        1490,
+        1540
+      ],
+      "target": 1500,
+      "target_offset": 10,
+      "source_displacement_m": 12.727192748382492,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.699508666992188,
+          "ssim": 0.5910335183143616,
+          "lpips_vgg": 0.6633615493774414,
+          "lpips_alex": 0.6586122512817383,
+          "mean_alpha": 0.9779316186904907,
+          "low_fraction": 0.0001367187505820766,
+          "low_mse": 5.421134687821905e-07,
+          "covered_mse": 0.03388770669698715
+        },
+        "epf_reference": {
+          "psnr": 14.636337280273438,
+          "ssim": 0.583810567855835,
+          "lpips_vgg": 0.6588055491447449,
+          "lpips_alex": 0.6555371284484863,
+          "mean_alpha": 0.9450165033340454,
+          "low_fraction": 0.002672526054084301,
+          "low_mse": 0.00015458001871593297,
+          "covered_mse": 0.034230202436447144
+        },
+        "epf_zero": {
+          "psnr": 9.273247718811035,
+          "ssim": 0.4418821632862091,
+          "lpips_vgg": 0.7090083956718445,
+          "lpips_alex": 0.817312479019165,
+          "mean_alpha": 0.8569222092628479,
+          "low_fraction": 0.04072265699505806,
+          "low_mse": 0.020323213189840317,
+          "covered_mse": 0.09789249300956726
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.17591619491577148,
+          "delta1": 0.76636803150177,
+          "scale": 1.6842297315597534,
+          "unscaled_absrel": 0.371939092874527,
+          "unscaled_delta1": 0.10949840396642685,
+          "point_absrel": 0.15268246829509735,
+          "point_inlier25": 0.8190822601318359,
+          "metric_point_absrel": 0.3972620368003845,
+          "source_displacement_m": 6.414617538452148,
+          "displacement_absolute_error_m": 6.31257438659668,
+          "translation_error_m": 6.323126316070557,
+          "translation_direction_error_deg": 2.3154520988464355,
+          "pose_auc3": 0.25,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        66133,
+        41485
+      ],
+      "depth_scored_pixels": [
+        66133,
+        41485
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_f__001490__001500.npz",
+        "sha256": "3953520b34159ab36f2860d0472a54c133aef115c7f41a5eee5c2dcd55b644e7"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_f",
+      "sources": [
+        1490,
+        1540
+      ],
+      "target": 1515,
+      "target_offset": 25,
+      "source_displacement_m": 12.727192748382492,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.188791275024414,
+          "ssim": 0.5651301741600037,
+          "lpips_vgg": 0.6963754296302795,
+          "lpips_alex": 0.7252975106239319,
+          "mean_alpha": 0.9790698289871216,
+          "low_fraction": 8.138021075865254e-05,
+          "low_mse": 7.612758849973034e-07,
+          "covered_mse": 0.03811642900109291
+        },
+        "epf_reference": {
+          "psnr": 14.249879837036133,
+          "ssim": 0.5461504459381104,
+          "lpips_vgg": 0.6897814273834229,
+          "lpips_alex": 0.7141221165657043,
+          "mean_alpha": 0.9232319593429565,
+          "low_fraction": 0.018476562574505806,
+          "low_mse": 0.0008548604673705995,
+          "covered_mse": 0.03672992065548897
+        },
+        "epf_zero": {
+          "psnr": 10.052847862243652,
+          "ssim": 0.43454405665397644,
+          "lpips_vgg": 0.6951650977134705,
+          "lpips_alex": 0.8560516834259033,
+          "mean_alpha": 0.8368638157844543,
+          "low_fraction": 0.0012858073459938169,
+          "low_mse": 7.89001423981972e-05,
+          "covered_mse": 0.09871158748865128
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.17591619491577148,
+          "delta1": 0.76636803150177,
+          "scale": 1.6842297315597534,
+          "unscaled_absrel": 0.371939092874527,
+          "unscaled_delta1": 0.10949840396642685,
+          "point_absrel": 0.15268246829509735,
+          "point_inlier25": 0.8190822601318359,
+          "metric_point_absrel": 0.3972620368003845,
+          "source_displacement_m": 6.414617538452148,
+          "displacement_absolute_error_m": 6.31257438659668,
+          "translation_error_m": 6.323126316070557,
+          "translation_direction_error_deg": 2.3154520988464355,
+          "pose_auc3": 0.25,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        66133,
+        41485
+      ],
+      "depth_scored_pixels": [
+        66133,
+        41485
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_f__001490__001515.npz",
+        "sha256": "e2ea98a672044c1b31fb3888dfbbd2e653db6fe3c73af1782e79f868fb0d7380"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_f",
+      "sources": [
+        1490,
+        1540
+      ],
+      "target": 1530,
+      "target_offset": 40,
+      "source_displacement_m": 12.727192748382492,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.453189849853516,
+          "ssim": 0.5378664135932922,
+          "lpips_vgg": 0.7179334163665771,
+          "lpips_alex": 0.7568027973175049,
+          "mean_alpha": 0.9574267864227295,
+          "low_fraction": 0.0002669270907063037,
+          "low_mse": 3.5174014101357898e-06,
+          "covered_mse": 0.03586232662200928
+        },
+        "epf_reference": {
+          "psnr": 14.961408615112305,
+          "ssim": 0.5396631360054016,
+          "lpips_vgg": 0.7012031078338623,
+          "lpips_alex": 0.7432055473327637,
+          "mean_alpha": 0.9415096044540405,
+          "low_fraction": 0.012910156510770321,
+          "low_mse": 0.00012504665937740356,
+          "covered_mse": 0.03177998214960098
+        },
+        "epf_zero": {
+          "psnr": 10.220746994018555,
+          "ssim": 0.38494595885276794,
+          "lpips_vgg": 0.6827410459518433,
+          "lpips_alex": 0.875545084476471,
+          "mean_alpha": 0.7828074097633362,
+          "low_fraction": 0.01389973983168602,
+          "low_mse": 4.5432137994794175e-05,
+          "covered_mse": 0.09499871730804443
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.17591619491577148,
+          "delta1": 0.76636803150177,
+          "scale": 1.6842297315597534,
+          "unscaled_absrel": 0.371939092874527,
+          "unscaled_delta1": 0.10949840396642685,
+          "point_absrel": 0.15268246829509735,
+          "point_inlier25": 0.8190822601318359,
+          "metric_point_absrel": 0.3972620368003845,
+          "source_displacement_m": 6.414617538452148,
+          "displacement_absolute_error_m": 6.31257438659668,
+          "translation_error_m": 6.323126316070557,
+          "translation_direction_error_deg": 2.3154520988464355,
+          "pose_auc3": 0.25,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        66133,
+        41485
+      ],
+      "depth_scored_pixels": [
+        66133,
+        41485
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_f__001490__001530.npz",
+        "sha256": "d310c01f25acc80c2d3c8f2e363f3a3c55aac2c57e2011f45c48c5d05b9c3936"
+      }
+    },
+    {
+      "sequence": "zurich_city_01_f",
+      "sources": [
+        1490,
+        1540
+      ],
+      "target": 1550,
+      "target_offset": 60,
+      "source_displacement_m": 12.727192748382492,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 13.925003051757812,
+          "ssim": 0.5274603962898254,
+          "lpips_vgg": 0.7389259338378906,
+          "lpips_alex": 0.8141828179359436,
+          "mean_alpha": 0.9306116104125977,
+          "low_fraction": 0.0042089843191206455,
+          "low_mse": 4.366274879430421e-05,
+          "covered_mse": 0.04046051204204559
+        },
+        "epf_reference": {
+          "psnr": 14.633745193481445,
+          "ssim": 0.5637252926826477,
+          "lpips_vgg": 0.7144085764884949,
+          "lpips_alex": 0.7566249370574951,
+          "mean_alpha": 0.973187267780304,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.034405313432216644
+        },
+        "epf_zero": {
+          "psnr": 9.009498596191406,
+          "ssim": 0.3366752862930298,
+          "lpips_vgg": 0.6981231570243835,
+          "lpips_alex": 0.9166735410690308,
+          "mean_alpha": 0.7729109525680542,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.12561750411987305
+        }
+      },
+      "input_image_size": [
+        378,
+        504
+      ],
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.17591619491577148,
+          "delta1": 0.76636803150177,
+          "scale": 1.6842297315597534,
+          "unscaled_absrel": 0.371939092874527,
+          "unscaled_delta1": 0.10949840396642685,
+          "point_absrel": 0.15268246829509735,
+          "point_inlier25": 0.8190822601318359,
+          "metric_point_absrel": 0.3972620368003845,
+          "source_displacement_m": 6.414617538452148,
+          "displacement_absolute_error_m": 6.31257438659668,
+          "translation_error_m": 6.323126316070557,
+          "translation_direction_error_deg": 2.3154520988464355,
+          "pose_auc3": 0.25,
+          "pose_auc20": 0.9047619047619047,
+          "pose_auc30": 0.9354838709677419
+        }
+      },
+      "depth_label_pixels": [
+        66133,
+        41485
+      ],
+      "depth_scored_pixels": [
+        66133,
+        41485
+      ],
+      "query_rasters": {
+        "file": "wide_rasters/zurich_city_01_f__001490__001550.npz",
+        "sha256": "ad860a6b7a7efcb4a5779183b72e3465e3dde642cd33468b9c855379efa15a85"
+      }
+    }
+  ]
+}
