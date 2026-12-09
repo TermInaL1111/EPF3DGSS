@@ -17,6 +17,19 @@ LABELS = {
     'contrast': ('contrast_control', 'contrast_normalized'),
 }
 EVENT_OBSERVATION_FIELDS = ('source_events', 'source_event_pixels', 'source_event_counts_sha256')
+FACTORIAL_CONTRASTS = {
+    'reference_camera_main': ({'reference_near': .5, 'reference_far': .5},
+                              {'predicted_near': .5, 'predicted_far': .5}),
+    'far_query_main': ({'predicted_far': .5, 'reference_far': .5},
+                       {'predicted_near': .5, 'reference_near': .5}),
+    'camera_query_interaction': ({'reference_far': 1., 'predicted_near': 1.},
+                                 {'reference_near': 1., 'predicted_far': 1.}),
+}
+
+
+def weighted_scores(indexes, cohort, weights):
+    return {key: tuple(sum(weight * indexes[arm][key][mode] for arm, weight in weights.items())
+                       for mode in (0, 1)) for key in cohort}
 
 
 def read(path):
@@ -246,10 +259,21 @@ def summarize(root, study):
         paired[name] = dict(candidate=candidate, reference=reference)
         for indexes, cohorts in ((short_indexes, short_domains), (wide_indexes, wide_domains)):
             for domain, cohort in cohorts.items():
-                paired[name][domain] = compare(indexes[candidate], indexes[reference], cohort)
+                paired[name][domain] = compare(indexes[candidate], indexes[reference], cohort, include_input_intervals=True)
+    factorial = {}
+    if study == 'queries':
+        for name, (candidate, reference) in FACTORIAL_CONTRASTS.items():
+            factorial[name] = dict(candidate_weights=candidate, reference_weights=reference)
+            for indexes, cohorts in ((short_indexes, short_domains), (wide_indexes, wide_domains)):
+                for domain, cohort in cohorts.items():
+                    factorial[name][domain] = compare(weighted_scores(indexes, cohort, candidate),
+                                                       weighted_scores(indexes, cohort, reference), cohort,
+                                                       include_input_intervals=True)
     report = dict(arms=summary, effects_db=effects, deltas_from_supervised_db=baseline_deltas, selected=selected,
                   camera_manifest_sha256=camera_hash, training_design=design,
                   paired_psnr=dict(bootstrap_unit='sequence', draws=10000, seed=1203, comparisons=paired))
+    if factorial:
+        report['paired_psnr']['factorial_contrasts'] = factorial
     temporary.write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
     temporary.replace(root / f'{study}.json')
 

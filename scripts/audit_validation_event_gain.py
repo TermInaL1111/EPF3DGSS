@@ -42,7 +42,7 @@ def index(rows, wide, suffix=''):
     return indexed
 
 
-def compare(candidate, reference, keys):
+def compare(candidate, reference, keys, include_input_intervals=False):
     by_sequence = defaultdict(list)
     for key in sorted(keys):
         real, zero = (value - base for value, base in zip(candidate[key], reference[key], strict=True))
@@ -54,19 +54,27 @@ def compare(candidate, reference, keys):
     }
     # Resample whole sequences, retaining all correlated queries within each draw.
     rng = Random(1203)
-    blocks = [(sum(row[2] for row in group), len(group)) for group in by_sequence.values()]
-    draws = []
+    columns = (2, 0, 1) if include_input_intervals else (2,)
+    blocks = [tuple(sum(row[i] for row in group) for i in columns) + (len(group),)
+              for group in by_sequence.values()]
+    draws = [[] for _ in columns]
     for _ in range(10000):
-        totals, counts = zip(*rng.choices(blocks, k=len(blocks)), strict=True)
-        draws.append(sum(totals) / sum(counts))
-    draws.sort()
-    interval = [draws[249], draws[9749]] if len(blocks) > 1 else None
-    return dict(queries=len(rows), sequences=len(blocks), **effects,
-                real_minus_zero_cluster_percentiles_db=interval,
+        *totals, counts = zip(*rng.choices(blocks, k=len(blocks)), strict=True)
+        for samples, values in zip(draws, totals, strict=True):
+            samples.append(sum(values) / sum(counts))
+    intervals = []
+    for samples in draws:
+        samples.sort()
+        intervals.append([samples[249], samples[9749]] if len(blocks) > 1 else None)
+    result = dict(queries=len(rows), sequences=len(blocks), **effects,
+                real_minus_zero_cluster_percentiles_db=intervals[0],
                 increased_real_minus_zero_queries=sum(row[2] > 0 for row in rows),
                 by_sequence={name: dict(queries=len(group), real_delta_db=fmean(row[0] for row in group),
                                         zero_delta_db=fmean(row[1] for row in group))
                              for name, group in by_sequence.items()})
+    if include_input_intervals:
+        result.update(real_cluster_percentiles_db=intervals[1], zero_cluster_percentiles_db=intervals[2])
+    return result
 
 
 def audit(root):
