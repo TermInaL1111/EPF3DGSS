@@ -56,6 +56,12 @@ class EventScapeSequence:
         # Absolute microseconds are preserved for sensor-model supervision.
         return np.stack((x, y, t, p))
 
+    def source_interval(self, first, last):
+        bounds = self.times[[first, last]] * 1e6
+        packet = np.hstack([self.packet(i) for i in range(first + 1, last + 1)])
+        keep = (packet[2] >= bounds[0]) & (packet[2] < bounds[1])
+        return packet[:, keep], bounds
+
     def frame(self, index):
         packet = self.packet(index).astype(np.float64)
         packet[0] *= 640 / 512

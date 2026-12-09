@@ -10,6 +10,13 @@ from statistics import fmean
 from audit_validation_event_gain import compare, index
 
 
+LABELS = {
+    'queries': ('predicted_near', 'predicted_far', 'reference_near', 'reference_far'),
+    'feedback': ('spatial_control', 'feedback'),
+    'contrast': ('contrast_control', 'contrast_normalized'),
+}
+
+
 def read(path):
     return json.loads(path.read_bytes())
 
@@ -38,11 +45,16 @@ def reload(root, arm):
                    if name.startswith('gs_head.coarse_feedback.'))
     if arm.startswith('reference_'):
         assert any(abs(row['training_camera_gauge'] - 1.) > .01 for row in updates)
+    if arm.startswith('contrast_'):
+        assert all(isfinite(row['source_event_contrast_loss']) for row in updates)
+        assert any(row['source_event_pixels'] > 0 and row['source_event_contrast_loss'] > 0 for row in updates)
     print(arm, 'reload verified', flush=True)
 
 
 def verify_design(root, study, configs, updates):
-    allowed_changes = {'out'} | ({'dsec_span_queries', 'train_reference_gauge'} if study == 'queries' else {'head'})
+    factors = {'queries': {'dsec_span_queries', 'train_reference_gauge'},
+               'feedback': {'head'}, 'contrast': {'source_event_contrast'}}
+    allowed_changes = {'out'} | factors[study]
     shared = None
     result = {}
     if study == 'queries':
@@ -92,19 +104,25 @@ def verify_design(root, study, configs, updates):
                 replacements += 1
             assert replacements > 0
             audit[label] = dict(updates=len(rows), paired_updates=replacements, distinct_anchors=len(seen))
-        else:
+        elif study == 'feedback':
             expected = 'ray_joint_feedback' if label == 'feedback' else 'ray_joint_feedback_spatial'
             assert config['head'] == expected and not config.get('dsec_span_training')
             assert all(row['sequence'] in train for row in rows)
             coverages = [row['feedback_coverage'] for row in rows]
             assert all(0 <= value <= 1 for value in coverages) and max(coverages) > 0
             audit[label] = dict(updates=len(rows), mean_feedback_coverage=fmean(coverages))
+        else:
+            assert config['head'] == 'ray_joint' and config['source_event_contrast'] == label.removeprefix('contrast_')
+            assert all(row['sequence'] in train and isfinite(row['source_event_contrast_loss']) for row in rows)
+            pixels = [row['source_event_pixels'] for row in rows]
+            assert max(pixels) > 0
+            audit[label] = dict(updates=len(rows), observed_updates=sum(value > 0 for value in pixels),
+                                mean_supported_pixels=fmean(pixels))
     return result | {'arms': audit}
 
 
 def summarize(root, study):
-    labels = (('predicted_near', 'predicted_far', 'reference_near', 'reference_far')
-              if study == 'queries' else ('spatial_control', 'feedback'))
+    labels = LABELS[study]
     validation_keys = wide_keys = schedule = None
     training = {}
     configs = {}
@@ -167,23 +185,30 @@ def summarize(root, study):
         for view in ('near', 'far'):
             assert keys(training[f'predicted_{view}'], ('target',)) == keys(training[f'reference_{view}'], ('target',))
         assert keys(training['predicted_near'], ('target',)) != keys(training['predicted_far'], ('target',))
+    if study == 'contrast':
+        assert keys(training['contrast_control'], ('source_events', 'source_event_pixels')) == keys(
+            training['contrast_normalized'], ('source_events', 'source_event_pixels'))
     groups = {'dsec': 'matched_psnr', 'eventscape': 'matched_psnr', 'wide': 'psnr', 'extrapolation': 'psnr'}
 
     def delta(first, second):
         return {name: summary[first][name][key] - summary[second][name][key] for name, key in groups.items()}
 
-    contrasts = ({'query_with_predicted': ('predicted_far', 'predicted_near'),
-                  'query_with_reference': ('reference_far', 'reference_near'),
-                  'gauge_with_near': ('reference_near', 'predicted_near'),
-                  'gauge_with_far': ('reference_far', 'predicted_far')}
-                 if study == 'queries' else {'cross_view_vs_spatial': ('feedback', 'spatial_control')})
+    contrasts = {
+        'queries': {'query_with_predicted': ('predicted_far', 'predicted_near'),
+                    'query_with_reference': ('reference_far', 'reference_near'),
+                    'gauge_with_near': ('reference_near', 'predicted_near'),
+                    'gauge_with_far': ('reference_far', 'predicted_far')},
+        'feedback': {'cross_view_vs_spatial': ('feedback', 'spatial_control')},
+        'contrast': {'normalized_vs_control': ('contrast_normalized', 'contrast_control')},
+    }[study]
     effects = {name: delta(*arms) for name, arms in contrasts.items()}
     baseline_deltas = {arm: delta(arm, 'supervised') for arm in labels}
     eligible = [arm for arm, changes in baseline_deltas.items()
                 if min(changes.values()) >= -.02 and max(changes[key] for key in ('dsec', 'eventscape', 'wide')) >= .05]
-    if study == 'feedback':
-        eligible = [arm for arm in eligible if arm == 'feedback'
-                    and min(effects['cross_view_vs_spatial'].values()) >= -.02]
+    if study != 'queries':
+        effect = next(iter(contrasts))
+        experimental_arm, _ = contrasts[effect]
+        eligible = [arm for arm in eligible if arm == experimental_arm and min(effects[effect].values()) >= -.02]
     selected = max(eligible, key=lambda arm: fmean(baseline_deltas[arm][key] for key in ('dsec', 'eventscape', 'wide')),
                    default=None)
     temporary = root / f'{study}.tmp'
@@ -206,7 +231,7 @@ def summarize(root, study):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('study', choices=('queries', 'feedback', 'reload'))
+    parser.add_argument('study', choices=(*LABELS, 'reload'))
     parser.add_argument('root', type=Path)
     parser.add_argument('arm', nargs='?')
     args = parser.parse_args()

@@ -10,8 +10,8 @@ from statistics import fmean
 import cv2
 import numpy as np
 
-from dsec_data import indexed_lower_bound
 from dsec_temporal_gaussian_data import DSECTemporalGaussianSequence
+from event_contrast import signed_event_counts
 from eventscape_data import EventScapeArchive, EventScapeSequence
 
 
@@ -22,44 +22,30 @@ def linlog(gray):
 
 
 def compare(packet, gray, valid):
-    height, width = gray.shape[-2:]
-    x, y, timestamps, polarity = packet[:, np.isfinite(packet).all(axis=0)]
-    x, y = np.rint(x).astype(np.int64), np.rint(y).astype(np.int64)
-    in_frame = (x >= 0) & (x < width) & (y >= 0) & (y < height)
-    if not np.isin(polarity, (0, 1)).all() or np.any(timestamps[1:] < timestamps[:-1]):
-        raise ValueError('Unexpected polarity encoding or event ordering')
-    ids = y[in_frame] * width + x[in_frame]
-    signed = np.bincount(ids, weights=2. * polarity[in_frame] - 1., minlength=width * height).reshape(height, width)
+    signed, events_in_frame = signed_event_counts(packet, gray.shape[-2:])
     before, after = linlog(gray.astype(np.float64))
     delta = after - before
     active = valid & (signed != 0)
     counts, observed = signed[active], delta[active]
     if not counts.size:
-        return dict(events_in_frame=int(in_frame.sum()), valid_pixels=int(valid.sum()), active_pixels=0,
+        return dict(events_in_frame=events_in_frame, valid_pixels=int(valid.sum()), active_pixels=0,
                     cosine=None, same_sign_fraction=None, effective_slope=None)
     dot = float(np.dot(counts, observed))
     norm = np.linalg.norm(counts) * np.linalg.norm(observed)
-    return dict(events_in_frame=int(in_frame.sum()), valid_pixels=int(valid.sum()), active_pixels=int(active.sum()),
+    return dict(events_in_frame=events_in_frame, valid_pixels=int(valid.sum()), active_pixels=int(active.sum()),
                 cosine=dot / float(norm) if norm > 0 else None,
                 same_sign_fraction=float((counts * observed > 0).mean()),
                 effective_slope=dot / float(np.dot(counts, counts)))
 
 
 def eventscape_sample(sequence, first, last):
-    bounds = np.asarray(sequence.times[[first, last]]) * 1e6
-    packet = np.hstack([sequence.packet(i) for i in range(first + 1, last + 1)])
-    keep = (packet[2] >= bounds[0]) & (packet[2] < bounds[1])
+    packet, bounds = sequence.source_interval(first, last)
     gray = np.stack([cv2.cvtColor(sequence.rgb(i), cv2.COLOR_RGB2GRAY) for i in (first, last)])
-    return packet[:, keep], gray, np.ones_like(gray[0], dtype=bool), bounds.tolist()
+    return packet, gray, np.ones_like(gray[0], dtype=bool), bounds.tolist()
 
 
 def dsec_sample(sequence, first, last):
-    bounds = sequence.times[[first, last]]
-    events = sequence.files[0]['events']
-    lo, hi = [indexed_lower_bound(events['t'], sequence.millisecond_indices[0], int(t) - sequence.offsets[0])
-              for t in bounds]
-    xy = sequence.maps[0][events['y'][lo:hi], events['x'][lo:hi]]
-    packet = np.column_stack((xy, events['t'][lo:hi] + sequence.offsets[0], events['p'][lo:hi])).T
+    packet, bounds = sequence.source_interval(first, last)
     depth = np.stack([sequence.depth(i, event=True) for i in (first, last)])
     gray, valid = sequence.event_gray_at((first, last), depth)
     return packet, 255 * gray, valid.all(axis=0), bounds.tolist()

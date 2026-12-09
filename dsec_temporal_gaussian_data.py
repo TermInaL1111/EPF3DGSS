@@ -10,7 +10,7 @@ from statistics import median
 import cv2
 import numpy as np
 
-from dsec_data import DSECSequence, camera_matrix, rectified_transform, resize_intrinsics
+from dsec_data import DSECSequence, camera_matrix, indexed_lower_bound, rectified_transform, resize_intrinsics
 from eventscape_gaussian_data import reference_camera
 
 
@@ -52,6 +52,15 @@ class DSECTemporalGaussianSequence(DSECSequence):
 
     def packet(self, view, index, *, end_offset_us=0):
         return super().packet(0,index+self.source_offsets[view],end_offset_us=end_offset_us)
+
+    def source_interval(self, first, last):
+        bounds = self.times[[first, last]]
+        events = self.files[0]['events']
+        lo, hi = [indexed_lower_bound(events['t'], self.millisecond_indices[0], int(t) - self.offsets[0])
+                  for t in bounds]
+        xy = self.maps[0][events['y'][lo:hi], events['x'][lo:hi]]
+        packet = np.column_stack((xy, events['t'][lo:hi] + self.offsets[0], events['p'][lo:hi])).T
+        return packet, bounds
 
     def gray(self, index):
         path = self.root/f'images/left/rectified/{index:06}.png'

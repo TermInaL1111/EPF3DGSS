@@ -16,6 +16,7 @@ import torch.nn.functional as F
 from dsec_data import DSECSequence, resize_intrinsics, stereo_supervision
 from depth_gauge import ARMS as DEPTH_GAUGE_ARMS, DepthGauge
 from evaluate_eventscape_depth import depth_scores
+from event_contrast import normalized_contrast_loss, signed_event_counts
 from event_depth_boundary import (METRIC_ARMS, event_bins, load_temporal_boundary,
                                   metric_boundary_refinements, temporal_corrector)
 from event_dvlt import EventDVLT, load_rgb, load_scene_weights, render, voxelize
@@ -421,6 +422,19 @@ def run(args, data, checkpoint, test, dsec_train=()):
         return tuple(torch.as_tensor(x, dtype=torch.float32) for x in data[seq].event_observation(index))
 
     @lru_cache(maxsize=32)
+    def source_event_observation(seq, index):
+        source = data[seq]
+        first, last = (index + offset for offset in source.source_offsets)
+        if seq.startswith('Town'):
+            events, _ = source.sequence.source_interval(first, last)
+            shape = (256, 512)
+        else:
+            events, _ = source.source_interval(first, last)
+            shape = (480, 640)
+        counts, event_count = signed_event_counts(events, shape)
+        return torch.as_tensor(counts, dtype=torch.float32), event_count
+
+    @lru_cache(maxsize=32)
     def aligned_source_gray(seq, index):
         depth = sample(seq, index)[3].numpy()
         target, valid = data[seq].event_gray_supervision(index, depth)
@@ -528,6 +542,22 @@ def run(args, data, checkpoint, test, dsec_train=()):
                 coverage.update(geometry_audit(cloud,depth,ki,poses,query,k))
         else:
             image = render(cloud,query,render_k)
+        if training and args.source_event_contrast:
+            counts, event_count = source_event_observation(*item)
+            counts = counts.to(image.device)
+            source_pose = torch.eye(4, device=image.device).repeat(2, 1, 1)
+            source_pose[1, :3, :3] = cloud['rotation'][0]
+            source_pose[1, :3, 3] = cloud['translation'][0]
+            source_k = ki[0].float().clone()
+            factor = source_k.new_tensor([640 / image_size[1], 480 / image_size[0]])
+            source_k[:, :2, :2] *= factor[None, :, None]
+            source_k[:, :2, 2] = (source_k[:, :2, 2] + .5) * factor
+            with torch.set_grad_enabled(args.source_event_contrast == 'normalized'):
+                source_images = torch.cat([render(cloud, pose[None], intrinsics[None])
+                                           for pose, intrinsics in zip(source_pose, source_k, strict=True)])
+                contrast_loss = normalized_contrast_loss(source_images, counts)
+            coverage = dict(coverage or {}, source_event_contrast_loss=contrast_loss,
+                            source_events=event_count, source_event_pixels=int((counts != 0).sum()))
         if feature_control is not None:
             feature_control['image'] = render(feature_control.pop('cloud'), query, render_k)
         if render_controls is not None and args.ray_view_controls:
@@ -859,6 +889,8 @@ def run(args, data, checkpoint, test, dsec_train=()):
                 loss = loss + args.gradient_weight*gradient_error
             if event_loss is not None:
                 loss = loss + args.event_weight*event_loss
+            if args.source_event_contrast == 'normalized':
+                loss = loss + .05 * train_coverage['source_event_contrast_loss']
             if source_loss is not None:
                 loss = loss + (args.source_view_weight + args.leaf_color_weight + args.source_raster_weight)*source_loss
             if teacher_loss is not None:
@@ -887,6 +919,10 @@ def run(args, data, checkpoint, test, dsec_train=()):
                     row['sources'], row['target'] = data[item[0]].sample_frames(item[1])
                 if args.train_reference_gauge:
                     row['training_camera_gauge'] = train_coverage['training_camera_gauge']
+                if args.source_event_contrast:
+                    row.update(source_event_contrast_loss=float(train_coverage['source_event_contrast_loss'].detach()),
+                               source_events=train_coverage['source_events'],
+                               source_event_pixels=train_coverage['source_event_pixels'])
                 if args.head in FEEDBACK_HEADS:
                     row.update({key: float(train_coverage[key].detach()) for key in
                                 ('feedback_depth_loss', 'feedback_ray_loss', 'feedback_origin_loss')},
@@ -993,7 +1029,8 @@ def run(args, data, checkpoint, test, dsec_train=()):
 
 def main(args):
     frozen_validation = args.validation_only and args.steps == 0
-    research_ray = args.head in FEEDBACK_HEADS or (args.head in GRAY_HEADS and args.dsec_span_queries)
+    research_ray = args.head in FEEDBACK_HEADS or (
+        args.head in GRAY_HEADS and (args.dsec_span_queries or args.source_event_contrast))
     if not np.isfinite(args.ray_alpha_weight) or args.ray_alpha_weight < 0 or (
             args.ray_alpha_weight and not (args.head in ('ray_joint', DETAIL_HEAD, *FEEDBACK_HEADS)
                                            and args.validation_only and args.steps)):
@@ -1029,6 +1066,10 @@ def main(args):
     if (not np.isfinite(args.source_raster_weight) or args.source_raster_weight < 0
             or args.source_raster_weight and not (args.source_raster_only or joint_source_supervision)):
         raise ValueError('Aligned source supervision requires a source-raster adapter or matched mixed head training')
+    if args.source_event_contrast and (
+            not joint_source_supervision or not args.source_raster_weight or args.head != 'ray_joint'
+            or args.image_size != 504 or not args.init_head or args.dsec_span_training or args.train_reference_gauge):
+        raise ValueError('Source event contrast requires matched 504 joint training with predicted source poses')
     if args.photometric_oracle and not (frozen_validation and args.report_source_depth and args.init_head):
         raise ValueError('The target-fitted photometric diagnostic requires frozen fixed-window validation')
     if args.feature_swap and not (
@@ -1292,7 +1333,8 @@ def main(args):
     if not args.lpips_weight:
         config.pop('lpips_weight')
     for key in ('mse_weight','gradient_weight','color_head_only','leaf_color_weight','leaf_position_only',
-                'gaussian_adapter_only','feature_readout_only','exposure_only','source_raster_only','source_raster_weight'):
+                'gaussian_adapter_only','feature_readout_only','exposure_only','source_raster_only','source_raster_weight',
+                'source_event_contrast'):
         if not config[key]:
             config.pop(key)
     if not args.source_view_weight:
@@ -1468,6 +1510,8 @@ if __name__=='__main__':
                         help='Score frozen per-source color predictions on aligned validation pixels')
     parser.add_argument('--source-raster-weight', type=float, default=0.,
                         help='Weight on train-only aligned grayscale and gradient supervision')
+    parser.add_argument('--source-event-contrast', choices=('control', 'normalized'),
+                        help='Log or supervise source-view contrast using the events between the source timestamps')
     parser.add_argument('--depth-gauge-training', choices=DEPTH_GAUGE_ARMS,
                         help='Train only an event-conditioned relative-depth field or shared metric multiplier')
     parser.add_argument('--depth-gauge-render-weight', type=float, default=0.,
