@@ -17,6 +17,15 @@
 
 本地同轨迹的五场景均有差距，均值约 13.5 倍。两种本地方法的相机评分统一，事件输入和优化预算各自沿用原协议。IncEventGS 使用场景级增量全局优化，EPF 使用 18 帧前馈片段拼接。论文表值保留原出处。 [CVPR 2025 表 2](https://openaccess.thecvf.com/content/CVPR2025/papers/Huang_IncEventGS_Pose-Free_Gaussian_Splatting_from_a_Single_Event_Camera_CVPR_2025_paper.pdf#page=7) · [共同相机、逐帧误差和哈希](common_ate.json) · [复算脚本](../../../scripts/audit_replica_common_ate.py)
 
+在相同 49 时刻，用相机局部坐标分解相邻平移的方向和长度，再逐项替换为参考值，保留预测旋转。每次重组整条轨迹后应用一次 Sim(3)。表内为五场景等权 ATE，单位 cm。两套 504 头的轨迹与干预结果一致。
+
+| 模型 | 原预测 | 只修正反向 | 参考方向 | 参考步长 | 参考方向和步长 |
+|---|---:|---:|---:|---:|---:|
+| 224 visibility | 8.499 | 8.027 | 4.775 | 6.970 | .905 |
+| 504 supervised／gray | 3.588 | 3.559 | 2.252 | 2.525 | .153 |
+
+240 个有效步长中，预测方向和参考方向成钝角的步数由 20 降到 1。504 剩余误差对相邻平移方向和长度均敏感，两项干预会相互影响。参考替换用于定位误差，数值不作为方法成绩。 [504 逐步轨迹干预](translation_controls.json) · [224 逐步轨迹干预](../../replica_pose_stitching/translation_controls.json) · [复算入口](../../../scripts/diagnose_replica_translation.py)
+
 | 模型 | 直接灰度 | log-affine 校正 | Sim(3) ATE ↓ |
 |---|---|---|---:|
 | 224 visibility 12k | 10.351 / 0.5211 / 0.7795 / 0.6509 | 15.037 / 0.6354 / 0.7357 / 0.6301 | 8.499 |
