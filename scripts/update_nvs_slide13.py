@@ -233,7 +233,10 @@ def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=
         for shape in slide.findall('.//{*}sp'):
             name = shape.find('.//{*}cNvPr').get('name')
             if name in text:
-                set_text(shape, text.pop(name))
+                updated = text.pop(name)
+                current = ''.join(node.text or '' for node in shape.findall('.//' + DRAWING + 't'))
+                if name != 'TextBox 3' or not current.startswith('有效性评估：'):
+                    set_text(shape, updated)
         if text:
             raise ValueError(f'Slide layout changed. Missing shapes: {list(text)}')
         table_rows(slide, data, rgb, head, head224, strict_pixels, layers, native_ray, ray_common)
