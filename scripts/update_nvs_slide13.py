@@ -31,6 +31,14 @@ LAYER_LABELS = {
     'single_budget': '504 等数单层',
     'detail': '504 灰度细节',
 }
+CONTINUATION_LABELS = {
+    'predicted_near': '504 预测相机近视差',
+    'predicted_far': '504 预测相机远视差',
+    'reference_near': '504 参考相机近视差',
+    'reference_far': '504 参考相机远视差',
+    'feedback': '504 跨视图体素回注',
+    'contrast_normalized': '504 事件亮度约束',
+}
 
 
 def set_text(shape, text):
@@ -54,6 +62,10 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
     if layers is not None:
         row_height = 134000 if "supervised" in layers["arms"] else 146000
     layer_arms = {label: arm for arm, label in LAYER_LABELS.items() if layers is not None and arm in layers['arms']}
+    continuations = layers.get('validated_continuations', {}) if layers is not None else {}
+    if set(continuations) - CONTINUATION_LABELS.keys():
+        raise ValueError('Unexpected validated 504 continuation arm')
+    continuation_arms = {CONTINUATION_LABELS[arm]: arm for arm in continuations}
     row_count = 0
     groups = list(GROUPS)
     if head is not None:
@@ -62,6 +74,9 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
         groups.insert(3, ('短窗 · 随机初始化', 'layers', 'EPF 504 八叉树'))
     if ray_common is not None or native_ray is not None:
         groups = [group for group in groups if group[1] not in ('short', 'head')]
+    if continuation_arms:
+        index = next(i for i, group in enumerate(groups) if group[1] == 'layers')
+        groups.insert(index + 1, ('短窗 · 504 同起点续训', 'continuations', next(iter(continuation_arms))))
     native_labels = {}
     if native_ray is not None:
         arms = [arm for arm in RAY_LABELS if arm in native_ray['arms']]
@@ -74,6 +89,8 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
         if key == 'layers':
             labels = list(layer_arms)
             assert labels[0] == baseline
+        if key == 'continuations':
+            labels = list(continuation_arms)
         if key == 'native_ray':
             labels = list(native_labels)
         if key in ('direct', 'log_affine') and ray_common is not None:
@@ -101,6 +118,8 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                     continue
                 if key == 'layers':
                     group = {label_name: layers['arms'][arm][domain]['scores'] for label_name, arm in layer_arms.items()}
+                elif key == 'continuations':
+                    group = {label_name: continuations[arm][domain]['scores'] for label_name, arm in continuation_arms.items()}
                 elif key == 'native_ray':
                     group = {label: native_ray['arms'][arm][domain]['scores'] for label, arm in native_labels.items()}
                 elif key == 'head':
@@ -196,6 +215,8 @@ def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=
             text['TextBox 3'] = '504 主线的新视角合成与 224 对照'
             text['TextBox 8'] = '共同未来帧用拟合前缀源朝向配准。DSEC Thun 4 查询，EventScape Town05 两段共 8 查询。'
             text['TextBox 9'] = '短窗用左事件、标定源内参和预测源位姿。DSEC 21 窗、EventScape 463 窗，各头训练 12k。'
+            if layers.get('validated_continuations'):
+                text['TextBox 9'] = '短窗 21／463 窗，左事件、标定源内参和预测源位姿。504 续训从联合监督终点再训 12k。'
         for shape in slide.findall('.//{*}sp'):
             name = shape.find('.//{*}cNvPr').get('name')
             if name in text:

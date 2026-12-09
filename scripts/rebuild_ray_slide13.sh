@@ -31,6 +31,26 @@ for arm, dirname in (('single_budget', 'equal_budget'), ('detail', 'detail')):
     scores = json.loads(holdout.read_text())['arms'][arm]
     assert selected and scores['weight_sha256'] == weight
     d['arms'][arm] = scores
+for study in ('queries', 'feedback', 'contrast'):
+    archive = Path('results/ray_research_504_1209') / study
+    checksum_path = archive / 'archive.sha256'
+    if not checksum_path.is_file():
+        continue
+    checksums = {str(Path(name)): hash_ for hash_, name in
+                 (line.split(maxsplit=1) for line in checksum_path.read_text().splitlines())}
+    files = {name: (archive / name).read_bytes() for name in ('validation.json', 'holdout.json') if name in checksums}
+    assert all(sha256(content).hexdigest() == checksums[name] for name, content in files.items())
+    validation = json.loads(files['validation.json'])
+    arm = validation['selected']
+    if arm is None:
+        assert 'holdout.json' not in files
+        continue
+    holdout = json.loads(files['holdout.json'])
+    scores = holdout['arms'][arm]
+    assert scores['weight_sha256'] == validation['arms'][arm]['weight_sha256']
+    assert holdout['camera_manifest_sha256'] == validation['camera_manifest_sha256']
+    assert holdout['arms']['supervised']['weight_sha256'] == d['arms']['supervised']['weight_sha256']
+    d.setdefault('validated_continuations', {})[arm] = scores
 Path(sys.argv[1]).write_text(json.dumps(d))
 PYMERGE
 new_rows=()
