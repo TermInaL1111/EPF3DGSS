@@ -313,7 +313,6 @@ def run(args, data, checkpoint, test, dsec_train=()):
             raise ValueError('Expected one pair of E2VID source images per registered window')
     if args.steps and not args.init_head and args.validation_only:
         # Hash tensors before scale calibration to audit paired random starts.
-        from hashlib import sha256
         hashes = {name: sha256(param.detach().cpu().contiguous().view(-1).view(torch.uint8).numpy()).hexdigest()
                   for name,param in params.items()}
         (args.out/'initial_parameters.json').write_text(json.dumps(hashes, sort_keys=True, indent=2)+'\n')
