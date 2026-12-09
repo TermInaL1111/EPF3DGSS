@@ -59,7 +59,8 @@ class DSECTemporalGaussianSequence(DSECSequence):
         lo, hi = [indexed_lower_bound(events['t'], self.millisecond_indices[0], int(t) - self.offsets[0])
                   for t in bounds]
         xy = self.maps[0][events['y'][lo:hi], events['x'][lo:hi]]
-        packet = np.column_stack((xy, events['t'][lo:hi] + self.offsets[0], events['p'][lo:hi])).T
+        timestamps = events['t'][lo:hi].astype(np.int64) + self.offsets[0]
+        packet = np.column_stack((xy, timestamps, events['p'][lo:hi])).T
         return packet, bounds
 
     def gray(self, index):
