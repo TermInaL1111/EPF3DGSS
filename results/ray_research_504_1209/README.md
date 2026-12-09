@@ -23,7 +23,7 @@ GPU 0 共采用 6 条训练序列的 765 个查询锚点。每对目标都位于
 
 首批完成的两组均与原 supervised 在相同 Zurich 18 个外推查询复算。`predicted_near` 的真实／全零分别变化 −.995／+.627 dB，`feedback` 分别变化 −.150／+.578 dB。真实输入相对全零输入的优势分别收窄 1.622 和 .728 dB。此处两组仍需各自的完整对照，尤其是 `feedback` 与等容量逐视图回注的比较。
 
-- 服务器目录 `/data/userwj/epf-runs/ray_research_504_1209`。查询清单为 `query_pairs.json`，原终点权重及各组哈希分别记录在 `queries.inputs.sha256` 和 `feedback.inputs.sha256`。
+- 服务器目录 `/data/userwj/epf-runs/ray_research_504_1209`。训练使用的 `query_pairs.json` 已按原始字节压缩归档，可用 `gzip -dc query_pairs.json.gz` 恢复。两项实验的原终点权重、初始化几何和输入清单哈希保存于输入清单，仓库内的训练／验证相机与服务器逐字节核对。 [训练配对清单](query_pairs.json.gz) · [相机实验输入](queries.inputs.sha256) · [回注实验输入](feedback.inputs.sha256) · [短窗相机](../source_view_supervision/camera_manifests/) · [Zurich 相机](../dsec_wide_nvs/cameras.json)
 - 训练服务为 `epf-ray504-query-study` 与 `epf-ray504-voxel-feedback`。终点任务为 `epf-ray504-query-finish` 与 `epf-ray504-feedback-finish`。
 - [查询清单生成](../../scripts/prepare_ray_query_pairs.py) · [训练入口](../../scripts/run_ray_research_504.sh) · [验证审计](../../scripts/audit_ray_research_504.py) · [归档与条件留出](../../scripts/finish_ray_research_504.sh)
 
