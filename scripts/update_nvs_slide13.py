@@ -1,4 +1,4 @@
-"""Replace the editable NVS table and captions on page 13 of the academic deck."""
+"""Replace the editable NVS table and captions in the academic deck."""
 
 import argparse
 from copy import deepcopy
@@ -55,6 +55,7 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                native_ray=None, ray_common=None):
     table = slide.find('.//' + DRAWING + 'tbl')
     header, subheader, *old = table.findall(DRAWING + 'tr')
+    has_timing = len(header.findall(DRAWING + 'tc')) == 9
     direct_template, epf_template = map(deepcopy, old[:2])
     previous_rows = {}
     previous_group = ''
@@ -167,6 +168,9 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                      for m, spec in [('psnr', '.3f'), ('ssim', '.4f'), ('lpips_vgg', '.4f')]]
                     if label in group else ['待评测', '—', '—']
                 )
+            if has_timing:
+                values.append(''.join(node.text or '' for node in cells[-1].findall(
+                    './/' + DRAWING + 't')) if previous is not None else '—')
             for cell, value in zip(cells, values, strict=True):
                 body = cell.find(DRAWING + 'txBody')
                 if previous is None:
@@ -231,6 +235,10 @@ def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=
             text['TextBox 9'] = '短窗用左事件、标定源内参和预测源位姿。DSEC 21 窗、EventScape 463 窗，各头训练 12k。'
             if layers.get('validated_continuations'):
                 text['TextBox 9'] = '短窗 21／463 窗，左事件、标定源内参和预测源位姿。504 续训从联合监督终点再训 12k。'
+        table = slide.find('.//' + DRAWING + 'tbl')
+        if len(table.find(DRAWING + 'tr').findall(DRAWING + 'tc')) == 9:
+            text = {name: value for name, value in text.items()
+                    if name not in ('TextBox 7', 'TextBox 8', 'TextBox 9')}
         for shape in slide.findall('.//{*}sp'):
             name = shape.find('.//{*}cNvPr').get('name')
             if name in text:
