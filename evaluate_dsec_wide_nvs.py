@@ -119,6 +119,22 @@ def swap_predicted_geometry(model, refined, baseline, inputs, intrinsics, steps)
     return {'epf_warm_full': candidate} | swaps
 
 
+def swap_ray_layers(front, back):
+    """Replace the far layer of a matched two-source two-layer ray cloud."""
+    for key in ('source_depth', 'rotation', 'translation'):
+        if not torch.equal(front[key], back[key]):
+            raise ValueError(f'The ray-layer donors disagree on frozen {key}')
+    batch, sources, height, width = front['source_depth'].shape
+    front_count = sources * (height // 2) * (width // 2)
+    count = front_count + sources * (height // 4) * (width // 4)
+    merged = {}
+    for key in ('centers', 'opacity', 'scales', 'quats', 'gray'):
+        if front[key].shape != back[key].shape or front[key].shape[:2] != (batch, count):
+            raise ValueError(f'The ray-layer donors disagree on the ordered {key} grid')
+        merged[key] = torch.cat((front[key][:, :front_count], back[key][:, front_count:]), dim=1)
+    return merged
+
+
 def epf_renderer(args):
     from event_dvlt import EventDVLT, load_scene_weights, render, voxelize
     from event_field import EventField
@@ -130,6 +146,24 @@ def epf_renderer(args):
     steps, use_f3 = load_scene_weights(model, baseline_weights)
     width = baseline_weights.get('image_size', 224)
     image_size = (width * 3 // 4, width)
+    ray_donor = None
+    if args.ray_layer_donor:
+        donor_weights = torch.load(args.ray_layer_donor, map_location='cpu', weights_only=True)
+        if (width != 504 or donor_weights.get('image_size') != 504
+                or baseline_weights.get('head') not in ('ray_joint', 'ray_joint_detail')
+                or donor_weights.get('head') != 'ray_gray'
+                or baseline_weights['step'] != 12000 or donor_weights['step'] != 12000):
+            raise ValueError('Expected the 504 supervised foreground and gray donor terminal weights')
+        trained = ('gs_head.', 'geometry_features.', 'field_features.')
+        state = baseline_weights['model']
+        donor = donor_weights['model']
+        frozen = {key for key in state if not key.startswith(trained)}
+        if frozen != {key for key in donor if not key.startswith(trained)} or any(
+                not torch.equal(state[key], donor[key]) for key in frozen):
+            raise ValueError('Ray-layer swaps require identical frozen geometry and metric scale')
+        ray_donor = EventDVLT(args.assets).cuda().eval()
+        if load_scene_weights(ray_donor, donor_weights) != (steps, use_f3):
+            raise ValueError('Ray-layer swaps require the same event representation')
     if width != 224 and (args.metric_readouts or args.direction_readouts or args.geometry_swap
                          or args.feature_swap or args.pose_chain):
         raise ValueError('The geometry adapters and donors require their original 224 geometry')
@@ -193,11 +227,24 @@ def epf_renderer(args):
                 should_swap = feature_donor is not None and label != 'epf_reference'
                 should_audit = audit_readout and label != 'epf_reference'
                 should_reallocate = args.leaf_allocation_study and label != 'epf_reference'
+                paired_donor = ray_donor is not None and label != 'epf_reference'
+                if paired_donor:
+                    cpu_rng = torch.get_rng_state()
+                    cuda_rng = torch.cuda.get_rng_state(x.device)
                 options = dict(detail_field=detail_f.float(), steps=steps, source_cameras=(intrinsics, reference),
                                image_size=image_size)
                 clouds[label] = model(x.float(), f.float(), **options,
                                       return_geometry=should_swap or should_audit or should_reallocate or (
                                           (args.geometry_controls or refined is not None) and label == 'epf_predicted'))
+                if paired_donor:
+                    primary = clouds[label]
+                    with torch.random.fork_rng(devices=[x.device]):
+                        torch.set_rng_state(cpu_rng)
+                        torch.cuda.set_rng_state(cuda_rng, x.device)
+                        donor_cloud = ray_donor(x.float(), f.float(), **options)
+                    clouds[f'{label}_gray'] = donor_cloud
+                    clouds[f'{label}_supervised_front'] = swap_ray_layers(primary, donor_cloud)
+                    clouds[f'{label}_gray_front'] = swap_ray_layers(donor_cloud, primary)
                 if should_swap:
                     swapped, audit = feature_swap(model, feature_donor, clouds[label], x.float(), f.float(), options)
                     clouds[f'{label}_features'] = swapped
@@ -357,6 +404,12 @@ def evggs_renderer(args):
 @torch.inference_mode()
 def evaluate(args):
     manifest = json.loads(args.cameras.read_text())
+    if args.ray_layer_donor:
+        validation = {name for name, seq in manifest['sequences'].items() if seq['used_as_validation']}
+        if (not args.sequences or set(args.sequences) != validation or args.target_offsets
+                or args.per_sequence is not None or args.event_window_us is not None
+                or args.second_source_offset is not None):
+            raise ValueError('Ray-layer swaps are defined on the unmodified fixed Zurich validation cohort')
     chain = None
     target_offsets = args.target_offsets or manifest['target_offsets']
     event_window_us = args.event_window_us or manifest['event_window_us']
@@ -501,6 +554,8 @@ def evaluate(args):
         report['geometry_swap_sha256'] = file_sha256(args.geometry_swap)
     if args.feature_swap:
         report['feature_swap_sha256'] = file_sha256(args.feature_swap)
+    if args.ray_layer_donor:
+        report['ray_layer_donor_sha256'] = file_sha256(args.ray_layer_donor)
     return report
 
 
@@ -537,6 +592,8 @@ if __name__ == '__main__':
                           help='Evaluate learned direction correction with optionally calibrated speed')
     readouts.add_argument('--geometry-swap', type=Path,
                           help='Swap event-only pose and depth from a second frozen scene checkpoint')
+    readouts.add_argument('--ray-layer-donor', type=Path,
+                          help='Swap 504 foreground and far layers on the fixed Zurich validation queries')
     readouts.add_argument('--feature-swap', type=Path,
                           help='Replace only the recurrent DVLT features consumed by the frozen Gaussian head')
     readouts.add_argument('--leaf-allocation-study', action='store_true',
@@ -557,7 +614,7 @@ if __name__ == '__main__':
         parser.error('EPF requires --assets')
     if (args.geometry_controls or args.metric_readouts or args.direction_readouts or args.pose_chain
             or args.geometry_swap or args.feature_swap or args.report_source_geometry
-            or args.leaf_allocation_study) and args.method != 'epf':
+            or args.leaf_allocation_study or args.ray_layer_donor) and args.method != 'epf':
         parser.error('Geometry controls apply to EPF only')
     if (args.chain_speed is None) != (args.pose_chain is None):
         parser.error('--pose-chain and --chain-speed must be used together')

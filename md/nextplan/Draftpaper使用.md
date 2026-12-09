@@ -42,10 +42,11 @@ project=/home/userwj/EPF3DGSS/draftpaper/event-only-pose-free-feed-forward-3d-ga
 
 ## 12 月 9 日独立批次
 
-以下三批逐项复算后已生成预览，分别等待作者确认。验证结果保留验证划分标签。
+以下四批逐项复算后已生成预览，分别等待作者确认。验证结果保留验证划分标签。
 
 | 批次 | 记录数 | 预览标识 |
 |---|---:|---|
 | [Town05 224／504 冻结几何](../../results/monocular_geometry/eventscape_504_1209/comparison.json) | 14 | `binding-packet-10cd13c3b91447af95eec6db6551b155` |
 | [504 等高斯数对照](../../results/ray_heads_1208/equal_budget/validation.json) | 48 | `binding-packet-474485ac73d0459c8681b67cb71d3354` |
 | [504 原生事件灰度细节头](../../results/ray_heads_1208/detail/validation.json) | 48 | `binding-packet-a883daff9f794f7bb4638641d7f48f86` |
+| [Replica 五场景冻结 504 指标](../../results/replica_epf/ray_heads_504_1209/summary.json) | 27 | `binding-packet-7a177cc24f10495a9f185e30a9c92271` |
