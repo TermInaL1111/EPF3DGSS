@@ -238,6 +238,8 @@ def summarize(root, study):
     short_domains = {name: {key for key in short_indexes['supervised'] if key[0].startswith('Town') == (name == 'eventscape')}
                      for name in ('dsec', 'eventscape')}
     wide_domains = {'wide': expected_queries, 'extrapolation': {key for key in expected_queries if key[-1] == 60}}
+    for offset in sorted(set(manifest['target_offsets']) - {60}):
+        wide_domains[f'interpolation_{offset}'] = {key for key in expected_queries if key[-1] == offset}
     comparisons = contrasts | {f'{arm}_vs_supervised': (arm, 'supervised') for arm in labels}
     paired = {}
     for name, (candidate, reference) in comparisons.items():
