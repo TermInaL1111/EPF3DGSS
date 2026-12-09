@@ -37,6 +37,7 @@ CONTINUATION_LABELS = {
     'reference_near': '504 参考相机近视差',
     'reference_far': '504 参考相机远视差',
     'feedback': '504 跨视图体素回注',
+    'spatial_control': '504 逐视图体素回注',
     'contrast_normalized': '504 事件亮度约束',
 }
 

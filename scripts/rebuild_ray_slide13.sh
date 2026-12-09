@@ -31,7 +31,7 @@ for arm, dirname in (('single_budget', 'equal_budget'), ('detail', 'detail')):
     scores = json.loads(holdout.read_text())['arms'][arm]
     assert selected and scores['weight_sha256'] == weight
     d['arms'][arm] = scores
-for study in ('queries', 'feedback', 'contrast'):
+for study in ('queries', 'feedback', 'spatial_control', 'contrast'):
     archive = Path('results/ray_research_504_1209') / study
     checksum_path = archive / 'archive.sha256'
     if not checksum_path.is_file():

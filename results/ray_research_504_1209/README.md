@@ -29,6 +29,10 @@ GPU 0 共采用 6 条训练序列的 765 个查询锚点。每对目标都位于
 
 将固定 Zurich 查询按目标偏移 10／25／40／60 拆分后，近视差训练组相对原 supervised 的真实 PSNR 差分别为 +.203／−.581／−.963／−.995 dB，每档 18 个相同查询。距源较远的三个查询档均退化。终评按这些档保留真实、全零及配对结果，等其余相机条件满预算后再归因。
 
+参考相机＋远视差组也已完成 12k，在 DSEC／EventScape 短窗得到 18.538／19.326 dB，在 Zurich 全窗／外推得到 15.048／13.518 dB。相对原 supervised 分别变化 −.008／+.155／−.478／−.361 dB，按预设停在验证。训练与近视差组配对 2,281 次更新、覆盖同一批 765 个锚点。当前两个已完成组同时改变了相机条件和查询策略；剩余两组用于拆解两种效应。
+
+两组体素实验均完成 12k。跨视图组相对等容量逐视图组的真实 PSNR 差在 DSEC／EventScape 短窗、Zurich 全窗／外推分别为 −.042／−.023／−.228／−.594 dB。原实验的跨视图候选止于验证。逐视图组相对原 supervised 的同四项变化为 +.438／+.390／+.138／+.443 dB，按原固定验证门槛独立选定，开启同协议严格留出。记录此选择时尚未使用留出结果，复评只使用现有逐视图 12k 权重。 [固定验证归档](feedback/validation.json) · [逐视图严格留出入口](../../scripts/run_ray_spatial_holdout.sh)
+
 - 服务器目录 `/data/userwj/epf-runs/ray_research_504_1209`。训练使用的 `query_pairs.json` 已按原始字节压缩归档，可用 `gzip -dc query_pairs.json.gz` 恢复。两项实验的原终点权重、初始化几何和输入清单哈希保存于输入清单，仓库内的训练／验证相机与服务器逐字节核对。 [训练配对清单](query_pairs.json.gz) · [相机实验输入](queries.inputs.sha256) · [回注实验输入](feedback.inputs.sha256) · [短窗相机](../source_view_supervision/camera_manifests/) · [Zurich 相机](../dsec_wide_nvs/cameras.json)
 - 训练服务为 `epf-ray504-query-study` 与 `epf-ray504-voxel-feedback`。终点任务为 `epf-ray504-query-finish` 与 `epf-ray504-feedback-finish`。
 - [查询清单生成](../../scripts/prepare_ray_query_pairs.py) · [训练入口](../../scripts/run_ray_research_504.sh) · [验证审计](../../scripts/audit_ray_research_504.py) · [归档与条件留出](../../scripts/finish_ray_research_504.sh)
