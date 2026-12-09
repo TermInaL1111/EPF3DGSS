@@ -15,6 +15,10 @@ GPU 0 共采用 6 条训练序列的 765 个查询锚点。每对目标都位于
 
 固定验证为 DSEC 27、EventScape 117、Zurich 72 个查询，Zurich 含 18 个外推。分列真实与全零事件、PSNR、SSIM、LPIPS-VGG／Alex、覆盖、原尺度与对齐深度、点图与相对位姿。通过原 PSNR 门槛的分支按验证排序选择权重，自动运行固定严格留出并复算。两项研究的对比均以原 504 supervised 为公共参照，粗体素结果另报相对等容量逐视图控制的变化。
 
+终点评估逐项核对固定 Zurich 相机文件和查询身份，以及短窗两种输入的 192,000 个高斯。补充报告同窗的真实输入 PSNR 增量、全零输入 PSNR 增量及两者之差。区间以序列为单位配对重采样 10,000 次，反映固定权重的序列间变化。原晋级门槛仍按验证 PSNR 判定。
+
+首批完成的两组均与原 supervised 在相同 Zurich 18 个外推查询复算。`predicted_near` 的真实／全零分别变化 −.995／+.627 dB，`feedback` 分别变化 −.150／+.578 dB。真实输入相对全零输入的优势分别收窄 1.622 和 .728 dB。此处两组仍需各自的完整对照，尤其是 `feedback` 与等容量逐视图回注的比较。
+
 - 服务器目录 `/data/userwj/epf-runs/ray_research_504_1209`。查询清单为 `query_pairs.json`，原终点权重及各组哈希分别记录在 `queries.inputs.sha256` 和 `feedback.inputs.sha256`。
 - 训练服务为 `epf-ray504-query-study` 与 `epf-ray504-voxel-feedback`。终点任务为 `epf-ray504-query-finish` 与 `epf-ray504-feedback-finish`。
 - [查询清单生成](../../scripts/prepare_ray_query_pairs.py) · [训练入口](../../scripts/run_ray_research_504.sh) · [验证审计](../../scripts/audit_ray_research_504.py) · [归档与条件留出](../../scripts/finish_ray_research_504.sh)

@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from statistics import fmean
 
+from audit_validation_event_gain import compare, index
+
 
 def read(path):
     return json.loads(path.read_bytes())
@@ -13,6 +15,11 @@ def read(path):
 
 def keys(rows, fields):
     return [tuple(row.get(field) for field in fields) for row in rows]
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return file_digest(stream, 'sha256').hexdigest()
 
 
 def reload(root, arm):
@@ -39,12 +46,26 @@ def summarize(root, study):
     validation_keys = wide_keys = schedule = None
     training = {}
     summary = {}
+    short_indexes, wide_indexes = {}, {}
+    camera_path = root.parent / 'dsec_wide_nvs/cameras.json'
+    camera_hash = digest(camera_path)
+    manifest = read(camera_path)
+    expected_queries = {
+        (name, tuple(window['frames'][idx] for idx in manifest['source_offsets']), window['frames'][offset], offset)
+        for name, sequence in manifest['sequences'].items() if sequence['used_as_validation']
+        for window in sequence['windows'] for offset in manifest['target_offsets']
+    }
     for label in (*labels, 'supervised'):
         arm = (root / f'{label}_train' if label != 'supervised'
                else root.parent / 'ray_heads_1208/supervised_train')
         short = read(arm / 'val_012000.json')
         wide_report = read(arm / 'wide.json')
         wide = wide_report['results']
+        short_indexes[label] = index(short, wide=False)
+        wide_indexes[label] = index(wide, wide=True)
+        assert wide_report['camera_manifest_sha256'] == camera_hash
+        assert wide_indexes[label].keys() == expected_queries
+        assert all(r['matched_gaussian_count'] == r['zero_gaussian_count'] == 192000 for r in short)
         updates = [json.loads(row) for row in (arm / 'train.jsonl').read_text().splitlines()]
         identity = keys(short, ('sequence', 'frame', 'sources', 'target'))
         queries = keys(wide, ('sequence', 'sources', 'target', 'target_offset'))
@@ -56,10 +77,9 @@ def summarize(root, study):
         if label != 'supervised':
             assert schedule == order
         training[label] = updates
-        with (arm / 'step_012000.pt').open('rb') as stream:
-            digest = file_digest(stream, 'sha256').hexdigest()
-        assert wide_report['weights_sha256'] == digest
-        row = {'weight_sha256': digest, 'seconds': updates[-1]['elapsed_seconds']}
+        weight_hash = digest(arm / 'step_012000.pt')
+        assert wide_report['weights_sha256'] == weight_hash
+        row = {'weight_sha256': weight_hash, 'seconds': updates[-1]['elapsed_seconds']}
         for domain in ('dsec', 'eventscape'):
             windows = [r for r in short if r['sequence'].startswith('Town') == (domain == 'eventscape')]
             assert len(windows) == (27 if domain == 'dsec' else 117), keys(short[:4], ('sequence',))
@@ -87,11 +107,12 @@ def summarize(root, study):
     def delta(first, second):
         return {name: summary[first][name][key] - summary[second][name][key] for name, key in groups.items()}
 
-    effects = ({'query_with_predicted': delta('predicted_far', 'predicted_near'),
-                'query_with_reference': delta('reference_far', 'reference_near'),
-                'gauge_with_near': delta('reference_near', 'predicted_near'),
-                'gauge_with_far': delta('reference_far', 'predicted_far')}
-               if study == 'queries' else {'cross_view_vs_spatial': delta('feedback', 'spatial_control')})
+    contrasts = ({'query_with_predicted': ('predicted_far', 'predicted_near'),
+                  'query_with_reference': ('reference_far', 'reference_near'),
+                  'gauge_with_near': ('reference_near', 'predicted_near'),
+                  'gauge_with_far': ('reference_far', 'predicted_far')}
+                 if study == 'queries' else {'cross_view_vs_spatial': ('feedback', 'spatial_control')})
+    effects = {name: delta(*arms) for name, arms in contrasts.items()}
     baseline_deltas = {arm: delta(arm, 'supervised') for arm in labels}
     eligible = [arm for arm, changes in baseline_deltas.items()
                 if min(changes.values()) >= -.02 and max(changes[key] for key in ('dsec', 'eventscape', 'wide')) >= .05]
@@ -101,7 +122,19 @@ def summarize(root, study):
     selected = max(eligible, key=lambda arm: fmean(baseline_deltas[arm][key] for key in ('dsec', 'eventscape', 'wide')),
                    default=None)
     temporary = root / f'{study}.tmp'
-    report = dict(arms=summary, effects_db=effects, deltas_from_supervised_db=baseline_deltas, selected=selected)
+    short_domains = {name: {key for key in short_indexes['supervised'] if key[0].startswith('Town') == (name == 'eventscape')}
+                     for name in ('dsec', 'eventscape')}
+    wide_domains = {'wide': expected_queries, 'extrapolation': {key for key in expected_queries if key[-1] == 60}}
+    comparisons = contrasts | {f'{arm}_vs_supervised': (arm, 'supervised') for arm in labels}
+    paired = {}
+    for name, (candidate, reference) in comparisons.items():
+        paired[name] = dict(candidate=candidate, reference=reference)
+        for indexes, cohorts in ((short_indexes, short_domains), (wide_indexes, wide_domains)):
+            for domain, cohort in cohorts.items():
+                paired[name][domain] = compare(indexes[candidate], indexes[reference], cohort)
+    report = dict(arms=summary, effects_db=effects, deltas_from_supervised_db=baseline_deltas, selected=selected,
+                  camera_manifest_sha256=camera_hash,
+                  paired_psnr=dict(bootstrap_unit='sequence', draws=10000, seed=1203, comparisons=paired))
     temporary.write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
     temporary.replace(root / f'{study}.json')
 
