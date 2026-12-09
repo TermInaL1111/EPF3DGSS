@@ -10,6 +10,7 @@ import numpy as np
 
 from audit_nvs_504 import ROOT, digest, index, read, scores
 from summarize_depth_gauge import frames
+from summarize_ray_holdout import aggregate_short_scores
 
 
 def verify_rasters(folder, row, mode_scores, shape, perceptual=None):
@@ -76,7 +77,13 @@ def audit(replay, work, control, candidate, wide_only=False, in_place=False, per
                     shape = (480, 640) if domain == 'dsec' else (256, 512)
                     target = verify_rasters(folder, row, mode_scores, shape, perceptual)
                     assert targets.setdefault((domain, key), target) == target
-                summary[domain] = dict(queries=count, scores=scores(b))
+                domain_scores = scores(b)
+                if perceptual is not None:
+                    for kind, means in domain_scores.items():
+                        means['lpips_alex'] = fmean(row[f'{kind}_lpips_alex'] for row in b.values())
+                summary[domain] = dict(queries=count, scores=domain_scores)
+            if perceptual is not None:
+                summary['short_aggregates'] = aggregate_short_scores(summary)
         wide = read(folder/'thun.json')
         assert wide['camera_manifest_sha256'] == result['camera_manifest_sha256']
         assert wide['weights_sha256'] == summary['weight_sha256']
@@ -86,9 +93,10 @@ def audit(replay, work, control, candidate, wide_only=False, in_place=False, per
             target = verify_rasters(folder, row, row['scores'], (480, 640), perceptual)
             assert targets.setdefault(('thun', key), target) == target
         summary['thun'] = wide['metrics']
+        wide_metrics = ('psnr', 'ssim', 'lpips_vgg', 'lpips_alex') if perceptual is not None else ('psnr', 'ssim', 'lpips_vgg')
         summary['thun_extrapolation'] = {
             mode: {metric: fmean(row['scores'][mode][metric] for key, row in rows.items() if key[-1] > 50)
-                   for metric in ('psnr', 'ssim', 'lpips_vgg')}
+                   for metric in wide_metrics}
             for mode in ('epf_predicted', 'epf_zero')
         }
         result['arms'][arm] = summary

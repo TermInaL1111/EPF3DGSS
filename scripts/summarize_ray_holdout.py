@@ -12,6 +12,23 @@ METRICS = ('psnr', 'ssim', 'lpips_vgg')
 COUNTS = {'dsec': 21, 'eventscape': 463}
 
 
+def aggregate_short_scores(row):
+    assert all(row[domain]['queries'] == COUNTS[domain] for domain in DOMAINS)
+    values = {}
+    for mode in ('matched', 'zero'):
+        domains = {domain: row[domain]['scores'][mode] for domain in DOMAINS}
+        metrics = (*METRICS, 'lpips_alex') if all('lpips_alex' in scores for scores in domains.values()) else METRICS
+        values[mode] = {
+            **domains,
+            'domain_equal': {metric: fmean(d[metric] for d in domains.values()) for metric in metrics},
+            'window_equal': {metric: fmean(
+                (domains[domain][metric] for domain in DOMAINS),
+                weights=(COUNTS[domain] for domain in DOMAINS),
+            ) for metric in metrics},
+        }
+    return values
+
+
 def summarize(sources):
     arms, provenance = {}, {}
     for path in sources:
@@ -22,19 +39,7 @@ def summarize(sources):
             assert arms.setdefault(arm, row) == row
     result = {}
     for arm, row in arms.items():
-        assert all(row[domain]['queries'] == COUNTS[domain] for domain in DOMAINS)
-        values = {}
-        for mode in ('matched', 'zero'):
-            domains = {domain: row[domain]['scores'][mode] for domain in DOMAINS}
-            values[mode] = {
-                **domains,
-                'domain_equal': {metric: fmean(d[metric] for d in domains.values()) for metric in METRICS},
-                'window_equal': {metric: fmean(
-                    (domains[domain][metric] for domain in DOMAINS),
-                    weights=(COUNTS[domain] for domain in DOMAINS),
-                ) for metric in METRICS},
-            }
-        result[arm] = {'weight_sha256': row['weight_sha256'], 'scores': values}
+        result[arm] = {'weight_sha256': row['weight_sha256'], 'scores': aggregate_short_scores(row)}
     return {'queries': COUNTS, 'sources_sha256': provenance, 'arms': result}
 
 
