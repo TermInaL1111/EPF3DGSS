@@ -104,6 +104,8 @@ def evaluate(args):
     if len(images)!=len(times) or len(poses)!=len(times) or not np.all(np.diff(times)>0):
         raise ValueError('Replica images, poses and increasing timestamps must agree')
     fit, queries, pairs = cohort(config,len(times))
+    if not set(args.preview_frame).issubset(queries):
+        raise ValueError('Preview frames must belong to the official Replica query set')
     native = config['cam']
     size = (native['W'],native['H'])
     checkpoint = torch.load(args.weights, map_location='cpu', weights_only=True)
@@ -185,7 +187,9 @@ def evaluate(args):
                for arm in ('direct_grayscale','log_affine_grayscale')}
     summary['log_affine_grayscale']['psnr_pooled'] = correction['psnr']
     args.out.mkdir(parents=True,exist_ok=True)
-    for i in (0,len(rows)//2,len(rows)-1):
+    preview_indices = (np.flatnonzero(np.isin(queries, args.preview_frame))
+                       if args.preview_frame else (0, len(rows)//2, len(rows)-1))
+    for i in preview_indices:
         example = torch.cat((target[i].float()/255,rendered[i],aligned[i]),dim=1)
         if not cv2.imwrite(str(args.out/f'frame{queries[i]:06}.png'),example.mul(255).round().byte().cpu().numpy()):
             raise OSError(f'Could not save frame {queries[i]}')
@@ -227,4 +231,6 @@ if __name__=='__main__':
     parser.add_argument('--source-controls', action='store_true',
                         help='Compare source pose and gray interventions on the same official queries')
     parser.add_argument('--zero-events', action='store_true', help='Use an empty source packet for each NVS query')
+    parser.add_argument('--preview-frame', type=int, action='append', default=[],
+                        help='Save this official query instead of the default previews (repeatable)')
     evaluate(parser.parse_args())

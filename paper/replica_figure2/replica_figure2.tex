@@ -1,0 +1,25 @@
+\documentclass[10pt]{article}
+\usepackage[paperwidth=834bp,paperheight=378bp,top=4bp,bottom=4bp,left=4bp,right=4bp]{geometry}
+\usepackage{graphicx}
+\pagestyle{empty}
+\setlength{\tabcolsep}{1.5bp}
+\newcommand{\panel}[2]{\includegraphics[width=99bp]{panels/#1-#2}}
+\newcommand{\scene}[2]{\shortstack[l]{\bfseries #1\\[-1pt]Frame #2}}
+\newcommand{\method}[1]{\bfseries #1}
+\newcommand{\row}[2]{%
+  \scene{#1}{#2} &\panel{#1}{enerf} &\panel{#1}{eventnerf} &\panel{#1}{robust}
+   &\panel{#1}{twostage} &\panel{#1}{inceventgs} &\panel{#1}{epf} &\panel{#1}{gt} \\[1.5bp]}
+\begin{document}
+\noindent
+\begin{tabular}{@{}p{65bp}*{7}{c}@{}}
+  \method{Replica} &\method{E-NeRF} &\method{EventNeRF} &\method{Robust e-NeRF}
+    &\shortstack{\method{E2VID +}\\\method{COLMAP + 3DGS}}
+    &\method{IncEventGS} &\method{EPF 504} &\method{Ground truth} \\[2.5bp]
+  \row{room0}{261}
+  \row{room2}{91}
+  \row{office0}{81}
+  \row{office2}{181}
+  \row{office3}{281}
+\end{tabular}\par\noindent
+{\footnotesize Huang et al., CVPR 2025, Fig.~2 (reference and baselines). EPF 504 supervised, direct grayscale. Office2 frame 181 is a qualitative comparison.}
+\end{document}
