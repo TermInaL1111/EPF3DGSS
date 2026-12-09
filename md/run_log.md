@@ -689,3 +689,13 @@
 - 已归档两组预测／参考位姿下的 144 个短窗干预及 Zurich 72 查询的共同覆盖分解。EventScape 源灰度替换提升 8.677／8.828 dB。Zurich 外推中仅 gray 覆盖的 6.07% 像素贡献 .00335 的 supervised 相对 gray 的 MSE 增量。 [固定窗证据](../results/ray_heads_1208/attribute_validation/)
 - 以后续训练均用 504 为准。新增细节头的 224 排队任务在生成检查点前停止；四组已完成的 224 对照继续作为历史分辨率数据。GPU 1 的 `epf-ray-detail-504` 和 GPU 0 的 `epf-ray-single-budget-504` 已通过 24 步联调与权重重载，进入 12k。 [细节头](../scripts/finish_ray_detail.sh) · [等数单层](../scripts/finish_ray_budget.sh)
 - 共同查询的 12 份报告已全部完成 CPU 指标重放。严格留出已另存 Draftpaper 60 条证据预览 `binding-packet-0ea94f8cc2144c918201c7966fab9f01`。 [重放输出](../results/ray_heads_1208/inceventgs/cpu_replay/)
+
+## 2026-12-09 504 等高斯数单层终点
+
+- 单层按原次序完成 12k，真实与全零均为双源 192,000 个高斯。相对 Plane，Zurich 外推由 13.802 降至 12.587 dB，α < 0.5 的像素由 1.40% 增至 24.10%。预设门槛未通过，留出目录未建立。 [终点、逐窗和校验](../results/ray_heads_1208/equal_budget/)
+- Town05 冻结几何的 504 复算完成，948 窗身份与有效像素数均与 224 匹配。预测 K 点图 AbsRel 为 .4159→.3248，ATE 为 .0911→.1118 m。原尺度深度和对齐深度分列。 [逐窗与汇总](../results/monocular_geometry/eventscape_504_1209/)
+- 504 原生事件灰度细节分支完成 12k。相对 supervised，两个短窗域及 Zurich 整体 PSNR 分别下降 .103、.100 和 .105 dB。外推提高 .127 dB，仍未过预设门槛。 [终点与复算](../results/ray_heads_1208/detail/)
+
+## 2026-12-09 504 相机监督与粗体素回注
+
+- GPU 0 运行四臂相机监督与投影视差对照，GPU 1 运行跨视图回注与逐视图等容量对照。各臂从同一 504 supervised 权重续训 12k。六臂已通过重载核对。训练运行于 `/data/userwj/epf-runs/ray_research_504_1209`，终点服务按同窗验证选择后复算。 [清单、复现与归档](../results/ray_research_504_1209/README.md)

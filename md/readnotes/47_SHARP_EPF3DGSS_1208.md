@@ -33,7 +33,7 @@
 [原头和单层复算](../../results/ray_heads_1208/final/validation.json) · [逐像素覆盖分解](../../results/ray_heads_1208/coverage/summary.json) · [双层验证](../../results/ray_heads_1208/layers/validation.json)
 
 - **可归因的对照**为 Surface 与 Plane。两者同参数量、同高斯数，远平面取每视图 4×4 单元最大深度的第 95 百分位，并与各单元局部最远深度取大值。Surface 取 3×3 单元邻域最大值。两者再施加正的深度增量和可学习的位置偏移。Plane 在四个分组均领先。
-- 单层到双层同时增加 38,400 个高斯和独立解码器。若论文主张分层本身有效，需要补相同总高斯数的单层对照。低覆盖阈值用于描述渲染透明度，不能把所有低 α 像素解释成真实遮挡。
+- 原热图单层到双层同时增加 38,400 个高斯和独立解码器。后续补齐了等总数单层对照，结果见第 6 节。低覆盖阈值用于描述渲染透明度。
 - 论文表 11 中，深度调整使 ScanNet++ LPIPS 从 .154 降至 .147，但 PSNR 从 22.89 降至 22.61。表 14 增加高斯数也没有让所有场景的 PSNR 单调上升。要同时检查纹理、几何和覆盖。
 
 ## 3. 当前四组实验如何回答问题
@@ -59,3 +59,11 @@
 ## 5. 四组训练结束后的判断
 
 [12k 验证](../../results/ray_heads_1208/refine/validation.json)中，depth 和 joint 的外推 PSNR 为 12.699、12.962，均低于 Plane 的 13.802。仅加入可学习深度未得到稳健收益。gray 与 supervised 通过预设门槛。验证首选 supervised 在两域短窗留出将 LPIPS-VGG 从 .6065/.5550 降至 .5287/.4812，Thun 外推从 15.534 降至 14.793 dB。gray 的对应值为 .5953/.5453 和 15.917 dB。当前证据支持事件灰度先验，以及覆盖与感知监督的联合收益。两个损失各自贡献仍未分离。完整数据、色度限制和复算命令见[交接](../nextplan/1208.md)。
+
+## 6. 504 等预算和长基线复核
+
+Apple 公开配置的两层默认均使用 `surface_min`，分别从可用的深度通道初始化。代码也支持 `base_depth` 等替代选项。EPF 的预测深度第 95 百分位远平面属于本项目设计。 [Apple 配置](https://github.com/apple/ml-sharp/blob/aed6527499ef91cba3b54c18d49a870f25947190/src/sharp/models/params.py#L79-L92) · [EPF 远层](../../ray_gaussians.py)
+
+按相机清单哈希和 `(sequence, sources, target)` 对齐 Zurich 的 18 个外推查询。同为双源 192,000 个高斯时，Plane 相对密集单层在 17/18 查询提高 PSNR，配对均值提高 1.215 dB，中位提高 .729 dB。18/18 的低覆盖面积下降，均值由 24.10% 降至 1.40%。LPIPS-VGG 仅从 .7135 降至 .7110。此对照改变的是远层分配、栅格和独立分支。 [Plane 逐查询](../../results/ray_heads_1208/layers/plane_train/wide.json) · [等数单层逐查询](../../results/ray_heads_1208/equal_budget/single_budget_train/wide.json)
+
+同批 Zurich 外推查询，504 supervised 只替换相对源位姿时由 13.879 升至 16.506 dB，18/18 查询提高。基线的平均预测源位移为 4.404 m，参考为 18.786 m。在偏移 25 和 40 的查询上，相同替换分别降低 .898 和 .845 dB，提示参考位姿与预测深度仍可能存在尺度不一致。短窗 EventScape 仅换参考源位姿约提高 .056 dB，替换可用的真值源灰度约提高 8.828 dB。长窗先检验联合修正位姿与深度尺度，短窗同时保留外观诊断。 [长窗逐查询](../../results/ray_heads_1208/refine/supervised_train/wide.json) · [短窗干预](../../results/ray_heads_1208/attribute_validation/summary.json)

@@ -39,3 +39,13 @@ project=/home/userwj/EPF3DGSS/draftpaper/event-only-pose-free-feed-forward-3d-ga
 |---|---|
 | [DSEC 224／504 配对复算](../../results/monocular_geometry/deja_audit_1204/comparison.md) | 207 个同窗的原尺度深度、对齐深度、预测／标定内参点图及 ATE |
 | [IncEventGS 六片段复算](../../results/inceventgs_local/benchmark_six_scenes_1203.json) · [严格留出](../../results/inceventgs_local/benchmark_sequence_holdout_1207.json) | 同事件和查询的直接／校正 NVS 与建图计时，DSEC 序列级留出只采用 Thun |
+
+## 12 月 9 日独立批次
+
+以下三批逐项复算后已生成预览，分别等待作者确认。验证结果保留验证划分标签。
+
+| 批次 | 记录数 | 预览标识 |
+|---|---:|---|
+| [Town05 224／504 冻结几何](../../results/monocular_geometry/eventscape_504_1209/comparison.json) | 14 | `binding-packet-10cd13c3b91447af95eec6db6551b155` |
+| [504 等高斯数对照](../../results/ray_heads_1208/equal_budget/validation.json) | 48 | `binding-packet-474485ac73d0459c8681b67cb71d3354` |
+| [504 原生事件灰度细节头](../../results/ray_heads_1208/detail/validation.json) | 48 | `binding-packet-a883daff9f794f7bb4638641d7f48f86` |
