@@ -4,6 +4,19 @@
 
 直接灰度按原输出评分。log-affine 使用各场景的参考目标图拟合一次灰度校正，同时沿用历史评测的两套 SSIM 窗。表中 NVS 顺序为 PSNR（dB）/ SSIM / LPIPS-Alex / LPIPS-VGG。ATE 为厘米。跨方法核对了事件、配置、轨迹与时间戳文件的哈希、每张查询的源帧配对，以及 15 组预览的参考像素。
 
+同轨迹 ATE 复算把本地 IncEventGS 的全局 BA 输出与 504 supervised 的前馈拼接轨迹对到同一批参考相机。五场景各有 49 个相同的跟踪帧，两套参考相机矩阵逐元素最大差为 2.27×10⁻⁷。各方法每场景独立拟合一次 Sim(3)，再算位置 RMSE。
+
+| Replica 场景 | IncEventGS 论文表 2（cm） | IncEventGS 本地逐场景优化（cm） | EPF 504 supervised（cm） |
+|---|---:|---:|---:|
+| room0 | .046 | .397 | 3.876 |
+| room2 | .067 | .167 | 1.707 |
+| office0 | .045 | .313 | 6.537 |
+| office2 | .046 | .210 | 3.272 |
+| office3 | .054 | .246 | 2.549 |
+| 五场景等权 | .052 | .267 | 3.588 |
+
+本地同轨迹的五场景均有差距，均值约 13.5 倍。两种本地方法的相机评分统一，事件输入和优化预算各自沿用原协议。IncEventGS 使用场景级增量全局优化，EPF 使用 18 帧前馈片段拼接。论文表值保留原出处。 [CVPR 2025 表 2](https://openaccess.thecvf.com/content/CVPR2025/papers/Huang_IncEventGS_Pose-Free_Gaussian_Splatting_from_a_Single_Event_Camera_CVPR_2025_paper.pdf#page=7) · [共同相机、逐帧误差和哈希](common_ate.json) · [复算脚本](../../../scripts/audit_replica_common_ate.py)
+
 | 模型 | 直接灰度 | log-affine 校正 | Sim(3) ATE ↓ |
 |---|---|---|---:|
 | 224 visibility 12k | 10.351 / 0.5211 / 0.7795 / 0.6509 | 15.037 / 0.6354 / 0.7357 / 0.6301 | 8.499 |
