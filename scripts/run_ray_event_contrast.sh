@@ -52,7 +52,8 @@ root = Path(sys.argv[1])
 rows = [list(map(json.loads, (root / f'contrast_{mode}_smoke/train.jsonl').read_text().splitlines()))
         for mode in ('control', 'normalized')]
 for first, second in zip(*rows, strict=True):
-    assert all(first[key] == second[key] for key in ('step', 'sequence', 'frame', 'source_events', 'source_event_pixels'))
+    assert all(first[key] == second[key] for key in ('step', 'sequence', 'frame', 'source_events',
+                                                    'source_event_pixels', 'source_event_counts_sha256'))
 assert any(a['loss'] != b['loss'] for a, b in zip(*rows, strict=True))
 PY
     for mode in control normalized; do

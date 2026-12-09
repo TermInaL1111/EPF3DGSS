@@ -3,7 +3,7 @@ import argparse
 from contextlib import ExitStack, closing
 from functools import lru_cache
 import fcntl
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 import json
 from pathlib import Path
 from time import perf_counter
@@ -432,7 +432,8 @@ def run(args, data, checkpoint, test, dsec_train=()):
             events, _ = source.source_interval(first, last)
             shape = (480, 640)
         counts, event_count = signed_event_counts(events, shape)
-        return torch.as_tensor(counts, dtype=torch.float32), event_count
+        counts = counts.astype(np.float32)
+        return torch.from_numpy(counts), event_count, sha256(counts.tobytes()).hexdigest()
 
     @lru_cache(maxsize=32)
     def aligned_source_gray(seq, index):
@@ -542,8 +543,8 @@ def run(args, data, checkpoint, test, dsec_train=()):
                 coverage.update(geometry_audit(cloud,depth,ki,poses,query,k))
         else:
             image = render(cloud,query,render_k)
-        if training and args.source_event_contrast:
-            counts, event_count = source_event_observation(*item)
+        if args.source_event_contrast:
+            counts, event_count, counts_hash = source_event_observation(*item)
             counts = counts.to(image.device)
             source_pose = torch.eye(4, device=image.device).repeat(2, 1, 1)
             source_pose[1, :3, :3] = cloud['rotation'][0]
@@ -552,12 +553,13 @@ def run(args, data, checkpoint, test, dsec_train=()):
             factor = source_k.new_tensor([640 / image_size[1], 480 / image_size[0]])
             source_k[:, :2, :2] *= factor[None, :, None]
             source_k[:, :2, 2] = (source_k[:, :2, 2] + .5) * factor
-            with torch.set_grad_enabled(args.source_event_contrast == 'normalized'):
+            with torch.set_grad_enabled(training and args.source_event_contrast == 'normalized'):
                 source_images = torch.cat([render(cloud, pose[None], intrinsics[None])
                                            for pose, intrinsics in zip(source_pose, source_k, strict=True)])
                 contrast_loss = normalized_contrast_loss(source_images, counts)
-            coverage = dict(coverage or {}, source_event_contrast_loss=contrast_loss,
-                            source_events=event_count, source_event_pixels=int((counts != 0).sum()))
+            coverage = dict(coverage or {}, source_event_contrast_loss=contrast_loss if training else float(contrast_loss),
+                            source_events=event_count, source_event_pixels=int((counts != 0).sum()),
+                            source_event_counts_sha256=counts_hash)
         if feature_control is not None:
             feature_control['image'] = render(feature_control.pop('cloud'), query, render_k)
         if render_controls is not None and args.ray_view_controls:
@@ -922,7 +924,8 @@ def run(args, data, checkpoint, test, dsec_train=()):
                 if args.source_event_contrast:
                     row.update(source_event_contrast_loss=float(train_coverage['source_event_contrast_loss'].detach()),
                                source_events=train_coverage['source_events'],
-                               source_event_pixels=train_coverage['source_event_pixels'])
+                               source_event_pixels=train_coverage['source_event_pixels'],
+                               source_event_counts_sha256=train_coverage['source_event_counts_sha256'])
                 if args.head in FEEDBACK_HEADS:
                     row.update({key: float(train_coverage[key].detach()) for key in
                                 ('feedback_depth_loss', 'feedback_ray_loss', 'feedback_origin_loss')},

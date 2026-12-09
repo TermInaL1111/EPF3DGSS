@@ -15,6 +15,7 @@ LABELS = {
     'feedback': ('spatial_control', 'feedback'),
     'contrast': ('contrast_control', 'contrast_normalized'),
 }
+EVENT_OBSERVATION_FIELDS = ('source_events', 'source_event_pixels', 'source_event_counts_sha256')
 
 
 def read(path):
@@ -126,6 +127,7 @@ def summarize(root, study):
     validation_keys = wide_keys = schedule = None
     training = {}
     configs = {}
+    contrast_roster = None
     summary = {}
     short_indexes, wide_indexes = {}, {}
     camera_path = root.parent / 'dsec_wide_nvs/cameras.json'
@@ -162,6 +164,12 @@ def summarize(root, study):
         weight_hash = digest(arm / 'step_012000.pt')
         assert wide_report['weights_sha256'] == weight_hash
         row = {'weight_sha256': weight_hash, 'seconds': updates[-1]['elapsed_seconds']}
+        if study == 'contrast' and label != 'supervised':
+            real = keys(short, tuple(f'matched_{field}' for field in EVENT_OBSERVATION_FIELDS))
+            zero = keys(short, tuple(f'zero_{field}' for field in EVENT_OBSERVATION_FIELDS))
+            if contrast_roster is None:
+                contrast_roster = real
+            assert contrast_roster == real == zero and all(isinstance(h, str) and len(h) == 64 for _, _, h in real)
         for domain in ('dsec', 'eventscape'):
             windows = [r for r in short if r['sequence'].startswith('Town') == (domain == 'eventscape')]
             assert len(windows) == (27 if domain == 'dsec' else 117), keys(short[:4], ('sequence',))
@@ -170,6 +178,11 @@ def summarize(root, study):
                             'zero_psnr', 'zero_ssim', 'zero_lpips_vgg', 'zero_lpips_alex')}
             for stat in ('matched_source_depth_absrel', 'matched_source_depth_metric_absrel'):
                 row[domain][stat] = fmean(r[stat] for r in windows if stat in r)
+            if study == 'contrast' and label != 'supervised':
+                valid = [r for r in windows if r['matched_source_event_pixels'] > 0]
+                row[domain]['source_event_contrast'] = dict(windows=len(valid), **{
+                    mode: fmean(r[f'{mode}_source_event_contrast_loss'] for r in valid)
+                    for mode in ('matched', 'zero')})
         for area, windows in [('wide', wide), ('extrapolation', [r for r in wide if r['target_offset'] == 60])]:
             assert len(windows) == (72 if area == 'wide' else 18)
             row[area] = {key: fmean(r['scores']['epf_predicted'][key] for r in windows)
@@ -186,8 +199,8 @@ def summarize(root, study):
             assert keys(training[f'predicted_{view}'], ('target',)) == keys(training[f'reference_{view}'], ('target',))
         assert keys(training['predicted_near'], ('target',)) != keys(training['predicted_far'], ('target',))
     if study == 'contrast':
-        assert keys(training['contrast_control'], ('source_events', 'source_event_pixels')) == keys(
-            training['contrast_normalized'], ('source_events', 'source_event_pixels'))
+        assert keys(training['contrast_control'], EVENT_OBSERVATION_FIELDS) == keys(
+            training['contrast_normalized'], EVENT_OBSERVATION_FIELDS)
     groups = {'dsec': 'matched_psnr', 'eventscape': 'matched_psnr', 'wide': 'psnr', 'extrapolation': 'psnr'}
 
     def delta(first, second):
