@@ -5,6 +5,8 @@
 [results/run_manifest.csv](../results/run_manifest.csv)，其中包含每个
 `latest.pt` 的绝对路径与 SHA-256。
 
+2026-12-09 在 GPU 0／1 并行完成 Replica 的 504 supervised／gray 零样本复评。两组各 5 场景、245 查询。核对 224 原评测的逐窗源帧、目标时刻、事件与参考轨迹哈希，归档直接／校正灰度、Alex／VGG LPIPS、Sim(3) ATE、权重及复算命令。 [运行归档](../results/replica_epf/ray_heads_504_1209/README.md)
+
 ## 固定条件
 
 - 几何：冻结 `eventscape_realm_20k/geometry/latest.pt` 事件 DVLT；backbone、depth/ray decoder、event adapter 不训练。

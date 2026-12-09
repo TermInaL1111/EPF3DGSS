@@ -65,10 +65,11 @@ def render_replica_view(cloud, query, calibration, size):
 
 
 @torch.inference_mode()
-def predict_trace_clips(model, voxels, frames, steps, *, reverse_order=False):
+def predict_trace_clips(model, voxels, frames, steps, *, reverse_order=False, image_size=(168,224)):
     from dvlt.common.rays import rays_to_pose
 
     width = min(18, len(frames))
+    height_px, width_px = image_size
     starts = sorted({*range(0,len(frames)-width+1,9), len(frames)-width})
     for start in starts:
         order = frames[start:start+width]
@@ -77,17 +78,17 @@ def predict_trace_clips(model, voxels, frames, steps, *, reverse_order=False):
         voxel = torch.stack([voxels[i] for i in order])[None].cuda()
         field = voxel.new_zeros((1,width,32,96,128))
         with torch.autocast('cuda',dtype=torch.bfloat16):
-            tokens,pos,_ = model.geometry(voxel,field,steps=steps)
-            raw = model.backbone._decode(tokens,168,224,1,width,pos)
+            tokens,pos,_ = model.geometry(voxel,field,steps=steps,image_size=image_size)
+            raw = model.backbone._decode(tokens,height_px,width_px,1,width,pos)
         rays = raw['rays'].float()
-        pose,_ = rays_to_pose(rays,torch.ones_like(rays[...,0]),168,224,14)
+        pose,_ = rays_to_pose(rays,torch.ones_like(rays[...,0]),height_px,width_px,14)
         ordered = pose[0].cpu().double().numpy()
         yield start, ordered[::-1].copy() if reverse_order else ordered
 
 
-def fit_trace(model, voxels, frames, steps):
+def fit_trace(model, voxels, frames, steps, *, image_size=(168,224)):
     trajectory = None
-    for start, pose in predict_trace_clips(model,voxels,frames,steps):
+    for start, pose in predict_trace_clips(model,voxels,frames,steps,image_size=image_size):
         trajectory,_ = append_clip(trajectory,pose,start)
     return trajectory
 
@@ -105,8 +106,13 @@ def evaluate(args):
     fit, queries, pairs = cohort(config,len(times))
     native = config['cam']
     size = (native['W'],native['H'])
+    checkpoint = torch.load(args.weights, map_location='cpu', weights_only=True)
+    width = checkpoint.get('image_size', 224)
+    if width not in (224,504):
+        raise ValueError(f'Unsupported Replica model input width {width}')
+    image_size = (width * 3 // 4, width)
     k = camera_matrix([native[key] for key in ('fx','fy','cx','cy')])
-    k_source = torch.from_numpy(resize_intrinsics(k,size,(224,168))).float().cuda()[None,None].expand(1,2,3,3)
+    k_source = torch.from_numpy(resize_intrinsics(k,size,image_size[::-1])).float().cuda()[None,None].expand(1,2,3,3)
     k[:2,2] += .5
     k_query = torch.from_numpy(k).float().cuda()[None]
     stream = args.scene/'event_threshold_0.1/gray_events_data.npy'
@@ -115,14 +121,13 @@ def evaluate(args):
         raise ValueError('Expected Replica event rows x, y, timestamp in seconds, polarity')
     voxels = load_voxels(events,times,fit,size)
     model = EventDVLT(args.assets).cuda().eval()
-    checkpoint = torch.load(args.weights, map_location='cpu', weights_only=True)
     steps, f3 = load_scene_weights(model, checkpoint)
     if f3:
         raise ValueError('Expected the frozen no-F³ EPF checkpoint')
     tracked = fit[1:]
     pose_report = None
     if not args.zero_events:
-        prediction = fit_trace(model, voxels, tracked, steps)
+        prediction = fit_trace(model, voxels, tracked, steps,image_size=image_size)
         errors, scale = sim3_errors(prediction[:, :3, 3], poses[tracked, :3, 3])
         pose_report = dict(frames=tracked.tolist(), timestamps_seconds=times[tracked].tolist(),
                            predicted_c2w=prediction.tolist(), reference_c2w=poses[tracked].tolist(),
@@ -147,7 +152,7 @@ def evaluate(args):
         torch.cuda.synchronize()
         start = perf_counter()
         with torch.autocast('cuda',dtype=torch.bfloat16):
-            cloud = model(packet,field,steps=steps,source_cameras=(k_source,None))
+            cloud = model(packet,field,steps=steps,source_cameras=(k_source,None),image_size=image_size)
         rendered.append(render_cloud(cloud,query))
         torch.cuda.synchronize()
         expected.append(target)
@@ -162,7 +167,7 @@ def evaluate(args):
             gray = torch.as_tensor(np.stack([cv2.imread(str(images[i]), cv2.IMREAD_GRAYSCALE)
                                             for i in (left,right)]), device=packet.device).float()/255
             with torch.autocast('cuda',dtype=torch.bfloat16):
-                guide = model(packet,field,steps=steps,source_cameras=(k_source,calibrated[None]))
+                guide = model(packet,field,steps=steps,source_cameras=(k_source,calibrated[None]),image_size=image_size)
             controls['reference_poses'].append(render_cloud(guide,query))
             for label, gaussians, views in (('source_gray',cloud,predicted), ('reference_poses_and_gray',guide,calibrated)):
                 colored = source_color_control(gaussians,views,k_query[0],gray)
@@ -187,7 +192,8 @@ def evaluate(args):
     report = dict(scene=args.scene.name, method='EPF zero-shot', config_sha256=digest(args.config),
                   weights_sha256=digest(args.weights), timestamp_sha256=digest(timestamps),
                   reference_pose_sha256=digest(trajectory), events_sha256=digest(stream),
-                  resolution=list(size), upstream_fit_frames=fit.tolist(), source_event_window_ms=50,
+                  resolution=list(size), model_input_size=list(image_size[::-1]),
+                  head=model.head_type, upstream_fit_frames=fit.tolist(), source_event_window_ms=50,
                   target_camera='fixed reference target in first-source coordinates; EPF predicts source poses',
                   source_policy='neighbouring fit frames with preceding events; earliest target uses two later frames',
                   depth='image and pose evaluation only', scores=summary, brightness=correction, rows=rows,
