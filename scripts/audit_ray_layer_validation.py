@@ -29,7 +29,7 @@ def coverage_intervention(raw, target, mode):
         residual = np.square(rendered - target)
         for label, mask in partitions.items():
             report[label]['arms'][arm] = dict(covered_image_fraction=float((mask & covered).mean()),
-                                              weighted_mse=float((residual * mask).mean()))
+                                              weighted_mse=float((residual * mask).mean(dtype=np.float64)))
     return report
 
 
