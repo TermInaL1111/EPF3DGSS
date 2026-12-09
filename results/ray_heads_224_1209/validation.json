@@ -1,0 +1,818 @@
+{
+  "control": {
+    "224": {
+      "scale": 5.8394081592559814,
+      "geometry_input_wh": [
+        224,
+        168
+      ],
+      "sha256": "b5529955e047274fccee9e7e4c550cb0696d67940dfd82334a74fa89fa2c20d9",
+      "dsec": {
+        "matched": {
+          "psnr": 17.27780999077691,
+          "ssim": 0.6777516316484522,
+          "lpips_vgg": 0.6527448473153291
+        },
+        "zero": {
+          "psnr": 10.380582844769513,
+          "ssim": 0.5263017780250974,
+          "lpips_vgg": 0.7254760199122958
+        }
+      },
+      "eventscape": {
+        "matched": {
+          "psnr": 18.28455693497617,
+          "ssim": 0.6789918429831154,
+          "lpips_vgg": 0.560598070295448
+        },
+        "zero": {
+          "psnr": 13.353837420797756,
+          "ssim": 0.5955147200669998,
+          "lpips_vgg": 0.5874390948531975
+        }
+      },
+      "wide": {
+        "matched": {
+          "psnr": 14.619823164410061,
+          "ssim": 0.612155436227719,
+          "lpips_vgg": 0.676331082979838
+        },
+        "zero": {
+          "psnr": 9.096020062764486,
+          "ssim": 0.2642067565805822,
+          "lpips_vgg": 0.7087203529145982
+        }
+      },
+      "60": {
+        "matched": {
+          "psnr": 12.910269101460775,
+          "ssim": 0.5790010144313177,
+          "lpips_vgg": 0.681559337510003
+        },
+        "zero": {
+          "psnr": 7.639882988399929,
+          "ssim": 0.03497239179624659,
+          "lpips_vgg": 0.6966704262627496
+        }
+      }
+    },
+    "504": {
+      "scale": 7.997208833694458,
+      "geometry_input_wh": [
+        504,
+        378
+      ],
+      "sha256": "ed1c3666a3213dc1fbd2b9f0077296844afa49c9b6b9c39858b48195bcae2f1d",
+      "dsec": {
+        "matched": {
+          "psnr": 17.14932664235433,
+          "ssim": 0.6827033736087658,
+          "lpips_vgg": 0.6327717811973007
+        },
+        "zero": {
+          "psnr": 10.590679592556423,
+          "ssim": 0.5001490999151159,
+          "lpips_vgg": 0.7234887833948489
+        }
+      },
+      "eventscape": {
+        "matched": {
+          "psnr": 18.352257263966095,
+          "ssim": 0.6867743236386877,
+          "lpips_vgg": 0.530314668121501
+        },
+        "zero": {
+          "psnr": 15.175004787934132,
+          "ssim": 0.6374210992939452,
+          "lpips_vgg": 0.5930625001589457
+        }
+      },
+      "wide": {
+        "matched": {
+          "psnr": 14.509487125608656,
+          "ssim": 0.6028264309797022,
+          "lpips_vgg": 0.6818954042262502
+        },
+        "zero": {
+          "psnr": 9.776751743422615,
+          "ssim": 0.3455685678604318,
+          "lpips_vgg": 0.7101136363214917
+        }
+      },
+      "60": {
+        "matched": {
+          "psnr": 12.828090614742703,
+          "ssim": 0.549698187245263,
+          "lpips_vgg": 0.6992465290758345
+        },
+        "zero": {
+          "psnr": 8.590106831656563,
+          "ssim": 0.17460760576391798,
+          "lpips_vgg": 0.6996552712387509
+        }
+      }
+    },
+    "protocol": {
+      "training_steps_compared": 12000,
+      "training_windows_seen": 4034,
+      "scale_frames": [
+        [
+          "interlaken_00_c",
+          2
+        ],
+        [
+          "zurich_city_00_b",
+          308
+        ],
+        [
+          "zurich_city_03_a",
+          222
+        ],
+        [
+          "zurich_city_04_e",
+          144
+        ],
+        [
+          "zurich_city_07_a",
+          844
+        ],
+        [
+          "zurich_city_11_b",
+          1724
+        ],
+        [
+          "Town01/sequence_165",
+          166
+        ],
+        [
+          "Town01/sequence_39",
+          82
+        ],
+        [
+          "Town02/sequence_43",
+          1
+        ],
+        [
+          "Town03/sequence_146",
+          163
+        ],
+        [
+          "Town03/sequence_23",
+          1
+        ],
+        [
+          "Town03/sequence_99",
+          245
+        ]
+      ],
+      "inputs_sha256": [
+        "8e866eecf4466c15eead4eb1a4b751270cf5c79dc826842bac34b61947e55de2  /data/userwj/epf-runs/eventscape_realm_20k/geometry/latest.pt",
+        "e5ab349bc92aef051cbcceec92cac373226930cc4e462bbe071127be432644ee  /data/userwj/epf-runs/dsec_temporal_cameras/train.json",
+        "b8a5daaeb8155ee3382350f3599758ef7bd3e0c39479589fad49fdd19632904d  /data/userwj/epf-runs/dsec_temporal_cameras/val.json",
+        "ce64d5f66e2d3b1f54e448dec41ea8dfe6a1bebf4e21b5d9567a782ebbcb865d  /data/userwj/epf-runs/dsec_temporal_cameras/test.json",
+        "b1ffb64abded16f40d8d8927fb052f48952d519de68139986869ada6d6b10322  /data/userwj/epf-runs/eventscape_rgbd_cameras/train.json",
+        "27df30b7830f8d4a9a4e361ab83132b587756c9e98056181d357daf4be637b3f  /data/userwj/epf-runs/eventscape_rgbd_cameras/val.json",
+        "404ddb4dae7ce8ef2969b9b2333255b12eec2080dc1e9424e332caf239a33337  /data/userwj/epf-runs/eventscape_rgbd_cameras/test.json"
+      ],
+      "wide_camera_manifest_sha256": "5f0911c21e03848e8288bf5ec51a2c1ece4c4c6d8add8f55619434add0007d72",
+      "wide_event_window_us": 50000,
+      "validation_render_and_score_wh": [
+        640,
+        480
+      ],
+      "short_source_offsets": [
+        0,
+        2
+      ],
+      "short_query_offset": 4,
+      "short_dsec_event_window_us": 50000,
+      "short_eventscape_event_window": "published bounds per source frame",
+      "event_grid_chw": [
+        5,
+        480,
+        640
+      ],
+      "score_metrics": "per-window PSNR, valid 11x11 Gaussian SSIM and VGG LPIPS on normalized grayscale"
+    },
+    "reference224": "control",
+    "gains224": {
+      "dsec": 0.0,
+      "eventscape": 0.0,
+      "wide": 0.0,
+      "60": 0.0
+    },
+    "selected224": false
+  },
+  "plane": {
+    "224": {
+      "scale": 5.8394081592559814,
+      "geometry_input_wh": [
+        224,
+        168
+      ],
+      "sha256": "368b66a6369224270e780965b41cdc3c7b44671d4e7ab2be3308d27f67053820",
+      "dsec": {
+        "matched": {
+          "psnr": 18.337614871837474,
+          "ssim": 0.6891112482106244,
+          "lpips_vgg": 0.6383822869371485
+        },
+        "zero": {
+          "psnr": 9.053631552943477,
+          "ssim": 0.47048123456813673,
+          "lpips_vgg": 0.7184049354659187
+        }
+      },
+      "eventscape": {
+        "matched": {
+          "psnr": 18.643636165521084,
+          "ssim": 0.693121011950012,
+          "lpips_vgg": 0.5156050999449868
+        },
+        "zero": {
+          "psnr": 14.282607893658499,
+          "ssim": 0.6063946709673629,
+          "lpips_vgg": 0.6007358340116647
+        }
+      },
+      "wide": {
+        "matched": {
+          "psnr": 14.922947499487135,
+          "ssim": 0.5977597770591577,
+          "lpips_vgg": 0.6865212544798851
+        },
+        "zero": {
+          "psnr": 9.722587068875631,
+          "ssim": 0.37304887334014186,
+          "lpips_vgg": 0.7144660957985454
+        }
+      },
+      "60": {
+        "matched": {
+          "psnr": 13.272126939561632,
+          "ssim": 0.5565355088975694,
+          "lpips_vgg": 0.7110178470611572
+        },
+        "zero": {
+          "psnr": 9.04780978626675,
+          "ssim": 0.1967843537374089,
+          "lpips_vgg": 0.7165589001443651
+        }
+      }
+    },
+    "504": {
+      "scale": 7.997208833694458,
+      "geometry_input_wh": [
+        504,
+        378
+      ],
+      "sha256": "14cd407a25ea109ef6adcb5fe301e84e6daedfe074e86e5d1d3c3cb7e2ce3dfc",
+      "dsec": {
+        "matched": {
+          "psnr": 18.506286338523584,
+          "ssim": 0.6953408033759506,
+          "lpips_vgg": 0.6333030506416604
+        },
+        "zero": {
+          "psnr": 9.03509920614737,
+          "ssim": 0.46379408792213156,
+          "lpips_vgg": 0.7297916809717814
+        }
+      },
+      "eventscape": {
+        "matched": {
+          "psnr": 18.66470675998264,
+          "ssim": 0.7009112419735672,
+          "lpips_vgg": 0.5003731839167767
+        },
+        "zero": {
+          "psnr": 14.32909995674068,
+          "ssim": 0.6122242456827408,
+          "lpips_vgg": 0.6265147231582903
+        }
+      },
+      "wide": {
+        "matched": {
+          "psnr": 15.441250615649754,
+          "ssim": 0.5976239194472631,
+          "lpips_vgg": 0.6819938802056842
+        },
+        "zero": {
+          "psnr": 9.352284451325735,
+          "ssim": 0.39857967145508155,
+          "lpips_vgg": 0.7036926713254716
+        }
+      },
+      "60": {
+        "matched": {
+          "psnr": 13.802171071370443,
+          "ssim": 0.5575325919522179,
+          "lpips_vgg": 0.7109704679912991
+        },
+        "zero": {
+          "psnr": 8.898910946316189,
+          "ssim": 0.27847467236117357,
+          "lpips_vgg": 0.6999040808942583
+        }
+      }
+    },
+    "protocol": {
+      "training_steps_compared": 12000,
+      "training_windows_seen": 4034,
+      "scale_frames": [
+        [
+          "interlaken_00_c",
+          2
+        ],
+        [
+          "zurich_city_00_b",
+          308
+        ],
+        [
+          "zurich_city_03_a",
+          222
+        ],
+        [
+          "zurich_city_04_e",
+          144
+        ],
+        [
+          "zurich_city_07_a",
+          844
+        ],
+        [
+          "zurich_city_11_b",
+          1724
+        ],
+        [
+          "Town01/sequence_165",
+          166
+        ],
+        [
+          "Town01/sequence_39",
+          82
+        ],
+        [
+          "Town02/sequence_43",
+          1
+        ],
+        [
+          "Town03/sequence_146",
+          163
+        ],
+        [
+          "Town03/sequence_23",
+          1
+        ],
+        [
+          "Town03/sequence_99",
+          245
+        ]
+      ],
+      "inputs_sha256": [
+        "8e866eecf4466c15eead4eb1a4b751270cf5c79dc826842bac34b61947e55de2  /data/userwj/epf-runs/eventscape_realm_20k/geometry/latest.pt",
+        "e5ab349bc92aef051cbcceec92cac373226930cc4e462bbe071127be432644ee  /data/userwj/epf-runs/dsec_temporal_cameras/train.json",
+        "b8a5daaeb8155ee3382350f3599758ef7bd3e0c39479589fad49fdd19632904d  /data/userwj/epf-runs/dsec_temporal_cameras/val.json",
+        "ce64d5f66e2d3b1f54e448dec41ea8dfe6a1bebf4e21b5d9567a782ebbcb865d  /data/userwj/epf-runs/dsec_temporal_cameras/test.json",
+        "b1ffb64abded16f40d8d8927fb052f48952d519de68139986869ada6d6b10322  /data/userwj/epf-runs/eventscape_rgbd_cameras/train.json",
+        "27df30b7830f8d4a9a4e361ab83132b587756c9e98056181d357daf4be637b3f  /data/userwj/epf-runs/eventscape_rgbd_cameras/val.json",
+        "404ddb4dae7ce8ef2969b9b2333255b12eec2080dc1e9424e332caf239a33337  /data/userwj/epf-runs/eventscape_rgbd_cameras/test.json"
+      ],
+      "wide_camera_manifest_sha256": "5f0911c21e03848e8288bf5ec51a2c1ece4c4c6d8add8f55619434add0007d72",
+      "wide_event_window_us": 50000,
+      "validation_render_and_score_wh": [
+        640,
+        480
+      ],
+      "short_source_offsets": [
+        0,
+        2
+      ],
+      "short_query_offset": 4,
+      "short_dsec_event_window_us": 50000,
+      "short_eventscape_event_window": "published bounds per source frame",
+      "event_grid_chw": [
+        5,
+        480,
+        640
+      ],
+      "score_metrics": "per-window PSNR, valid 11x11 Gaussian SSIM and VGG LPIPS on normalized grayscale"
+    },
+    "reference224": "control",
+    "gains224": {
+      "dsec": 1.0598048810605647,
+      "eventscape": 0.3590792305449142,
+      "wide": 0.30312433507707404,
+      "60": 0.3618578381008568
+    },
+    "selected224": true
+  },
+  "gray": {
+    "224": {
+      "scale": 5.8394081592559814,
+      "geometry_input_wh": [
+        224,
+        168
+      ],
+      "sha256": "ce6426bf01ad8fcec7a4dcec3d276cd562a29db04d23cbeea2097c97266717fa",
+      "dsec": {
+        "matched": {
+          "psnr": 18.64260129575376,
+          "ssim": 0.700726517924556,
+          "lpips_vgg": 0.6302138324137088
+        },
+        "zero": {
+          "psnr": 8.409351136949327,
+          "ssim": 0.431896033110442,
+          "lpips_vgg": 0.7035030590163337
+        }
+      },
+      "eventscape": {
+        "matched": {
+          "psnr": 18.95266846713857,
+          "ssim": 0.711050715456661,
+          "lpips_vgg": 0.4956444366874858
+        },
+        "zero": {
+          "psnr": 15.540238951006506,
+          "ssim": 0.6295617696566459,
+          "lpips_vgg": 0.5813535431511382
+        }
+      },
+      "wide": {
+        "matched": {
+          "psnr": 15.627789855003357,
+          "ssim": 0.6119225058290694,
+          "lpips_vgg": 0.6793835990958743
+        },
+        "zero": {
+          "psnr": 9.196841246551937,
+          "ssim": 0.4235723261695562,
+          "lpips_vgg": 0.6879349367486106
+        }
+      },
+      "60": {
+        "matched": {
+          "psnr": 14.331014103359646,
+          "ssim": 0.5847993228170607,
+          "lpips_vgg": 0.7022723389996423
+        },
+        "zero": {
+          "psnr": 9.045516543918186,
+          "ssim": 0.41040150609074366,
+          "lpips_vgg": 0.6913918256759644
+        }
+      }
+    },
+    "504": {
+      "scale": 7.997208833694458,
+      "geometry_input_wh": [
+        504,
+        378
+      ],
+      "sha256": "cf1f0305c513b706a70905fdfa37ed94b4892894525fef2c3893a5d130d819e2",
+      "dsec": {
+        "matched": {
+          "psnr": 18.506946139865452,
+          "ssim": 0.7006993448292768,
+          "lpips_vgg": 0.6145678582014861
+        },
+        "zero": {
+          "psnr": 8.065202412781892,
+          "ssim": 0.4111426759649206,
+          "lpips_vgg": 0.7277716045026426
+        }
+      },
+      "eventscape": {
+        "matched": {
+          "psnr": 18.946155482887203,
+          "ssim": 0.7107347328948159,
+          "lpips_vgg": 0.48946687171601844
+        },
+        "zero": {
+          "psnr": 15.524628802242441,
+          "ssim": 0.627772256349906,
+          "lpips_vgg": 0.63385876478293
+        }
+      },
+      "wide": {
+        "matched": {
+          "psnr": 15.703180286619398,
+          "ssim": 0.6014015906386905,
+          "lpips_vgg": 0.6744812097814348
+        },
+        "zero": {
+          "psnr": 8.677939414978027,
+          "ssim": 0.3747734052853452,
+          "lpips_vgg": 0.7050239948762788
+        }
+      },
+      "60": {
+        "matched": {
+          "psnr": 14.285812801784939,
+          "ssim": 0.5597250031100379,
+          "lpips_vgg": 0.7024097707536485
+        },
+        "zero": {
+          "psnr": 8.410429583655464,
+          "ssim": 0.33576615899801254,
+          "lpips_vgg": 0.7086475127273135
+        }
+      }
+    },
+    "protocol": {
+      "training_steps_compared": 12000,
+      "training_windows_seen": 4034,
+      "scale_frames": [
+        [
+          "interlaken_00_c",
+          2
+        ],
+        [
+          "zurich_city_00_b",
+          308
+        ],
+        [
+          "zurich_city_03_a",
+          222
+        ],
+        [
+          "zurich_city_04_e",
+          144
+        ],
+        [
+          "zurich_city_07_a",
+          844
+        ],
+        [
+          "zurich_city_11_b",
+          1724
+        ],
+        [
+          "Town01/sequence_165",
+          166
+        ],
+        [
+          "Town01/sequence_39",
+          82
+        ],
+        [
+          "Town02/sequence_43",
+          1
+        ],
+        [
+          "Town03/sequence_146",
+          163
+        ],
+        [
+          "Town03/sequence_23",
+          1
+        ],
+        [
+          "Town03/sequence_99",
+          245
+        ]
+      ],
+      "inputs_sha256": [
+        "8e866eecf4466c15eead4eb1a4b751270cf5c79dc826842bac34b61947e55de2  /data/userwj/epf-runs/eventscape_realm_20k/geometry/latest.pt",
+        "e5ab349bc92aef051cbcceec92cac373226930cc4e462bbe071127be432644ee  /data/userwj/epf-runs/dsec_temporal_cameras/train.json",
+        "b8a5daaeb8155ee3382350f3599758ef7bd3e0c39479589fad49fdd19632904d  /data/userwj/epf-runs/dsec_temporal_cameras/val.json",
+        "ce64d5f66e2d3b1f54e448dec41ea8dfe6a1bebf4e21b5d9567a782ebbcb865d  /data/userwj/epf-runs/dsec_temporal_cameras/test.json",
+        "b1ffb64abded16f40d8d8927fb052f48952d519de68139986869ada6d6b10322  /data/userwj/epf-runs/eventscape_rgbd_cameras/train.json",
+        "27df30b7830f8d4a9a4e361ab83132b587756c9e98056181d357daf4be637b3f  /data/userwj/epf-runs/eventscape_rgbd_cameras/val.json",
+        "404ddb4dae7ce8ef2969b9b2333255b12eec2080dc1e9424e332caf239a33337  /data/userwj/epf-runs/eventscape_rgbd_cameras/test.json"
+      ],
+      "wide_camera_manifest_sha256": "5f0911c21e03848e8288bf5ec51a2c1ece4c4c6d8add8f55619434add0007d72",
+      "wide_event_window_us": 50000,
+      "validation_render_and_score_wh": [
+        640,
+        480
+      ],
+      "short_source_offsets": [
+        0,
+        2
+      ],
+      "short_query_offset": 4,
+      "short_dsec_event_window_us": 50000,
+      "short_eventscape_event_window": "published bounds per source frame",
+      "event_grid_chw": [
+        5,
+        480,
+        640
+      ],
+      "score_metrics": "per-window PSNR, valid 11x11 Gaussian SSIM and VGG LPIPS on normalized grayscale"
+    },
+    "reference224": "plane",
+    "gains224": {
+      "dsec": 0.3049864239162865,
+      "eventscape": 0.30903230161748496,
+      "wide": 0.704842355516222,
+      "60": 1.0588871637980137
+    },
+    "selected224": true
+  },
+  "supervised": {
+    "224": {
+      "scale": 5.8394081592559814,
+      "geometry_input_wh": [
+        224,
+        168
+      ],
+      "sha256": "9eb11ee558a460d0cac9cc03702eea0d694769d39a40aa96e5ee32c9058165d5",
+      "dsec": {
+        "matched": {
+          "psnr": 18.46649049829554,
+          "ssim": 0.6998778140103376,
+          "lpips_vgg": 0.5474927248778166
+        },
+        "zero": {
+          "psnr": 7.7226453710485385,
+          "ssim": 0.41394217367525454,
+          "lpips_vgg": 0.710445675585005
+        }
+      },
+      "eventscape": {
+        "matched": {
+          "psnr": 19.205031851418,
+          "ssim": 0.7194837372527163,
+          "lpips_vgg": 0.45014587324908656
+        },
+        "zero": {
+          "psnr": 14.783140720465244,
+          "ssim": 0.6128990596685654,
+          "lpips_vgg": 0.5822264261734791
+        }
+      },
+      "wide": {
+        "matched": {
+          "psnr": 15.375690539677938,
+          "ssim": 0.5958743989467621,
+          "lpips_vgg": 0.6541776756445566
+        },
+        "zero": {
+          "psnr": 8.414957218699985,
+          "ssim": 0.4214391965005133,
+          "lpips_vgg": 0.7122405312127538
+        }
+      },
+      "60": {
+        "matched": {
+          "psnr": 13.624100950029161,
+          "ssim": 0.5669131875038147,
+          "lpips_vgg": 0.6973427202966478
+        },
+        "zero": {
+          "psnr": 8.721348524093628,
+          "ssim": 0.4302117278178533,
+          "lpips_vgg": 0.715013755692376
+        }
+      }
+    },
+    "504": {
+      "scale": 7.997208833694458,
+      "geometry_input_wh": [
+        504,
+        378
+      ],
+      "sha256": "42ba8f7d9250cda14f611dcaed9882c49c0a38ecf0fd84a08b4c065e12db31ae",
+      "dsec": {
+        "matched": {
+          "psnr": 18.546215410585756,
+          "ssim": 0.703306688202752,
+          "lpips_vgg": 0.5392710434065925
+        },
+        "zero": {
+          "psnr": 9.16183411633527,
+          "ssim": 0.4770566600340384,
+          "lpips_vgg": 0.732770339206413
+        }
+      },
+      "eventscape": {
+        "matched": {
+          "psnr": 19.171391935430023,
+          "ssim": 0.721791680297281,
+          "lpips_vgg": 0.4467573741562346
+        },
+        "zero": {
+          "psnr": 13.87806926629482,
+          "ssim": 0.6064152916272482,
+          "lpips_vgg": 0.5971400243604285
+        }
+      },
+      "wide": {
+        "matched": {
+          "psnr": 15.525427314970228,
+          "ssim": 0.5759362280368805,
+          "lpips_vgg": 0.6496337238285277
+        },
+        "zero": {
+          "psnr": 9.736122330029806,
+          "ssim": 0.4623490149776141,
+          "lpips_vgg": 0.7293379364742173
+        }
+      },
+      "60": {
+        "matched": {
+          "psnr": 13.879085381825766,
+          "ssim": 0.5318222360478507,
+          "lpips_vgg": 0.6887923810217116
+        },
+        "zero": {
+          "psnr": 9.775414837731255,
+          "ssim": 0.4509165502256817,
+          "lpips_vgg": 0.7356283300452762
+        }
+      }
+    },
+    "protocol": {
+      "training_steps_compared": 12000,
+      "training_windows_seen": 4034,
+      "scale_frames": [
+        [
+          "interlaken_00_c",
+          2
+        ],
+        [
+          "zurich_city_00_b",
+          308
+        ],
+        [
+          "zurich_city_03_a",
+          222
+        ],
+        [
+          "zurich_city_04_e",
+          144
+        ],
+        [
+          "zurich_city_07_a",
+          844
+        ],
+        [
+          "zurich_city_11_b",
+          1724
+        ],
+        [
+          "Town01/sequence_165",
+          166
+        ],
+        [
+          "Town01/sequence_39",
+          82
+        ],
+        [
+          "Town02/sequence_43",
+          1
+        ],
+        [
+          "Town03/sequence_146",
+          163
+        ],
+        [
+          "Town03/sequence_23",
+          1
+        ],
+        [
+          "Town03/sequence_99",
+          245
+        ]
+      ],
+      "inputs_sha256": [
+        "8e866eecf4466c15eead4eb1a4b751270cf5c79dc826842bac34b61947e55de2  /data/userwj/epf-runs/eventscape_realm_20k/geometry/latest.pt",
+        "e5ab349bc92aef051cbcceec92cac373226930cc4e462bbe071127be432644ee  /data/userwj/epf-runs/dsec_temporal_cameras/train.json",
+        "b8a5daaeb8155ee3382350f3599758ef7bd3e0c39479589fad49fdd19632904d  /data/userwj/epf-runs/dsec_temporal_cameras/val.json",
+        "ce64d5f66e2d3b1f54e448dec41ea8dfe6a1bebf4e21b5d9567a782ebbcb865d  /data/userwj/epf-runs/dsec_temporal_cameras/test.json",
+        "b1ffb64abded16f40d8d8927fb052f48952d519de68139986869ada6d6b10322  /data/userwj/epf-runs/eventscape_rgbd_cameras/train.json",
+        "27df30b7830f8d4a9a4e361ab83132b587756c9e98056181d357daf4be637b3f  /data/userwj/epf-runs/eventscape_rgbd_cameras/val.json",
+        "404ddb4dae7ce8ef2969b9b2333255b12eec2080dc1e9424e332caf239a33337  /data/userwj/epf-runs/eventscape_rgbd_cameras/test.json"
+      ],
+      "wide_camera_manifest_sha256": "5f0911c21e03848e8288bf5ec51a2c1ece4c4c6d8add8f55619434add0007d72",
+      "wide_event_window_us": 50000,
+      "validation_render_and_score_wh": [
+        640,
+        480
+      ],
+      "short_source_offsets": [
+        0,
+        2
+      ],
+      "short_query_offset": 4,
+      "short_dsec_event_window_us": 50000,
+      "short_eventscape_event_window": "published bounds per source frame",
+      "event_grid_chw": [
+        5,
+        480,
+        640
+      ],
+      "score_metrics": "per-window PSNR, valid 11x11 Gaussian SSIM and VGG LPIPS on normalized grayscale"
+    },
+    "reference224": "plane",
+    "gains224": {
+      "dsec": 0.12887562645806483,
+      "eventscape": 0.5613956858969154,
+      "wide": 0.45274304019080347,
+      "60": 0.3519740104675293
+    },
+    "selected224": true
+  }
+}

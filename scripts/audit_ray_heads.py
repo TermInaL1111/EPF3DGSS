@@ -94,7 +94,7 @@ def audit(work, heads):
             summary[str(offset or 'wide')] = {
                 mode:{m:fmean(r['scores'][key][m] for r in group) for m in METRICS}
                 for mode,key in [('matched','epf_predicted'),('zero','epf_zero')]}
-        if arm in ('surface','plane',*NEXT):
+        if arm in ('surface','plane','single_budget',*NEXT):
             one = read(work/'heatmap_train/initial_parameters.json')
             assert all(init[k]==v for k,v in one.items())
             assert all(r['matched_gaussian_count']==r['zero_gaussian_count']==192000 for r in short.values())
@@ -107,11 +107,12 @@ def audit(work, heads):
         result[arm] = summary
         delta = {k:summary[k]['matched']['psnr']-result['control'][k]['matched']['psnr']
                  for k in ('dsec','eventscape','wide','60')}
-        if arm in NEXT:
+        if arm in NEXT or arm == 'single_budget':
             summary['delta_vs_octree_db'] = delta
             delta = {k:summary[k]['matched']['psnr']-result['plane'][k]['matched']['psnr']
                      for k in ('dsec','eventscape','wide','60')}
             summary['reference'] = 'plane'
+        if arm in NEXT:
             summary['depth'] = {}
             for domain in ('dsec','eventscape'):
                 rows_depth = [r for k,r in short.items() if k[0].startswith('Town')==(domain=='eventscape')
@@ -132,10 +133,13 @@ if __name__ == '__main__':
     parser.add_argument('--archive',type=Path)
     parser.add_argument('--layers',action='store_true')
     parser.add_argument('--refine',action='store_true')
+    parser.add_argument('--equal-budget', action='store_true')
     args = parser.parse_args()
     heads = dict(HEADS)
-    if args.layers or args.refine:
+    if args.layers or args.refine or args.equal_budget:
         heads.update(surface='ray_surface',plane='ray_plane')
+    if args.equal_budget:
+        heads['single_budget'] = 'ray_single_budget'
     if args.refine:
         heads.update(NEXT)
     report = audit(args.work, heads)
@@ -148,7 +152,8 @@ if __name__ == '__main__':
             stage.mkdir()
             write_json(stage/'validation.json',report)
             for arm in report:
-                if (args.refine and arm not in NEXT) or (args.layers and arm in HEADS):
+                if (args.equal_budget and arm != 'single_budget'
+                        or args.refine and arm not in NEXT or args.layers and arm in HEADS):
                     continue
                 copy_run(stage,f'{arm}_train',args.work)
                 shutil.copyfile(args.work/f'{arm}.inputs.sha256',stage/f'{arm}.inputs.sha256')

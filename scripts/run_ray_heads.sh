@@ -19,6 +19,7 @@ case "$arm" in
     surface) gpu=0; head=ray_surface; lock=0 ;;
     plane) gpu=1; head=ray_plane; lock=1 ;;
     heatmap) gpu=0; head=ray_heatmap; lock=0-pixel-transfer ;;
+    single_budget) gpu=0; head=ray_single_budget; lock=0 ;;
     frequency) gpu=1; head=ray_frequency; lock=1-pixel-transfer ;;
     control) gpu=0; head=octree_pixel_visibility_pixel_attributes; lock=0 ;;
     *) exit 2 ;;
@@ -85,6 +86,21 @@ for branch in ('geometry','texture'):
                if k.startswith('gs_head.background.'+branch+'.'))
 assert all(r['matched_gaussian_count']==192000 for r in json.loads((path/'val_000024.json').read_text()))
 PYTEST
+fi
+if [[ "$arm" == single_budget ]]; then
+    python - "$work" <<'PYBUDGET'
+import json, sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+candidate = root / 'single_budget_smoke'
+initial = json.loads((candidate / 'initial_parameters.json').read_text())
+baseline = json.loads((root / 'plane_train/initial_parameters.json').read_text())
+assert initial == {key: value for key, value in baseline.items() if not key.startswith('gs_head.background.')}
+rows = json.loads((candidate / 'val_000024.json').read_text())
+assert len(rows) == 4
+assert all(row['matched_gaussian_count'] == row['zero_gaussian_count'] == 192000 for row in rows)
+PYBUDGET
 fi
 fit train --steps 12000 --save-every 4000 --val-limit 144 --mse-weight 1
 folder="$work/${arm}_train"

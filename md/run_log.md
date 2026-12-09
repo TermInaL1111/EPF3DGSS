@@ -665,3 +665,19 @@
 ## 2026-12-08 双层高斯严格留出及感知监督复核
 
 四组附加消融同序各完成 12k。depth、joint 未通过验证，supervised、gray 进入留出。supervised 的 DSEC / EventScape 短窗为 19.410 / 18.688 dB，LPIPS-VGG 为 .5287 / .4812。gray 为 20.020 / 18.498 dB，外推 3 帧为 15.917 dB，高于 supervised 的 14.793。验证首选和留出分开记录，保留全零、权重与逐窗哈希。[交接与复算](nextplan/1208.md) · [SHARP 方法专题](readnotes/47_SHARP_EPF3DGSS_1208.md)
+
+## 2026-12-09 射线头配对接手与 504 留出复算
+
+- 504 验证汇总逐字节重现。gray 与 supervised 各 496 查询的 FP32 图通过哈希、评分尺寸及逐窗 PSNR、SSIM、VGG／Alex LPIPS 的 CPU 重放。包含真实与全零事件。supervised 的真实两域等权和逐窗等权为 19.049／18.720 dB，全零为 11.369／13.808 dB。 [加权前分域数据及两种均值](../results/ray_heads_1208/refine/short_aggregates.json)
+- 224 四组通过冒烟与重载并继续正式训练。初始可训练张量、配对训练日志前缀、相机清单及短窗身份核对通过。224 与 504 分别使用训练标定尺度 5.839408 和 7.997209。 `python scripts/audit_ray_resolution.py --preflight` 复核执行中的训练，`--arm` 复核已经完成的组。
+- Zurich 共同查询的三段前缀通过事件 SHA-256、逐区间事件数、查询时间、IncEventGS 权重与优化计时预检。入口为 `python scripts/audit_ray_inceventgs_pair.py validation --preflight`。
+- 表 56、57、纯 DVLT 特征替换、DSEC 207 窗几何汇总和 Replica 五场景事件清单与 E2EGS 表一数据逐字节复算。保留原尺度和对齐深度及预测／标定内参点图。
+- Draftpaper 的 504 短窗留出批次已建立 48 条值与来源定位的预览，包标识为 `binding-packet-6c49f3d3770943cca8c7afbf24b47fab`。对应作者确认尚待处理。
+
+## 2026-12-09 原生 224 终评和共同查询恢复
+
+- 224 四组完成 12k 和固定验证，Plane、gray、supervised 分别过门槛，gray 在 224 的验证主项增益等权排序领先。12 月 9 日 01:59（北京时间）留出服务完成，原训练权重和原始浮点渲染保留在 `/data/userwj/epf-runs/ray_heads_224_1209`。 [逐窗验证与留出](../results/ray_heads_224_1209/)
+- 两项共同查询在 Zurich 01c 遇到 IncEventGS 朝向配准非正尺度（−3.110），两个依赖服务随之退出。已逐片核验并复用 Zurich 01a 与 01b，续跑 01c 的 EPF 朝向配准及之后的固定留出。01c 的 IncEventGS 中心配准单列，三方法朝向均值只用共同有解的 8 个 Zurich 查询。
+- Thun 4 查询直接 PSNR 为 IncEventGS／gray／supervised 4.331／18.545／18.448 dB，Town05 8 查询为 8.926／16.518／15.961 dB。已核对共同前缀与查询、场景权重、原始灰度、直接评分、计时和全零查询重用。第 13 页补入 224 同预算短窗和新 504 共同查询，三行论文原值与其他幻灯片均通过文件核验。 [共同查询归档](../results/ray_heads_1208/inceventgs/)
+- 224 短窗留出另建 96 条 Draftpaper 证据预览 `binding-packet-5b9c177ed6c04ee4ae4cf80aa9516197`，作者确认待处理。
+- GPU 0 运行 `epf-ray-single-budget-504`。单层 300×320 网格与双层 Plane 同为双源 192,000 高斯。CPU 已验证共享参数初值、同预算、单表面深度和梯度。验证走原短窗与 Zurich 门槛，冒烟只检查实现。

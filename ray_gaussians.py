@@ -8,7 +8,8 @@ from voxel_gaussians import haar_high_bands
 REFINED_HEADS = ('ray_depth', 'ray_joint')
 GRAY_HEADS = ('ray_gray', 'ray_joint')
 LAYER_HEADS = ('ray_surface', 'ray_plane', 'ray_depth', *GRAY_HEADS)
-RAY_HEADS = ('ray_heatmap', 'ray_frequency', *LAYER_HEADS)
+BUDGET_HEAD = 'ray_single_budget'
+RAY_HEADS = ('ray_heatmap', 'ray_frequency', BUDGET_HEAD, *LAYER_HEADS)
 
 
 def conv(cin, cout, stride=1):
@@ -108,13 +109,17 @@ class RayGaussians(nn.Module):
             depth = depth * (-.3 * front.tanh()).exp()
         if self.kind in GRAY_HEADS:
             gray_logits = F.pixel_shuffle(self.radiance(features).float(), 4)
-        grid = pixel_grid(h//2, w//2, k.device)
+        grid_h = h * 5 // 8 if self.kind == BUDGET_HEAD else h // 2
+        grid_w = w // 2
+        grid = pixel_grid(grid_h, grid_w, k.device)
         if self.kind == 'ray_frequency':
             desc, shift, residual = self.frequency_decoder(features, views)
         with torch.autocast(k.device.type, enabled=False):
             features = features.float()
             if self.kind != 'ray_frequency':
                 logits = F.pixel_shuffle(self.detector(features), 2)
+                if self.kind == BUDGET_HEAD:
+                    logits = F.interpolate(logits, (grid_h, grid_w), mode='bilinear', align_corners=False)
                 weights = logits.softmax(1).permute(0, 2, 3, 1)
                 offsets = k.new_tensor([[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]])
                 uv = grid + (weights @ offsets) / k.new_tensor([w, h])
@@ -132,8 +137,12 @@ class RayGaussians(nn.Module):
             prior = F.grid_sample(gray_logits, 2*uv-1, align_corners=False, padding_mode='border')
             color = color + prior.flatten(2).transpose(1, 2)
         quat = F.normalize(rotation + rotation.new_tensor([1., 0., 0., 0.]), dim=-1)
-        count = views * (h//2) * (w//2)
-        support = F.avg_pool2d(valid.float().reshape(-1, 1, h, w), 2).reshape(batch, count)
+        count = views * grid_h * grid_w
+        valid_raster = valid.float().reshape(-1, 1, h, w)
+        if self.kind == BUDGET_HEAD:
+            support = F.adaptive_avg_pool2d(valid_raster, (grid_h, grid_w)).reshape(batch, count)
+        else:
+            support = F.avg_pool2d(valid_raster, 2).reshape(batch, count)
         cloud = dict(centers=centers.reshape(batch, count, 3),
                     scales=(scale.clamp(-3, 3).exp()*size).reshape(batch, count, 3),
                     quats=quat.reshape(batch, count, 4), gray=color.sigmoid().reshape(batch, count, 1),

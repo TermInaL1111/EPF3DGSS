@@ -21,6 +21,7 @@ GROUPS = [
     ('严格留出 · 直接灰度', 'direct', 'IncEventGS'),
     ('严格留出 · 亮度校正', 'log_affine', 'IncEventGS'),
 ]
+RAY_LABELS = {'control': '八叉树', 'plane': '远平面', 'gray': '灰度', 'supervised': '联合监督'}
 
 
 def set_text(shape, text):
@@ -30,7 +31,8 @@ def set_text(shape, text):
         span.text = ''
 
 
-def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=None, layers=None):
+def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=None, layers=None,
+               native_ray=None, ray_common=None):
     table = slide.find('.//' + DRAWING + 'tbl')
     header, subheader, *old = table.findall(DRAWING + 'tr')
     direct_template, epf_template = map(deepcopy, old[:2])
@@ -48,12 +50,25 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
         groups.insert(2, ('短窗 · 预测源位姿', 'head', 'EPF 504 原头'))
     if layers is not None:
         groups.insert(3, ('短窗 · 随机初始化', 'layers', 'EPF 504 八叉树'))
+    if ray_common is not None or native_ray is not None:
+        groups = [group for group in groups if group[1] not in ('short', 'head')]
+    native_labels = {}
+    if native_ray is not None:
+        arms = [arm for arm in RAY_LABELS if arm in native_ray['arms']]
+        baseline = f'EPF 224 {RAY_LABELS[arms[0]]}'
+        native_labels = {baseline: arms[0], **{f'224 {RAY_LABELS[arm]}': arm for arm in arms[1:]}}
+        index = next(i for i, group in enumerate(groups) if group[1] == 'direct')
+        groups.insert(index, ('短窗 · 224 原生训练', 'native_ray', baseline))
     for protocol, key, baseline in groups:
         labels = list(EA3D_TABLE_2) if key == 'paper' else [baseline, '224', '504']
         if key == 'layers':
             labels = [baseline, '504 远表面', '504 远平面']
             if 'supervised' in layers['arms']:
                 labels.extend(('504 灰度', '504 联合监督'))
+        if key == 'native_ray':
+            labels = list(native_labels)
+        if key in ('direct', 'log_affine') and ray_common is not None:
+            labels.extend(('504 灰度', '504 联合监督'))
         if key == 'short' and rgb is not None:
             labels.extend(('224（原损失）','504（原损失）'))
         if key == 'head':
@@ -78,6 +93,8 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                 if key == 'layers':
                     group = {label_name: layers['arms'][arm][domain]['scores']
                              for label_name,arm in zip(labels,('control','surface','plane','gray','supervised')[:len(labels)],strict=True)}
+                elif key == 'native_ray':
+                    group = {label: native_ray['arms'][arm][domain]['scores'] for label, arm in native_labels.items()}
                 elif key == 'head':
                     group = {baseline: head['holdout'][domain]['control'],
                              labels[1]: head['holdout'][domain]['pixel']}
@@ -97,6 +114,11 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                         assert strict['224']['inceventgs'] == strict['504']['inceventgs']
                         group = {'IncEventGS': strict['224']['inceventgs'],
                                  **{width: strict[width]['epf'] for width in ('224', '504')}}
+                    if ray_common is not None:
+                        current = ray_common['domains'][domain][key]
+                        assert all(abs(group['IncEventGS'][metric] - current['IncEventGS'][metric]) < .002
+                                   for metric in ('psnr', 'ssim', 'lpips_vgg'))
+                        group.update({'504 灰度': current['gray'], '504 联合监督': current['supervised']})
                 if label.endswith('（原损失）'):
                     group = {label: rgb['holdout'][domain][f'scores_{label[:3]}']}
                 values.extend(
@@ -121,18 +143,23 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
             frame.find('{*}xfrm/' + DRAWING + 'ext').set('cy', str(2*240000 + row_count*row_height))
 
 
-def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=None, layers=None):
+def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=None, layers=None,
+           native_ray=None, ray_common=None):
     if head is not None and (not head['selected'] or 'pixel' not in head):
         raise ValueError('The pixel-first head must pass validation before displaying holdout scores')
     if head224 is not None and (head is None or not head224['selected']
                                or 'pixel' not in head224 or head224['base_sha256'] != head['base_sha256']):
         raise ValueError('The 224 comparison requires matched 224 and 504 heads that passed validation')
+    if native_ray is not None and (not native_ray['selected_on_validation'] or not native_ray['arms']):
+        raise ValueError('Native ray holdout requires a head selected on validation')
+    if ray_common is not None and (strict_pixels is None or layers is None or ray_common['split'] != 'holdout'):
+        raise ValueError('The supplementary ray heads require matched future holdout queries')
     with ZipFile(deck) as source:
         slide = etree.fromstring(source.read(SLIDE))
         text = {
             'TextBox 3': '224 与 504 输入下的新视角合成',
-            'TextBox 5': '表 2   DSEC / EventScape（PSNR / SSIM / LPIPS）',
-            'TextBox 7': '论文三行引自 EA3D 表 2，DSEC 两视图、含图像监督，LPIPS 按原表。本地使用 VGG。',
+            'TextBox 5': '表 2   DSEC / EventScape（PSNR / SSIM / LPIPS，本地用 VGG）',
+            'TextBox 7': 'EA3D 表 2 · DSEC 静态双视图（间隔 50 帧）。E-NeRF／Event-3DGS 用事件与稀疏 RGB 逐场景优化，EA3D 用 RGB＋事件前馈。',
             'TextBox 8': '严格留出仅用未见序列。DSEC Thun 4 个未来查询，EventScape 8 个。亮度校正仅用于评分。',
             'TextBox 9': '短窗与留出使用各自的高斯头。504 由对应 224 权重续训 12k 步。',
         }
@@ -149,13 +176,16 @@ def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=
             if head224 is None or layers['selected_on_validation'] != 'plane':
                 raise ValueError('Expected the paired 224/504 table and validated far-plane choice')
             text['TextBox 9'] = '短窗用标定内参，DSEC 21 窗、EventScape 463 窗。随机初始化组用预测位姿，各训 12k。'
+        if ray_common is not None:
+            text['TextBox 8'] = '共同未来帧用拟合前缀源朝向配准。DSEC Thun 4 查询，EventScape Town05 两段共 8 查询。'
+            text['TextBox 9'] = '短窗用左事件、标定源内参和预测源位姿。DSEC 21 窗、EventScape 463 窗，各头训练 12k。'
         for shape in slide.findall('.//{*}sp'):
             name = shape.find('.//{*}cNvPr').get('name')
             if name in text:
                 set_text(shape, text.pop(name))
         if text:
             raise ValueError(f'Slide layout changed. Missing shapes: {list(text)}')
-        table_rows(slide, data, rgb, head, head224, strict_pixels, layers)
+        table_rows(slide, data, rgb, head, head224, strict_pixels, layers, native_ray, ray_common)
         with ZipFile(output, 'w') as result:
             for member in source.infolist():
                 result.writestr(member, etree.tostring(slide, encoding='UTF-8', xml_declaration=True)
@@ -171,6 +201,8 @@ if __name__ == '__main__':
     parser.add_argument('--head224-holdout-audit',type=Path)
     parser.add_argument('--strict-pixel-audit',type=Path)
     parser.add_argument('--layers-holdout',type=Path)
+    parser.add_argument('--native-ray-holdout', type=Path)
+    parser.add_argument('--ray-common-holdout', type=Path)
     args = parser.parse_args()
     if args.deck.resolve() == args.output.resolve():
         parser.error('Use a separate output file')
@@ -179,4 +211,6 @@ if __name__ == '__main__':
     head224 = json.loads(args.head224_holdout_audit.read_text()) if args.head224_holdout_audit else None
     strict = json.loads(args.strict_pixel_audit.read_text()) if args.strict_pixel_audit else None
     layers = json.loads(args.layers_holdout.read_text()) if args.layers_holdout else None
-    update(args.deck, json.loads(args.results.read_text()), args.output, rgb, head, head224, strict, layers)
+    native = json.loads(args.native_ray_holdout.read_text()) if args.native_ray_holdout else None
+    common = json.loads(args.ray_common_holdout.read_text()) if args.ray_common_holdout else None
+    update(args.deck, json.loads(args.results.read_text()), args.output, rgb, head, head224, strict, layers, native, common)

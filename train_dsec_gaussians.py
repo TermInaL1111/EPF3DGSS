@@ -23,7 +23,7 @@ from event_field import EventField
 from image_metrics import PerceptualMetrics, gray_metrics, gray_photometric_oracle, masked_source_raster_metrics
 from query_rasters import write_query_rasters
 from octree_allocation import ALLOCATION_MODES
-from ray_gaussians import GRAY_HEADS, RAY_HEADS
+from ray_gaussians import GRAY_HEADS, LAYER_HEADS, RAY_HEADS
 from voxel_gaussians import (EVENT_APPEARANCE_HEAD, FEATURE_READOUT_HEAD, FREQUENCY_HEAD, FREQUENCY_RESIDUAL_HEAD, LEAF_POSITION_HEAD,
                              MULTISCALE_FREQUENCY_HEAD, PIXEL_ATTRIBUTES_HEAD, SOURCE_RASTER_HEAD, SPARSE_CONTEXT_HEAD,
                              SUBPIXEL_HEAD, SURFACE_SUBPIXEL_HEAD,
@@ -60,6 +60,43 @@ def render_attribute_controls(cloud, query, intrinsics, target):
         'half_scale': render(scaled, query, intrinsics),
         'target_color_half_scale': render({**scaled, 'gray': colors}, query, intrinsics),
     }
+
+
+def ray_view_controls(cloud, query, intrinsics, source_intrinsics, source_poses, source_gray, valid_gray):
+    """Render one source at a time and replace only the colors with supported source labels."""
+    height, width = source_gray.shape[-2:]
+    views = len(source_poses)
+    layers = ((height // 2) * (width // 2), (height // 4) * (width // 4))
+    assert cloud['centers'].shape[1] == views * sum(layers)
+    ownership = torch.cat([
+        torch.arange(views, device=query.device).repeat_interleave(count) for count in layers
+    ])
+    positions = source_poses[ownership]
+    local = (positions[:, :3, :3].transpose(1, 2) @
+             (cloud['centers'][0].float() - positions[:, :3, 3]).unsqueeze(-1)).squeeze(-1)
+    projected = (source_intrinsics[ownership] @ local.unsqueeze(-1)).squeeze(-1)
+    pixels = projected[:, :2] / projected[:, 2:3].clamp_min(1e-6)
+    limits = projected.new_tensor((width, height))
+    coordinates = (pixels + .5) / limits * 2 - 1
+    colors = cloud['gray'].clone()
+    labeled = 0
+    for view in range(views):
+        owned = ownership == view
+        grid = coordinates[owned][None, None]
+        samples = F.grid_sample(source_gray[None, view:view+1], grid, align_corners=False)[0, 0, 0]
+        support = F.grid_sample(valid_gray[None, view:view+1].float(), grid, align_corners=False)[0, 0, 0]
+        observed = (support > .999) & (local[owned, 2] > 0)
+        colors[0, owned, 0] = torch.where(observed, samples, colors[0, owned, 0])
+        labeled += int(observed.sum())
+    variants = {'aligned_source_color': {**cloud, 'gray': colors},
+                'half_axes': {**cloud, 'scales': cloud['scales'] * .5}}
+    for view in range(views):
+        variants[f'source_{view}'] = {**cloud, 'opacity': cloud['opacity'] * (ownership == view)}
+    images, coverage = {}, {}
+    for key, variant in variants.items():
+        images[key], alpha = render(variant, query, intrinsics, return_alpha=True)
+        coverage[key] = float((alpha >= .5).float().mean())
+    return images, coverage, labeled / len(ownership)
 
 
 def sample_source_color(centers, source_poses, intrinsics, source_gray):
@@ -467,9 +504,9 @@ def run(args, data, checkpoint, test, dsec_train=()):
             image,alpha = render(cloud,query,render_k,return_alpha=True)
             alpha_loss = -alpha.float().clamp(1e-5, 1).log().mean()
             coverage = dict(coverage or {}, ray_alpha_loss=alpha_loss)
-        elif args.source_camera_control:
+        elif args.source_camera_control or (args.ray_view_controls and render_controls is not None):
             image,alpha = render(cloud,query,render_k,return_alpha=True)
-            coverage = dict(alpha_mean=float(alpha.mean()),
+            coverage = dict(coverage or {}, alpha_mean=float(alpha.mean()),
                             alpha_covered_fraction=float((alpha>=.5).float().mean()))
             if 'fitted_intrinsics' in cloud:
                 coverage.update(geometry_audit(cloud,depth,ki,poses,query,k))
@@ -477,7 +514,22 @@ def run(args, data, checkpoint, test, dsec_train=()):
             image = render(cloud,query,render_k)
         if feature_control is not None:
             feature_control['image'] = render(feature_control.pop('cloud'), query, render_k)
-        if render_controls is not None:
+        if render_controls is not None and args.ray_view_controls:
+            label, valid = (tensor.cuda() for tensor in aligned_source_gray(*item))
+            source_pose = poses[0].clone()
+            source_pose[1, :3, :3] = cloud['rotation'][0]
+            source_pose[1, :3, 3] = cloud['translation'][0]
+            height, width = label.shape[-2:]
+            source_k = ki[0].float().clone()
+            factor = source_k.new_tensor([width / image_size[1], height / image_size[0]])
+            source_k[:, :2, :2] *= factor[None, :, None]
+            source_k[:, :2, 2] = (source_k[:, :2, 2] + .5) * factor - .5
+            images, support, labeled = ray_view_controls(
+                cloud, query, render_k, source_k, source_pose, label, valid)
+            render_controls.update(images)
+            coverage.update({f'{name}_alpha_covered_fraction': fraction for name, fraction in support.items()})
+            coverage['aligned_gray_gaussian_fraction'] = labeled
+        elif render_controls is not None:
             render_controls.update(render_attribute_controls(cloud,query,render_k,gray/255))
             if args.render_source_color:
                 source_pose,source_k,source_gray = (torch.as_tensor(x,device=image.device,dtype=torch.float32)
@@ -639,7 +691,7 @@ def run(args, data, checkpoint, test, dsec_train=()):
                                                           model.log_metric_scale.exp())
                 variants += [(key,False,None) for key in refinements]
             for key,empty,source_control in variants:
-                render_controls = {} if args.render_attribute_controls and key == 'matched' else None
+                render_controls = {} if (args.render_attribute_controls or args.ray_view_controls) and key == 'matched' else None
                 feature_control = {} if feature_donor is not None or args.feature_resolution else None
                 raster_control = (dict(preview=domain_preview) if report_raster and
                                   key in ('matched', 'zero') else None)
@@ -682,11 +734,14 @@ def run(args, data, checkpoint, test, dsec_train=()):
                         scores[name] = {'psnr': float(ctrl_psnr[0]), 'ssim': float(ctrl_ssim[0])}
                         if args.lpips:
                             scores[name].update(perceptual(estimate,gray))
+                        if raster_dir is not None and args.ray_view_controls:
+                            metric_rasters[name] = estimate
                         control_preview.append(estimate[0])
                     row['render_attribute_controls'] = scores
-                    if index == 0:
+                    if index == 0 or (args.ray_view_controls and domain_preview):
                         panel = torch.cat(control_preview,dim=1).clamp(0,1).mul(255).round().byte().cpu().numpy()
-                        if not cv2.imwrite(str(args.out/f'attribute_controls_{label}.png'),panel):
+                        suffix = f'{label}_{domain}' if args.ray_view_controls else label
+                        if not cv2.imwrite(str(args.out/f'attribute_controls_{suffix}.png'),panel):
                             raise OSError('Could not save rendering control preview')
                 if index == 0 or domain_preview:
                     if not preview:
@@ -922,8 +977,8 @@ def main(args):
         raise ValueError('Fixed Gaussian pyramid requires the 504 visibility head')
     if args.report_source_raster and not (
             frozen_validation and args.report_source_depth and args.init_head and args.target_offset == 4
-            and args.known_source_intrinsics
-            and args.head in ('octree_pixel_visibility_only', SOURCE_RASTER_HEAD, EVENT_APPEARANCE_HEAD)):
+            and (args.known_source_intrinsics or args.reference_sources)
+            and args.head in ('octree_pixel_visibility_only', SOURCE_RASTER_HEAD, EVENT_APPEARANCE_HEAD, *GRAY_HEADS)):
         raise ValueError('Source raster diagnostics require frozen mixed validation with known intrinsics')
     if args.source_raster_only and (
             not args.init_head or not args.steps or not args.validation_only or not args.known_source_intrinsics
@@ -1064,6 +1119,10 @@ def main(args):
         raise ValueError('Metric-boundary comparison requires a frozen render head with known intrinsics')
     if args.render_attribute_controls and (args.steps or not args.init_head or not args.known_source_intrinsics):
         raise ValueError('Rendering controls require a frozen render head with known intrinsics')
+    if args.ray_view_controls and not (frozen_validation and args.init_head and args.head in LAYER_HEADS
+                                       and args.target_offset == 4 and args.dsec_temporal_cameras
+                                       and args.eventscape_cameras and args.lpips):
+        raise ValueError('Ray-view controls require a frozen two-layer head and fixed mixed validation')
     if args.render_source_color and (not args.render_attribute_controls
                                      or not (args.dsec_temporal_cameras or args.eventscape_cameras)):
         raise ValueError('Source-color control requires the rendering diagnostic with temporal cameras')
@@ -1216,7 +1275,7 @@ def main(args):
             config.pop(key)
     if args.test_window is None:
         config.pop('test_window')
-    for key in ('appearance_control','validation_only','render_attribute_controls','render_source_color',
+    for key in ('appearance_control','validation_only','render_attribute_controls','render_source_color','ray_view_controls',
                 'event_detail_control','report_source_depth','report_source_raster','leaf_allocation_study',
                 'save_query_rasters'):
         if not config[key]:
@@ -1330,6 +1389,8 @@ if __name__=='__main__':
                         help='Retain lossless target, real-event and zero-event grayscale rasters for frozen evaluation')
     parser.add_argument('--render-attribute-controls',action='store_true',
                         help='Diagnose target-color oracle and half-scale footprint on evenly sampled test windows')
+    parser.add_argument('--ray-view-controls', action='store_true',
+                        help='On fixed validation windows, isolate each ray source, footprint and aligned source color')
     parser.add_argument('--render-source-color',action='store_true',
                         help='Also diagnose copying gray from calibrated source images')
     parser.add_argument('--event-source-intensity',type=Path,

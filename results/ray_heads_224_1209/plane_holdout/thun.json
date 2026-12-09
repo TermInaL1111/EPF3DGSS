@@ -1,0 +1,915 @@
+{
+  "method": "epf",
+  "weights_sha256": "368b66a6369224270e780965b41cdc3c7b44671d4e7ab2be3308d27f67053820",
+  "camera_manifest_sha256": "5f0911c21e03848e8288bf5ec51a2c1ece4c4c6d8add8f55619434add0007d72",
+  "metrics": {
+    "epf_predicted": {
+      "psnr": 15.981985569000244,
+      "ssim": 0.6799886723359426,
+      "lpips_vgg": 0.6457497924566269,
+      "lpips_alex": 0.614596351981163,
+      "mean_alpha": 0.9900346547365189,
+      "low_fraction": 6.591796955035534e-05,
+      "low_mse": 9.36458704359211e-07,
+      "covered_mse": 0.026133477532615263
+    },
+    "epf_reference": {
+      "psnr": 16.74225918451945,
+      "ssim": 0.6834552784760793,
+      "lpips_vgg": 0.6333193431297938,
+      "lpips_alex": 0.5734645972649256,
+      "mean_alpha": 0.9875706930955251,
+      "low_fraction": 0.001359592087586255,
+      "low_mse": 2.4158433575394156e-05,
+      "covered_mse": 0.02210311288945377
+    },
+    "epf_zero": {
+      "psnr": 9.357863903045654,
+      "ssim": 0.41526790545322,
+      "lpips_vgg": 0.7076066086689631,
+      "lpips_alex": 0.7793322404225668,
+      "mean_alpha": 0.7371723279356956,
+      "low_fraction": 0.23077256990169795,
+      "low_mse": 0.03474468155328244,
+      "covered_mse": 0.08640522106240194
+    }
+  },
+  "results": [
+    {
+      "sequence": "thun_00_a",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 12,
+      "target_offset": 10,
+      "source_displacement_m": 17.965813020921633,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 18.13460922241211,
+          "ssim": 0.7489750981330872,
+          "lpips_vgg": 0.6315967440605164,
+          "lpips_alex": 0.5751479864120483,
+          "mean_alpha": 0.9965475797653198,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.015365233644843102
+        },
+        "epf_reference": {
+          "psnr": 18.14244270324707,
+          "ssim": 0.7422065138816833,
+          "lpips_vgg": 0.6233682632446289,
+          "lpips_alex": 0.5524768233299255,
+          "mean_alpha": 0.9884760975837708,
+          "low_fraction": 0.0017675781855359674,
+          "low_mse": 4.726533734356053e-05,
+          "covered_mse": 0.015290279872715473
+        },
+        "epf_zero": {
+          "psnr": 9.155508041381836,
+          "ssim": 0.47115248441696167,
+          "lpips_vgg": 0.7014127373695374,
+          "lpips_alex": 0.7601173520088196,
+          "mean_alpha": 0.9957656860351562,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.12146446853876114
+        }
+      },
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.28738224506378174,
+          "delta1": 0.521744430065155,
+          "scale": 1.4056332111358643,
+          "unscaled_absrel": 0.34101206064224243,
+          "unscaled_delta1": 0.30385294556617737,
+          "point_absrel": 0.5400945544242859,
+          "point_inlier25": 0.3779035210609436,
+          "metric_point_absrel": 0.4415660798549652,
+          "source_displacement_m": 3.3715856075286865,
+          "displacement_absolute_error_m": 14.594226837158203,
+          "translation_error_m": 14.635518074035645,
+          "translation_direction_error_deg": 8.094368934631348,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.6190476190476191,
+          "pose_auc30": 0.7419354838709677
+        }
+      },
+      "depth_label_pixels": [
+        51415,
+        71582
+      ],
+      "depth_scored_pixels": [
+        51415,
+        71582
+      ],
+      "query_rasters": {
+        "file": "rasters_thun/thun_00_a__000002__000012.npz",
+        "sha256": "a951851b2ff9cc36e5df3fad1c1c6b2e9391358cf53f50716410d80abc52b244"
+      }
+    },
+    {
+      "sequence": "thun_00_a",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 27,
+      "target_offset": 25,
+      "source_displacement_m": 17.965813020921633,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.570810317993164,
+          "ssim": 0.6727457046508789,
+          "lpips_vgg": 0.6493946313858032,
+          "lpips_alex": 0.6489434838294983,
+          "mean_alpha": 0.9949005246162415,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.027728034183382988
+        },
+        "epf_reference": {
+          "psnr": 16.534799575805664,
+          "ssim": 0.6600196957588196,
+          "lpips_vgg": 0.6391221284866333,
+          "lpips_alex": 0.6138127446174622,
+          "mean_alpha": 0.9829052090644836,
+          "low_fraction": 0.001038411515764892,
+          "low_mse": 8.479616553813685e-06,
+          "covered_mse": 0.02220006473362446
+        },
+        "epf_zero": {
+          "psnr": 9.224592208862305,
+          "ssim": 0.47867268323898315,
+          "lpips_vgg": 0.7162683010101318,
+          "lpips_alex": 0.8137232065200806,
+          "mean_alpha": 0.984680712223053,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.11954759061336517
+        }
+      },
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.28738224506378174,
+          "delta1": 0.521744430065155,
+          "scale": 1.4056332111358643,
+          "unscaled_absrel": 0.34101206064224243,
+          "unscaled_delta1": 0.30385294556617737,
+          "point_absrel": 0.5400945544242859,
+          "point_inlier25": 0.3779035210609436,
+          "metric_point_absrel": 0.4415660798549652,
+          "source_displacement_m": 3.3715856075286865,
+          "displacement_absolute_error_m": 14.594226837158203,
+          "translation_error_m": 14.635518074035645,
+          "translation_direction_error_deg": 8.094368934631348,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.6190476190476191,
+          "pose_auc30": 0.7419354838709677
+        }
+      },
+      "depth_label_pixels": [
+        51415,
+        71582
+      ],
+      "depth_scored_pixels": [
+        51415,
+        71582
+      ],
+      "query_rasters": {
+        "file": "rasters_thun/thun_00_a__000002__000027.npz",
+        "sha256": "b7b07e14cd6f2362475b11d454ede1b441281d04d1b4902ce9040e1786dc04f4"
+      }
+    },
+    {
+      "sequence": "thun_00_a",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 42,
+      "target_offset": 40,
+      "source_displacement_m": 17.965813020921633,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.298561096191406,
+          "ssim": 0.6407732963562012,
+          "lpips_vgg": 0.6563794016838074,
+          "lpips_alex": 0.6439170241355896,
+          "mean_alpha": 0.9833127856254578,
+          "low_fraction": 0.00029622396687045693,
+          "low_mse": 2.3508084723289357e-06,
+          "covered_mse": 0.023447711020708084
+        },
+        "epf_reference": {
+          "psnr": 16.818723678588867,
+          "ssim": 0.6268998384475708,
+          "lpips_vgg": 0.6470159292221069,
+          "lpips_alex": 0.6306331753730774,
+          "mean_alpha": 0.9709371328353882,
+          "low_fraction": 0.008343099616467953,
+          "low_mse": 8.05872114142403e-05,
+          "covered_mse": 0.020722495391964912
+        },
+        "epf_zero": {
+          "psnr": 10.801515579223633,
+          "ssim": 0.44833195209503174,
+          "lpips_vgg": 0.7741524577140808,
+          "lpips_alex": 0.8909398913383484,
+          "mean_alpha": 0.8217328786849976,
+          "low_fraction": 0.006412760354578495,
+          "low_mse": 0.00015663878002669662,
+          "covered_mse": 0.08299069851636887
+        }
+      },
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.28738224506378174,
+          "delta1": 0.521744430065155,
+          "scale": 1.4056332111358643,
+          "unscaled_absrel": 0.34101206064224243,
+          "unscaled_delta1": 0.30385294556617737,
+          "point_absrel": 0.5400945544242859,
+          "point_inlier25": 0.3779035210609436,
+          "metric_point_absrel": 0.4415660798549652,
+          "source_displacement_m": 3.3715856075286865,
+          "displacement_absolute_error_m": 14.594226837158203,
+          "translation_error_m": 14.635518074035645,
+          "translation_direction_error_deg": 8.094368934631348,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.6190476190476191,
+          "pose_auc30": 0.7419354838709677
+        }
+      },
+      "depth_label_pixels": [
+        51415,
+        71582
+      ],
+      "depth_scored_pixels": [
+        51415,
+        71582
+      ],
+      "query_rasters": {
+        "file": "rasters_thun/thun_00_a__000002__000042.npz",
+        "sha256": "e71e9db05a0ccd6ec0a250cc5ca61a48a66cbda278aacd5799fabddaa77bc76f"
+      }
+    },
+    {
+      "sequence": "thun_00_a",
+      "sources": [
+        2,
+        52
+      ],
+      "target": 62,
+      "target_offset": 60,
+      "source_displacement_m": 17.965813020921633,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 13.983765602111816,
+          "ssim": 0.6591751575469971,
+          "lpips_vgg": 0.6484804153442383,
+          "lpips_alex": 0.6480286717414856,
+          "mean_alpha": 0.9741601943969727,
+          "low_fraction": 0.0002734375011641532,
+          "low_mse": 3.111534397248761e-06,
+          "covered_mse": 0.039956703782081604
+        },
+        "epf_reference": {
+          "psnr": 15.983399391174316,
+          "ssim": 0.7110514044761658,
+          "lpips_vgg": 0.6418429613113403,
+          "lpips_alex": 0.599934995174408,
+          "mean_alpha": 0.9947457313537598,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.025215065106749535
+        },
+        "epf_zero": {
+          "psnr": 7.674839019775391,
+          "ssim": 0.014037266373634338,
+          "lpips_vgg": 0.6797380447387695,
+          "lpips_alex": 0.7627305388450623,
+          "mean_alpha": 0.0,
+          "low_fraction": 1.0,
+          "low_mse": 0.17081113159656525,
+          "covered_mse": 0.0
+        }
+      },
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.28738224506378174,
+          "delta1": 0.521744430065155,
+          "scale": 1.4056332111358643,
+          "unscaled_absrel": 0.34101206064224243,
+          "unscaled_delta1": 0.30385294556617737,
+          "point_absrel": 0.5400945544242859,
+          "point_inlier25": 0.3779035210609436,
+          "metric_point_absrel": 0.4415660798549652,
+          "source_displacement_m": 3.3715856075286865,
+          "displacement_absolute_error_m": 14.594226837158203,
+          "translation_error_m": 14.635518074035645,
+          "translation_direction_error_deg": 8.094368934631348,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.6190476190476191,
+          "pose_auc30": 0.7419354838709677
+        }
+      },
+      "depth_label_pixels": [
+        51415,
+        71582
+      ],
+      "depth_scored_pixels": [
+        51415,
+        71582
+      ],
+      "query_rasters": {
+        "file": "rasters_thun/thun_00_a__000002__000062.npz",
+        "sha256": "a0acb4d30bffce9f5069831e87c66b895ce1d8cc6244feb30a1dd85106c53e85"
+      }
+    },
+    {
+      "sequence": "thun_00_a",
+      "sources": [
+        64,
+        114
+      ],
+      "target": 74,
+      "target_offset": 10,
+      "source_displacement_m": 17.12141172457156,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.477170944213867,
+          "ssim": 0.7113816738128662,
+          "lpips_vgg": 0.6448285579681396,
+          "lpips_alex": 0.5849853754043579,
+          "mean_alpha": 0.9970148205757141,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.02833237312734127
+        },
+        "epf_reference": {
+          "psnr": 17.90673065185547,
+          "ssim": 0.7162710428237915,
+          "lpips_vgg": 0.6267510652542114,
+          "lpips_alex": 0.533911943435669,
+          "mean_alpha": 0.9929250478744507,
+          "low_fraction": 0.0005078125395812094,
+          "low_mse": 0.00010333779937354848,
+          "covered_mse": 0.01608964428305626
+        },
+        "epf_zero": {
+          "psnr": 9.762906074523926,
+          "ssim": 0.501352071762085,
+          "lpips_vgg": 0.6876047253608704,
+          "lpips_alex": 0.7220292091369629,
+          "mean_alpha": 0.9958789348602295,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.10561107844114304
+        }
+      },
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.1992410123348236,
+          "delta1": 0.6979829668998718,
+          "scale": 1.1109986305236816,
+          "unscaled_absrel": 0.2095281481742859,
+          "unscaled_delta1": 0.6241492629051208,
+          "point_absrel": 0.35603082180023193,
+          "point_inlier25": 0.5443016290664673,
+          "metric_point_absrel": 0.37605950236320496,
+          "source_displacement_m": 1.6425236463546753,
+          "displacement_absolute_error_m": 15.478888511657715,
+          "translation_error_m": 15.506522178649902,
+          "translation_direction_error_deg": 10.010347366333008,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.42857142857142855,
+          "pose_auc30": 0.6451612903225806
+        }
+      },
+      "depth_label_pixels": [
+        73233,
+        71931
+      ],
+      "depth_scored_pixels": [
+        73233,
+        71931
+      ],
+      "query_rasters": {
+        "file": "rasters_thun/thun_00_a__000064__000074.npz",
+        "sha256": "bab8f4e45f9694cd6c25c50ce95bd26321940bdbeb23e58cdac6aa710ec8c751"
+      }
+    },
+    {
+      "sequence": "thun_00_a",
+      "sources": [
+        64,
+        114
+      ],
+      "target": 89,
+      "target_offset": 25,
+      "source_displacement_m": 17.12141172457156,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 15.092235565185547,
+          "ssim": 0.6938433647155762,
+          "lpips_vgg": 0.632398784160614,
+          "lpips_alex": 0.5921390652656555,
+          "mean_alpha": 0.9922735691070557,
+          "low_fraction": 0.00015624999650754035,
+          "low_mse": 5.4829142754897475e-06,
+          "covered_mse": 0.030952775850892067
+        },
+        "epf_reference": {
+          "psnr": 14.639939308166504,
+          "ssim": 0.6854471564292908,
+          "lpips_vgg": 0.6297543048858643,
+          "lpips_alex": 0.5527219176292419,
+          "mean_alpha": 0.9894406199455261,
+          "low_fraction": 0.00011718750465661287,
+          "low_mse": 1.5742749610581086e-06,
+          "covered_mse": 0.03435470163822174
+        },
+        "epf_zero": {
+          "psnr": 9.8851900100708,
+          "ssim": 0.5462724566459656,
+          "lpips_vgg": 0.7025105357170105,
+          "lpips_alex": 0.749123215675354,
+          "mean_alpha": 0.986050009727478,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.10267885774374008
+        }
+      },
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.1992410123348236,
+          "delta1": 0.6979829668998718,
+          "scale": 1.1109986305236816,
+          "unscaled_absrel": 0.2095281481742859,
+          "unscaled_delta1": 0.6241492629051208,
+          "point_absrel": 0.35603082180023193,
+          "point_inlier25": 0.5443016290664673,
+          "metric_point_absrel": 0.37605950236320496,
+          "source_displacement_m": 1.6425236463546753,
+          "displacement_absolute_error_m": 15.478888511657715,
+          "translation_error_m": 15.506522178649902,
+          "translation_direction_error_deg": 10.010347366333008,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.42857142857142855,
+          "pose_auc30": 0.6451612903225806
+        }
+      },
+      "depth_label_pixels": [
+        73233,
+        71931
+      ],
+      "depth_scored_pixels": [
+        73233,
+        71931
+      ],
+      "query_rasters": {
+        "file": "rasters_thun/thun_00_a__000064__000089.npz",
+        "sha256": "7f3b4f8123ca12315d3de9d89f11206ebbf0d3274b9e4a0943cb383d4bfa8ffd"
+      }
+    },
+    {
+      "sequence": "thun_00_a",
+      "sources": [
+        64,
+        114
+      ],
+      "target": 104,
+      "target_offset": 40,
+      "source_displacement_m": 17.12141172457156,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.879638671875,
+          "ssim": 0.6612212061882019,
+          "lpips_vgg": 0.6511558294296265,
+          "lpips_alex": 0.6455641984939575,
+          "mean_alpha": 0.9873030781745911,
+          "low_fraction": 6.510417006211355e-05,
+          "low_mse": 2.9224730724308756e-07,
+          "covered_mse": 0.0325111448764801
+        },
+        "epf_reference": {
+          "psnr": 14.0440673828125,
+          "ssim": 0.6507244110107422,
+          "lpips_vgg": 0.6502182483673096,
+          "lpips_alex": 0.6397401690483093,
+          "mean_alpha": 0.9849050045013428,
+          "low_fraction": 0.0008398437639698386,
+          "low_mse": 2.1847606603841996e-06,
+          "covered_mse": 0.03940661996603012
+        },
+        "epf_zero": {
+          "psnr": 10.43897533416748,
+          "ssim": 0.49496132135391235,
+          "lpips_vgg": 0.7553812265396118,
+          "lpips_alex": 0.8431909084320068,
+          "mean_alpha": 0.8279045224189758,
+          "low_fraction": 0.0011132812360301614,
+          "low_mse": 7.3363394221814815e-06,
+          "covered_mse": 0.09037895500659943
+        }
+      },
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.1992410123348236,
+          "delta1": 0.6979829668998718,
+          "scale": 1.1109986305236816,
+          "unscaled_absrel": 0.2095281481742859,
+          "unscaled_delta1": 0.6241492629051208,
+          "point_absrel": 0.35603082180023193,
+          "point_inlier25": 0.5443016290664673,
+          "metric_point_absrel": 0.37605950236320496,
+          "source_displacement_m": 1.6425236463546753,
+          "displacement_absolute_error_m": 15.478888511657715,
+          "translation_error_m": 15.506522178649902,
+          "translation_direction_error_deg": 10.010347366333008,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.42857142857142855,
+          "pose_auc30": 0.6451612903225806
+        }
+      },
+      "depth_label_pixels": [
+        73233,
+        71931
+      ],
+      "depth_scored_pixels": [
+        73233,
+        71931
+      ],
+      "query_rasters": {
+        "file": "rasters_thun/thun_00_a__000064__000104.npz",
+        "sha256": "e7671789abb300af557f07f7479e442c96a9f1be12a7a935e54c96d8ef5f723c"
+      }
+    },
+    {
+      "sequence": "thun_00_a",
+      "sources": [
+        64,
+        114
+      ],
+      "target": 124,
+      "target_offset": 60,
+      "source_displacement_m": 17.12141172457156,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 14.898056983947754,
+          "ssim": 0.6429609656333923,
+          "lpips_vgg": 0.6687963604927063,
+          "lpips_alex": 0.6905136108398438,
+          "mean_alpha": 0.9758931994438171,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.03237384557723999
+        },
+        "epf_reference": {
+          "psnr": 16.69410514831543,
+          "ssim": 0.6863908767700195,
+          "lpips_vgg": 0.6387515068054199,
+          "lpips_alex": 0.5970906019210815,
+          "mean_alpha": 0.9918200969696045,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.02140866592526436
+        },
+        "epf_zero": {
+          "psnr": 6.658185958862305,
+          "ssim": 0.012825842015445232,
+          "lpips_vgg": 0.6503300666809082,
+          "lpips_alex": 0.7510424256324768,
+          "mean_alpha": 0.0,
+          "low_fraction": 1.0,
+          "low_mse": 0.2158646136522293,
+          "covered_mse": 0.0
+        }
+      },
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.1992410123348236,
+          "delta1": 0.6979829668998718,
+          "scale": 1.1109986305236816,
+          "unscaled_absrel": 0.2095281481742859,
+          "unscaled_delta1": 0.6241492629051208,
+          "point_absrel": 0.35603082180023193,
+          "point_inlier25": 0.5443016290664673,
+          "metric_point_absrel": 0.37605950236320496,
+          "source_displacement_m": 1.6425236463546753,
+          "displacement_absolute_error_m": 15.478888511657715,
+          "translation_error_m": 15.506522178649902,
+          "translation_direction_error_deg": 10.010347366333008,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.42857142857142855,
+          "pose_auc30": 0.6451612903225806
+        }
+      },
+      "depth_label_pixels": [
+        73233,
+        71931
+      ],
+      "depth_scored_pixels": [
+        73233,
+        71931
+      ],
+      "query_rasters": {
+        "file": "rasters_thun/thun_00_a__000064__000124.npz",
+        "sha256": "f46d581d6334944204f9b445eebc749dda321142917307cebd1b04709fae7a80"
+      }
+    },
+    {
+      "sequence": "thun_00_a",
+      "sources": [
+        126,
+        176
+      ],
+      "target": 136,
+      "target_offset": 10,
+      "source_displacement_m": 15.561861114504191,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.261547088623047,
+          "ssim": 0.6871922612190247,
+          "lpips_vgg": 0.6331146359443665,
+          "lpips_alex": 0.5623819231987,
+          "mean_alpha": 0.9958335757255554,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.023650765419006348
+        },
+        "epf_reference": {
+          "psnr": 17.404926300048828,
+          "ssim": 0.6845753788948059,
+          "lpips_vgg": 0.6163544654846191,
+          "lpips_alex": 0.5081914663314819,
+          "mean_alpha": 0.9802396893501282,
+          "low_fraction": 0.0017968750325962901,
+          "low_mse": 1.0866750017157756e-05,
+          "covered_mse": 0.01816551759839058
+        },
+        "epf_zero": {
+          "psnr": 8.496986389160156,
+          "ssim": 0.45958447456359863,
+          "lpips_vgg": 0.7170286178588867,
+          "lpips_alex": 0.7457448244094849,
+          "mean_alpha": 0.9959723353385925,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.14135180413722992
+        }
+      },
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.14062437415122986,
+          "delta1": 0.7913009524345398,
+          "scale": 0.7985270023345947,
+          "unscaled_absrel": 0.3031929135322571,
+          "unscaled_delta1": 0.46235042810440063,
+          "point_absrel": 0.428669810295105,
+          "point_inlier25": 0.22116953134536743,
+          "metric_point_absrel": 0.34403282403945923,
+          "source_displacement_m": 0.21249473094940186,
+          "displacement_absolute_error_m": 15.349367141723633,
+          "translation_error_m": 15.689355850219727,
+          "translation_direction_error_deg": 126.55705261230469,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.0,
+          "pose_auc30": 0.0
+        }
+      },
+      "depth_label_pixels": [
+        68401,
+        40737
+      ],
+      "depth_scored_pixels": [
+        68401,
+        40737
+      ],
+      "query_rasters": {
+        "file": "rasters_thun/thun_00_a__000126__000136.npz",
+        "sha256": "69b61d855cee076bc313c0dbe694afc0f09b6b0d9d777b66703ab874521dfd24"
+      }
+    },
+    {
+      "sequence": "thun_00_a",
+      "sources": [
+        126,
+        176
+      ],
+      "target": 151,
+      "target_offset": 25,
+      "source_displacement_m": 15.561861114504191,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 17.62076759338379,
+          "ssim": 0.6899398565292358,
+          "lpips_vgg": 0.6377829909324646,
+          "lpips_alex": 0.5773240327835083,
+          "mean_alpha": 0.9954167008399963,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.0172951091080904
+        },
+        "epf_reference": {
+          "psnr": 17.785207748413086,
+          "ssim": 0.6804372668266296,
+          "lpips_vgg": 0.6161190867424011,
+          "lpips_alex": 0.520659863948822,
+          "mean_alpha": 0.9862378239631653,
+          "low_fraction": 0.0016992187593132257,
+          "low_mse": 3.437451960053295e-05,
+          "covered_mse": 0.016618121415376663
+        },
+        "epf_zero": {
+          "psnr": 8.86064624786377,
+          "ssim": 0.48197102546691895,
+          "lpips_vgg": 0.7086967825889587,
+          "lpips_alex": 0.7684981822967529,
+          "mean_alpha": 0.9874175190925598,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.1299976259469986
+        }
+      },
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.14062437415122986,
+          "delta1": 0.7913009524345398,
+          "scale": 0.7985270023345947,
+          "unscaled_absrel": 0.3031929135322571,
+          "unscaled_delta1": 0.46235042810440063,
+          "point_absrel": 0.428669810295105,
+          "point_inlier25": 0.22116953134536743,
+          "metric_point_absrel": 0.34403282403945923,
+          "source_displacement_m": 0.21249473094940186,
+          "displacement_absolute_error_m": 15.349367141723633,
+          "translation_error_m": 15.689355850219727,
+          "translation_direction_error_deg": 126.55705261230469,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.0,
+          "pose_auc30": 0.0
+        }
+      },
+      "depth_label_pixels": [
+        68401,
+        40737
+      ],
+      "depth_scored_pixels": [
+        68401,
+        40737
+      ],
+      "query_rasters": {
+        "file": "rasters_thun/thun_00_a__000126__000151.npz",
+        "sha256": "22df9da2cca45f827191379974085a1732794e976967b57ff02666ae9805f13d"
+      }
+    },
+    {
+      "sequence": "thun_00_a",
+      "sources": [
+        126,
+        176
+      ],
+      "target": 166,
+      "target_offset": 40,
+      "source_displacement_m": 15.561861114504191,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.976318359375,
+          "ssim": 0.6718510389328003,
+          "lpips_vgg": 0.642331063747406,
+          "lpips_alex": 0.5949482917785645,
+          "mean_alpha": 0.994296669960022,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.02006172016263008
+        },
+        "epf_reference": {
+          "psnr": 17.385150909423828,
+          "ssim": 0.6658902764320374,
+          "lpips_vgg": 0.6295607686042786,
+          "lpips_alex": 0.5608660578727722,
+          "mean_alpha": 0.9914916157722473,
+          "low_fraction": 0.00020507813314907253,
+          "low_mse": 1.2309329804338631e-06,
+          "covered_mse": 0.018258102238178253
+        },
+        "epf_zero": {
+          "psnr": 10.106647491455078,
+          "ssim": 0.44724977016448975,
+          "lpips_vgg": 0.737278938293457,
+          "lpips_alex": 0.8434368371963501,
+          "mean_alpha": 0.835088849067688,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.09757427126169205
+        }
+      },
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.14062437415122986,
+          "delta1": 0.7913009524345398,
+          "scale": 0.7985270023345947,
+          "unscaled_absrel": 0.3031929135322571,
+          "unscaled_delta1": 0.46235042810440063,
+          "point_absrel": 0.428669810295105,
+          "point_inlier25": 0.22116953134536743,
+          "metric_point_absrel": 0.34403282403945923,
+          "source_displacement_m": 0.21249473094940186,
+          "displacement_absolute_error_m": 15.349367141723633,
+          "translation_error_m": 15.689355850219727,
+          "translation_direction_error_deg": 126.55705261230469,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.0,
+          "pose_auc30": 0.0
+        }
+      },
+      "depth_label_pixels": [
+        68401,
+        40737
+      ],
+      "depth_scored_pixels": [
+        68401,
+        40737
+      ],
+      "query_rasters": {
+        "file": "rasters_thun/thun_00_a__000126__000166.npz",
+        "sha256": "23702909e81dbda0ed53e76efabdce93aa54487110a798d1097683cf73022c4a"
+      }
+    },
+    {
+      "sequence": "thun_00_a",
+      "sources": [
+        126,
+        176
+      ],
+      "target": 186,
+      "target_offset": 60,
+      "source_displacement_m": 15.561861114504191,
+      "scores": {
+        "epf_predicted": {
+          "psnr": 16.59034538269043,
+          "ssim": 0.6798044443130493,
+          "lpips_vgg": 0.652738094329834,
+          "lpips_alex": 0.6112625598907471,
+          "mean_alpha": 0.9934631586074829,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.021926313638687134
+        },
+        "epf_reference": {
+          "psnr": 17.567617416381836,
+          "ssim": 0.6915494799613953,
+          "lpips_vgg": 0.6409733891487122,
+          "lpips_alex": 0.5715354084968567,
+          "mean_alpha": 0.9967242479324341,
+          "low_fraction": 0.0,
+          "low_mse": 0.0,
+          "covered_mse": 0.01750807650387287
+        },
+        "epf_zero": {
+          "psnr": 11.228374481201172,
+          "ssim": 0.6268035173416138,
+          "lpips_vgg": 0.6608768701553345,
+          "lpips_alex": 0.7014102935791016,
+          "mean_alpha": 0.4155764877796173,
+          "low_fraction": 0.7617447972297668,
+          "low_mse": 0.03009645827114582,
+          "covered_mse": 0.04526730254292488
+        }
+      },
+      "metric_geometry": {
+        "epf_predicted": {
+          "absrel": 0.14062437415122986,
+          "delta1": 0.7913009524345398,
+          "scale": 0.7985270023345947,
+          "unscaled_absrel": 0.3031929135322571,
+          "unscaled_delta1": 0.46235042810440063,
+          "point_absrel": 0.428669810295105,
+          "point_inlier25": 0.22116953134536743,
+          "metric_point_absrel": 0.34403282403945923,
+          "source_displacement_m": 0.21249473094940186,
+          "displacement_absolute_error_m": 15.349367141723633,
+          "translation_error_m": 15.689355850219727,
+          "translation_direction_error_deg": 126.55705261230469,
+          "pose_auc3": 0.0,
+          "pose_auc20": 0.0,
+          "pose_auc30": 0.0
+        }
+      },
+      "depth_label_pixels": [
+        68401,
+        40737
+      ],
+      "depth_scored_pixels": [
+        68401,
+        40737
+      ],
+      "query_rasters": {
+        "file": "rasters_thun/thun_00_a__000126__000186.npz",
+        "sha256": "9e0a768dfe9ce25c2b3e28678cf3ad3d98a21139db55378831bd3a80cb35e301"
+      }
+    }
+  ]
+}

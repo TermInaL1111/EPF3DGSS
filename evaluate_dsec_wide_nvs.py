@@ -374,6 +374,8 @@ def evaluate(args):
     build = epf_renderer(args) if args.method == 'epf' else evggs_renderer(args)
     if args.report_coverage and args.method != 'epf':
         raise ValueError('Coverage requires EPF renderer')
+    if args.save_alpha_rasters and not (args.report_coverage and args.save_query_rasters):
+        raise ValueError('Alpha export requires coverage reporting and query raster export')
     perceptual = PerceptualMetrics('cuda')
     rows = []
     if args.save_query_rasters:
@@ -461,9 +463,12 @@ def evaluate(args):
                                target_offset=offset, source_displacement_m=source_displacement,
                                scores=scores, **metadata, **photometry)
                     if args.save_query_rasters:
+                        rasters = {'target': target, **images}
+                        if args.save_alpha_rasters:
+                            rasters.update({f'{key}_alpha': value for key, value in views.alpha.items()})
                         row['query_rasters'] = write_query_rasters(
                             args.save_query_rasters, f'{name}__{frames[0]:06d}__{index:06d}',
-                            {'target': target, **images})
+                            rasters)
                     rows.append(row)
                     if args.preview and len(rows) == 1:
                         panel = torch.cat([target[0], *(img[0] for img in images.values())], dim=-1)
@@ -522,6 +527,7 @@ if __name__ == '__main__':
     parser.add_argument('--geometry-controls', action='store_true',
                         help='Also isolate pose components, source depth and source depth scale')
     parser.add_argument('--report-coverage', action='store_true', help='Report EPF alpha and split total MSE at alpha 0.5')
+    parser.add_argument('--save-alpha-rasters', action='store_true', help='Include EPF alpha in the lossless query arrays')
     parser.add_argument('--report-source-geometry', action='store_true',
                         help='Score predicted source depth, point map and relative pose on fixed labels')
     readouts = parser.add_mutually_exclusive_group()
