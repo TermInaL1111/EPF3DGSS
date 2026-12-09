@@ -702,3 +702,7 @@
 - 固定验证逐窗复算了同像素及 ±2 像素范围内的目标强边缘响应。504 supervised 的局部同向梯度为 DSEC／EventScape 真值强度的 28.0%／37.5%。只换参考源位姿为 29.5%／39.0%。EventScape 只替换可用源灰度后的局部值为 49.5%。 [逐窗与栅格哈希](../results/ray_heads_1208/attribute_validation/edge_support.json)
 - 在源时刻之间累加的真实左事件与同坐标灰度变化同号率为 83.6%／85.1%。新增同起点、等 12k 预算的事件亮度监督和对照，在 GPU 1 终评与层交换后接续。两个源时刻共享事件建出的高斯地图。两域均报告真实与全零事件的归一化亮度变化误差。 [传感器复算](../results/ray_heads_1208/attribute_validation/event_contrast.json) · [训练入口](../scripts/run_ray_event_contrast.sh)
 - 两项灰度诊断已生成 Draftpaper 26 条证据预览 `binding-packet-4bc93a1fbe264893aec5a36b425cb059`，待对应批次确认。
+
+## 2026-12-09 粗体素回注终点与逐视图候选
+
+- 跨视图和等容量逐视图两组均完成 12k。真实外推为 13.729／14.323 dB，逐视图组比原 504 supervised 提高 .443 dB。原跨视图候选止于验证。逐视图组按同一主线验证门槛单独进入严格留出，后续实验沿用 GPU 1 队列。参考相机＋远视差组完成 12k，实际训练覆盖与近视差组相同的 765 个锚点，外推 13.518 dB。 [复算、训练日志及预览](../results/ray_research_504_1209/README.md)
