@@ -3,6 +3,7 @@
 import argparse
 from hashlib import file_digest
 import json
+from math import isfinite
 from pathlib import Path
 from statistics import fmean
 
@@ -40,11 +41,73 @@ def reload(root, arm):
     print(arm, 'reload verified', flush=True)
 
 
+def verify_design(root, study, configs, updates):
+    allowed_changes = {'out'} | ({'dsec_span_queries', 'train_reference_gauge'} if study == 'queries' else {'head'})
+    shared = None
+    result = {}
+    if study == 'queries':
+        manifest_path = root / 'query_pairs.json'
+        manifest = read(manifest_path)
+        assert manifest['split'] == 'train' and manifest['event_window_us'] == 50000
+        cohorts = manifest['sequences']
+        assert not set(cohorts) & set(manifest['excluded_sequences'])
+        result['query_manifest_sha256'] = digest(manifest_path)
+        result['manifest_anchors'] = sum(len(scene['anchors']) for scene in cohorts.values())
+    audit = {}
+    for label, config in configs.items():
+        rows = updates[label]
+        assert config['geometry'] == 'predicted' and config['known_source_intrinsics']
+        assert config['validation_only'] and config['image_size'] == 504 and config['steps'] == 12000
+        settings = {name: value for name, value in config.items() if name not in allowed_changes}
+        if shared is None:
+            shared = settings
+        assert settings == shared, f'{label}: settings beyond the declared intervention changed'
+        train, val = set(config['train']), set(config['val'])
+        assert train.isdisjoint(val)
+        if study == 'queries':
+            camera, query = label.split('_')
+            assert config['head'] == 'ray_joint' and config['dsec_span_queries'] == query
+            assert config['train_reference_gauge'] == (camera == 'reference')
+            assert config['dsec_span_replace'] and config['dsec_span_sources'] == 'varying'
+            assert digest(Path(config['dsec_span_training'])) == result['query_manifest_sha256']
+            seen = set()
+            replacements = 0
+            for row in rows:
+                if camera == 'reference':
+                    gauge = row['training_camera_gauge']
+                    assert isfinite(gauge) and gauge > 0
+                else:
+                    assert 'training_camera_gauge' not in row
+                sequence = row['sequence']
+                if not sequence.startswith('DSEC-span/'):
+                    assert sequence in train and 'target' not in row and 'sources' not in row
+                    continue
+                name, frame = sequence.removeprefix('DSEC-span/'), row['frame']
+                assert name in train
+                pair = cohorts[name]['anchors'][str(frame)]['query_pair']
+                assert 0 < pair['near'] < pair['source'] and 0 < pair['far'] < pair['source']
+                assert pair['near'] != pair['far'] and pair['near_degrees'] < pair['far_degrees']
+                assert row['sources'] == [frame, frame + pair['source']] and row['target'] == frame + pair[query]
+                seen.add((name, frame))
+                replacements += 1
+            assert replacements > 0
+            audit[label] = dict(updates=len(rows), paired_updates=replacements, distinct_anchors=len(seen))
+        else:
+            expected = 'ray_joint_feedback' if label == 'feedback' else 'ray_joint_feedback_spatial'
+            assert config['head'] == expected and not config.get('dsec_span_training')
+            assert all(row['sequence'] in train for row in rows)
+            coverages = [row['feedback_coverage'] for row in rows]
+            assert all(0 <= value <= 1 for value in coverages) and max(coverages) > 0
+            audit[label] = dict(updates=len(rows), mean_feedback_coverage=fmean(coverages))
+    return result | {'arms': audit}
+
+
 def summarize(root, study):
     labels = (('predicted_near', 'predicted_far', 'reference_near', 'reference_far')
               if study == 'queries' else ('spatial_control', 'feedback'))
     validation_keys = wide_keys = schedule = None
     training = {}
+    configs = {}
     summary = {}
     short_indexes, wide_indexes = {}, {}
     camera_path = root.parent / 'dsec_wide_nvs/cameras.json'
@@ -76,6 +139,7 @@ def summarize(root, study):
         assert validation_keys == identity and wide_keys == queries
         if label != 'supervised':
             assert schedule == order
+            configs[label] = read(arm / 'config.json')
         training[label] = updates
         weight_hash = digest(arm / 'step_012000.pt')
         assert wide_report['weights_sha256'] == weight_hash
@@ -98,6 +162,7 @@ def summarize(root, study):
                         'translation_direction_error_deg', 'pose_auc20'):
                 row[area][key] = fmean(r['metric_geometry']['epf_predicted'][key] for r in windows)
         summary[label] = row
+    design = verify_design(root, study, configs, training)
     if study == 'queries':
         for view in ('near', 'far'):
             assert keys(training[f'predicted_{view}'], ('target',)) == keys(training[f'reference_{view}'], ('target',))
@@ -133,7 +198,7 @@ def summarize(root, study):
             for domain, cohort in cohorts.items():
                 paired[name][domain] = compare(indexes[candidate], indexes[reference], cohort)
     report = dict(arms=summary, effects_db=effects, deltas_from_supervised_db=baseline_deltas, selected=selected,
-                  camera_manifest_sha256=camera_hash,
+                  camera_manifest_sha256=camera_hash, training_design=design,
                   paired_psnr=dict(bootstrap_unit='sequence', draws=10000, seed=1203, comparisons=paired))
     temporary.write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
     temporary.replace(root / f'{study}.json')
