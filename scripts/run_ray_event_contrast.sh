@@ -58,11 +58,13 @@ assert any(a['loss'] != b['loss'] for a, b in zip(*rows, strict=True))
 PY
     for mode in control normalized; do
         folder="$work/contrast_${mode}_train"
-        fit "$folder" "$base" --steps 12000 --save-every 4000 --val-limit 144 "${loss[@]}" --source-event-contrast "$mode"
+        fit "$folder" "$base" --steps 12000 --save-every 4000 --val-limit 144 "${loss[@]}" \
+            --source-event-contrast "$mode" --save-query-rasters
         if [[ ! -s "$folder/wide.json" ]]; then
             python -u evaluate_dsec_wide_nvs.py epf "$EPF_DSEC" "$camera" "$deps/fast-feature-fields" \
                 "$folder/step_012000.pt" "$folder/wide.json" --assets "$EPF_ASSETS" --report-source-geometry \
-                --report-coverage --preview "$folder/wide.png" --sequences zurich_city_01_{a,b,c,d,e,f}
+                --report-coverage --preview "$folder/wide.png" --sequences zurich_city_01_{a,b,c,d,e,f} \
+                --save-query-rasters "$folder/rasters_wide"
         fi
     done
     python scripts/audit_ray_research_504.py contrast "$work"

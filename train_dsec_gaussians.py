@@ -684,7 +684,7 @@ def run(args, data, checkpoint, test, dsec_train=()):
         previewed = set()
         report_raster = args.report_source_raster or (args.source_raster_weight and not args.source_raster_only)
         raster_dir = None
-        if args.save_query_rasters:
+        if args.save_query_rasters and (not args.steps or label == f'{args.steps:06}'):
             raster_dir = args.out / f'rasters_{label}'
             raster_dir.mkdir()
         for index,item in enumerate(windows):
@@ -1038,8 +1038,8 @@ def main(args):
             args.ray_alpha_weight and not (args.head in ('ray_joint', DETAIL_HEAD, *FEEDBACK_HEADS)
                                            and args.validation_only and args.steps)):
         raise ValueError('Coverage supervision requires joint ray training')
-    if args.save_query_rasters and (args.steps or not args.init_head):
-        raise ValueError('Query raster export requires a frozen evaluation checkpoint')
+    if args.save_query_rasters and (not args.init_head or (args.steps and not args.source_event_contrast)):
+        raise ValueError('Query raster export requires a frozen evaluation or the source contrast terminal validation')
     if args.fixed_gs_pyramid and (args.image_size != 504 or args.head != 'octree_pixel_visibility_only'):
         raise ValueError('Fixed Gaussian pyramid requires the 504 visibility head')
     if args.report_source_raster and not (
@@ -1473,7 +1473,7 @@ if __name__=='__main__':
     parser.add_argument('--test-window', action='append', nargs=2, metavar=('SEQUENCE', 'START'),
                         help='Replay explicitly selected frozen held-out windows')
     parser.add_argument('--save-query-rasters', action='store_true',
-                        help='Retain lossless target, real-event and zero-event grayscale rasters for frozen evaluation')
+                        help='Retain lossless target, real-event and zero-event rasters in evaluation or terminal validation')
     parser.add_argument('--render-attribute-controls',action='store_true',
                         help='Diagnose target-color oracle and half-scale footprint on evenly sampled test windows')
     parser.add_argument('--ray-view-controls', action='store_true',

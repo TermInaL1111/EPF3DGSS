@@ -7,6 +7,7 @@ from math import isfinite
 from pathlib import Path
 from statistics import fmean
 
+from audit_nvs_holdout_rasters import verify_rasters
 from audit_validation_event_gain import compare, index
 
 
@@ -128,6 +129,7 @@ def summarize(root, study):
     training = {}
     configs = {}
     contrast_roster = None
+    raster_targets = {}
     summary = {}
     short_indexes, wide_indexes = {}, {}
     camera_path = root.parent / 'dsec_wide_nvs/cameras.json'
@@ -170,6 +172,14 @@ def summarize(root, study):
             if contrast_roster is None:
                 contrast_roster = real
             assert contrast_roster == real == zero and all(isinstance(h, str) and len(h) == 64 for _, _, h in real)
+            for key, window in zip(short_indexes[label], short, strict=True):
+                modes = {mode: dict(psnr=window[f'{mode}_psnr']) for mode in ('matched', 'zero')}
+                target = verify_rasters(arm, window, modes, (480, 640))
+                assert raster_targets.setdefault(('short', key), target) == target
+            for key, window in zip(wide_indexes[label], wide, strict=True):
+                target = verify_rasters(arm, window, window['scores'], (480, 640))
+                assert raster_targets.setdefault(('wide', key), target) == target
+            row['validation_rasters'] = {'directory': str(arm), 'short': len(short), 'wide': len(wide)}
         for domain in ('dsec', 'eventscape'):
             windows = [r for r in short if r['sequence'].startswith('Town') == (domain == 'eventscape')]
             assert len(windows) == (27 if domain == 'dsec' else 117), keys(short[:4], ('sequence',))
