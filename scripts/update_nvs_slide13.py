@@ -43,6 +43,8 @@ CONTINUATION_LABELS = {
 
 def set_text(shape, text):
     spans = shape.findall('.//' + DRAWING + 't')
+    if ''.join(span.text or '' for span in spans) == text:
+        return
     spans[0].text = text
     for span in spans[1:]:
         span.text = ''
@@ -53,8 +55,16 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
     table = slide.find('.//' + DRAWING + 'tbl')
     header, subheader, *old = table.findall(DRAWING + 'tr')
     direct_template, epf_template = map(deepcopy, old[:2])
+    previous_rows = {}
+    previous_group = ''
     for row in old:
+        cells = row.findall(DRAWING + 'tc')
+        group, method = (''.join(node.text or '' for node in cell.findall('.//' + DRAWING + 't'))
+                         for cell in cells[:2])
+        previous_group = group or previous_group
+        previous_rows[previous_group, method] = row
         table.remove(row)
+    previous_body_height = max(int(row.get('h')) for row in old)
     header.set('h', '240000')
     subheader.set('h', '240000')
     row_height = 170000 if head224 is not None else (
@@ -103,7 +113,10 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                 labels.extend(('224 原头', '224 像素属性'))
         for label in labels:
             row_count += 1
-            row = deepcopy(direct_template if label == baseline else epf_template)
+            method = label if key == 'paper' or label == baseline else f'EPF {label}'
+            previous = previous_rows.get((protocol, method))
+            base_row = previous if previous is not None else (direct_template if label == baseline else epf_template)
+            row = deepcopy(base_row)
             row.set('h', str(row_height))
             cells = row.findall(DRAWING + 'tc')
             cells[0].attrib.clear()
@@ -111,7 +124,7 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                 cells[0].set('rowSpan', str(len(labels)))
             else:
                 cells[0].set('vMerge', '1')
-            values = [protocol if label == baseline else '', label if key == 'paper' or label == baseline else f'EPF {label}']
+            values = [protocol if label == baseline else '', method]
             for domain in ('dsec', 'eventscape'):
                 if key == 'paper':
                     values.extend(EA3D_TABLE_2[label] if domain == 'dsec' else ['—'] * 3)
@@ -155,14 +168,9 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                 )
             for cell, value in zip(cells, values, strict=True):
                 body = cell.find(DRAWING + 'txBody')
-                for paragraph in body.findall(DRAWING + 'p')[1:]:
-                    body.remove(paragraph)
-                for props in body.findall('.//' + DRAWING + 'rPr'):
-                    props.set('sz', '840' if layers is not None else ('1030' if head224 is not None else '1100'))
-                if head224 is not None:
-                    props = cell.find(DRAWING + 'tcPr')
-                    props.set('marT', '3000')
-                    props.set('marB', '3000')
+                if previous is None:
+                    for paragraph in body.findall(DRAWING + 'p')[1:]:
+                        body.remove(paragraph)
                 set_text(cell, value)
             table.append(row)
     for frame in slide.findall('.//{*}graphicFrame'):
@@ -175,6 +183,11 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                 row_height = min(row_height, (caption_top - top - 2 * 240000 - 35000) // row_count)
                 for row in table.findall(DRAWING + 'tr')[2:]:
                     row.set('h', str(row_height))
+                    if row_height < previous_body_height:
+                        for props in row.findall('.//' + DRAWING + 'rPr'):
+                            if props.get('sz'):
+                                size = int(props.get('sz'))
+                                props.set('sz', str(round(size * row_height / previous_body_height)))
             frame.find('{*}xfrm/' + DRAWING + 'ext').set('cy', str(2*240000 + row_count*row_height))
 
 
