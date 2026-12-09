@@ -9,12 +9,28 @@ tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 python - "$tmp" <<'PYMERGE'
 import sys,json
+from hashlib import sha256
 from pathlib import Path
 r=Path('results/ray_heads_1208')
 d=json.loads((r/'holdout/scores.json').read_text())
 for arm in ('gray','supervised'):
     assert arm in json.loads((r/'refine/refine_selection.json').read_text())['ordered']
     d['arms'][arm]=json.loads((r/f'refine/{arm}.holdout.json').read_text())['arms'][arm]
+for arm, dirname in (('single_budget', 'equal_budget'), ('detail', 'detail')):
+    archive = r / dirname
+    holdout = archive / 'holdout.json'
+    if not holdout.is_file():
+        continue
+    checksums = {str(Path(name)): hash_ for hash_, name in
+                 (line.split(maxsplit=1) for line in (archive / 'archive.sha256').read_text().splitlines())}
+    for file in ('validation.json', 'holdout.json'):
+        assert sha256((archive / file).read_bytes()).hexdigest() == checksums[file]
+    validation = json.loads((archive / 'validation.json').read_text())
+    selected = validation[arm]['selected'] if arm == 'single_budget' else validation['selected']
+    weight = (validation[arm] if arm == 'single_budget' else validation['arms'][arm])['sha256']
+    scores = json.loads(holdout.read_text())['arms'][arm]
+    assert selected and scores['weight_sha256'] == weight
+    d['arms'][arm] = scores
 Path(sys.argv[1]).write_text(json.dumps(d))
 PYMERGE
 new_rows=()

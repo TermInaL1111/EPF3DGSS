@@ -22,6 +22,15 @@ GROUPS = [
     ('严格留出 · 亮度校正', 'log_affine', 'IncEventGS'),
 ]
 RAY_LABELS = {'control': '八叉树', 'plane': '远平面', 'gray': '灰度', 'supervised': '联合监督'}
+LAYER_LABELS = {
+    'control': 'EPF 504 八叉树',
+    'surface': '504 远表面',
+    'plane': '504 远平面',
+    'gray': '504 灰度',
+    'supervised': '504 联合监督',
+    'single_budget': '504 等数单层',
+    'detail': '504 灰度细节',
+}
 
 
 def set_text(shape, text):
@@ -44,6 +53,7 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
         180000 if head is not None else (190000 if rgb is not None else 220000))
     if layers is not None:
         row_height = 134000 if "supervised" in layers["arms"] else 146000
+    layer_arms = {label: arm for arm, label in LAYER_LABELS.items() if layers is not None and arm in layers['arms']}
     row_count = 0
     groups = list(GROUPS)
     if head is not None:
@@ -62,9 +72,8 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
     for protocol, key, baseline in groups:
         labels = list(EA3D_TABLE_2) if key == 'paper' else [baseline, '224', '504']
         if key == 'layers':
-            labels = [baseline, '504 远表面', '504 远平面']
-            if 'supervised' in layers['arms']:
-                labels.extend(('504 灰度', '504 联合监督'))
+            labels = list(layer_arms)
+            assert labels[0] == baseline
         if key == 'native_ray':
             labels = list(native_labels)
         if key in ('direct', 'log_affine') and ray_common is not None:
@@ -91,8 +100,7 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                     values.extend(EA3D_TABLE_2[label] if domain == 'dsec' else ['—'] * 3)
                     continue
                 if key == 'layers':
-                    group = {label_name: layers['arms'][arm][domain]['scores']
-                             for label_name,arm in zip(labels,('control','surface','plane','gray','supervised')[:len(labels)],strict=True)}
+                    group = {label_name: layers['arms'][arm][domain]['scores'] for label_name, arm in layer_arms.items()}
                 elif key == 'native_ray':
                     group = {label: native_ray['arms'][arm][domain]['scores'] for label, arm in native_labels.items()}
                 elif key == 'head':
@@ -140,6 +148,14 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
             table.append(row)
     for frame in slide.findall('.//{*}graphicFrame'):
         if frame.find('.//' + DRAWING + 'tbl') is not None:
+            if layers is not None:
+                caption = next(shape for shape in slide.findall('.//{*}sp')
+                               if shape.find('.//{*}cNvPr').get('name') == 'TextBox 7')
+                top = int(frame.find('{*}xfrm/' + DRAWING + 'off').get('y'))
+                caption_top = int(caption.find('.//' + DRAWING + 'xfrm/' + DRAWING + 'off').get('y'))
+                row_height = min(row_height, (caption_top - top - 2 * 240000 - 35000) // row_count)
+                for row in table.findall(DRAWING + 'tr')[2:]:
+                    row.set('h', str(row_height))
             frame.find('{*}xfrm/' + DRAWING + 'ext').set('cy', str(2*240000 + row_count*row_height))
 
 
@@ -177,6 +193,7 @@ def update(deck, data, output, rgb=None, head=None, head224=None, strict_pixels=
                 raise ValueError('Expected the paired 224/504 table and validated far-plane choice')
             text['TextBox 9'] = '短窗用标定内参，DSEC 21 窗、EventScape 463 窗。随机初始化组用预测位姿，各训 12k。'
         if ray_common is not None:
+            text['TextBox 3'] = '504 主线的新视角合成与 224 对照'
             text['TextBox 8'] = '共同未来帧用拟合前缀源朝向配准。DSEC Thun 4 查询，EventScape Town05 两段共 8 查询。'
             text['TextBox 9'] = '短窗用左事件、标定源内参和预测源位姿。DSEC 21 窗、EventScape 463 窗，各头训练 12k。'
         for shape in slide.findall('.//{*}sp'):
