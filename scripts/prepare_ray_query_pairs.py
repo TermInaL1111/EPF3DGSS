@@ -46,7 +46,8 @@ def prepare(root, manifest, cameras):
                 sources = (0, offsets.index(span))
                 depths = [scene.depth(int(frame) + offsets[j], event=True)[8::16, 8::16] for j in sources]
                 candidates = []
-                for offset in (offset for source, offset in variants if source == span):
+                # Compare only interpolation targets so parallax does not also change query regime.
+                for offset in (offset for offset in offsets if 3 <= offset <= span - 3):
                     supports = [project_support(depth, rays, events[j], rgb[offsets.index(offset)], scene.rgb_k)
                                 for depth, j in zip(depths, sources, strict=True)]
                     usable = [angle for support, angle in supports if support >= .30]
@@ -64,7 +65,8 @@ def prepare(root, manifest, cameras):
     if not report['sequences']:
         raise ValueError('No training anchors have matched query pairs')
     report['parent_manifest_sha256'] = sha256(manifest.read_bytes()).hexdigest()
-    report['query_policy'] = 'minimum/maximum median ray angle over supported sources, >=30% projected frustum support'
+    report['query_policy'] = ('interpolation-only; minimum/maximum median ray angle over supported sources, '
+                              '>=30% projected frustum support')
     return report
 
 
