@@ -7,18 +7,21 @@ gpu=$2
 run=/data/userwj/epf-runs
 work="$run/ray_research_504_1209"
 deps=/data/userwj/projects/epf-deps
-weights="$work/${arm}_train/step_012000.pt"
-replay="$work/edge_validation/$arm"
+step=012000
 case "$arm:$gpu" in
     spatial_control:0) head=ray_joint_feedback_spatial ;;
     feedback:1) head=ray_joint_feedback ;;
+    control:0|color_edge:1) work="$run/ray_front_color_1210"; step=020000; head=ray_joint_feedback_spatial ;;
     *) exit 2 ;;
 esac
+weights="$work/${arm}_train/step_$step.pt"
+replay="$work/edge_validation/$arm"
 export CUDA_VISIBLE_DEVICES="$gpu"
 export PYTHONPATH="$PWD:$PWD/scripts:$PYTHONPATH:$deps/OctreeSplat:$deps/octree-cpu-deps"
 export TORCH_EXTENSIONS_DIR="$run/epf_render_attribute_extensions"
 exec 9>"$run/epf-gpu$gpu.lock"
 flock 9
+[[ -s "$weights" && -s "$work/${arm}_train/wide.json" ]]
 python -u train_dsec_gaussians.py "$EPF_DSEC" "$EPF_ASSETS" "$deps/fast-feature-fields" \
     "$run/eventscape_realm_20k/geometry/latest.pt" "$replay" \
     --eventscape-root /data/userwj/datasets/EventScape --eventscape-cameras "$run/eventscape_rgbd_cameras" \

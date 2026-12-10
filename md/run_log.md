@@ -711,3 +711,8 @@
 
 - 逐视图回注权重完成 21／463 短窗与 12 个固定 Thun 查询。DSEC／EventScape 真实 PSNR 为 20.397／18.866 dB，两域等权 19.631，484 窗等权 18.932。Thun 外推三帧为 15.911 dB。两域真实与全零均完成 CPU PSNR、SSIM、LPIPS-VGG／Alex 复算，逐窗指标、服务器浮点图路径及权重哈希入档。 [严格留出](../results/ray_research_504_1209/spatial_control/) · [配对区间](../results/ray_research_504_1209/spatial_control_paired.json)
 - 事件亮度联调修复了 DSEC 事件局部时间戳转全局时的 uint32 溢出及训练函数中的哈希名遮蔽。两次失败均只留下配置，已迁出原冒烟目录备查。保留同一输入、监督和 12k 预算，24 步和重载通过后启动完整对照。 [训练入口](../scripts/run_ray_event_contrast.sh)
+
+## 2026-12-10 两组 504 高斯头 20k 训练与终点复算
+- 从相同 spatial_control 权重启动同预算对照及近层颜色＋目标梯度监督。两组 24 步重载均通过，正式第零步 144 条逐窗记录逐项一致。GPU 0、1 各自的续训与终点验证使用同一设备锁依次运行。原始目录为 `/data/userwj/epf-runs/ray_front_color_1210`。
+- 终点两份栅格回放结束后运行 `python scripts/audit_ray_validation_tone.py /data/userwj/epf-runs validation_tone.json --front-color`，由同窗图像核验 PSNR，统计边缘及灰度，执行预先登记的门槛。 [两组权重和训练配置入口](../scripts/run_ray_front_color.sh)
+- 两组均达 20k，全部训练样本逐步一致。联合监督的 DSEC／EventScape／Zurich 外推 PSNR 分别为 19.169／19.964／13.725 dB，三项验证条件均未通过。真实和全零查询均按栅格哈希及 PSNR 复核。 [终点](../results/ray_front_color_1210/validation_tone.json)

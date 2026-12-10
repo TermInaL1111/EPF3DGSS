@@ -170,7 +170,8 @@ def table_rows(slide, data, rgb=None, head=None, head224=None, strict_pixels=Non
                 )
             if has_timing:
                 values.append(''.join(node.text or '' for node in cells[-1].findall(
-                    './/' + DRAWING + 't')) if previous is not None else '—')
+                    './/' + DRAWING + 't')) if previous is not None else (
+                    '2026-12-10' if key == 'continuations' and continuation_arms[label] == 'predicted_far' else '—'))
             for cell, value in zip(cells, values, strict=True):
                 body = cell.find(DRAWING + 'txBody')
                 if previous is None:
