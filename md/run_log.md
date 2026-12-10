@@ -716,3 +716,7 @@
 - 从相同 spatial_control 权重启动同预算对照及近层颜色＋目标梯度监督。两组 24 步重载均通过，正式第零步 144 条逐窗记录逐项一致。GPU 0、1 各自的续训与终点验证使用同一设备锁依次运行。原始目录为 `/data/userwj/epf-runs/ray_front_color_1210`。
 - 终点两份栅格回放结束后运行 `python scripts/audit_ray_validation_tone.py /data/userwj/epf-runs validation_tone.json --front-color`，由同窗图像核验 PSNR，统计边缘及灰度，执行预先登记的门槛。 [两组权重和训练配置入口](../scripts/run_ray_front_color.sh)
 - 两组均达 20k，全部训练样本逐步一致。联合监督的 DSEC／EventScape／Zurich 外推 PSNR 分别为 19.169／19.964／13.725 dB，三项验证条件均未通过。真实和全零查询均按栅格哈希及 PSNR 复核。 [终点](../results/ray_front_color_1210/validation_tone.json)
+
+## 12 月 10 日 · 空间回注与近远查询终点
+
+- 两组各 20k，固定验证与栅格归档均结束。训练清单的 3,797 步 DSEC 配对已逐步核验。远视差相对近视差在 Zurich 外推提高 .216 dB，DSEC 短窗相对起点下降 .164 dB，按预设规则止于验证。 [归档](../results/ray_spatial_queries_1210/) · [复算](../scripts/finish_spatial_queries.sh)
