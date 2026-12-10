@@ -170,6 +170,7 @@ class RayGaussians(nn.Module):
                 cloud[key] = torch.cat((cloud[key], back[key]), dim=1)
             cloud['gaussian_count'] = cloud['gaussian_count'] + back['centers'].shape[1]
         if gray_logits is not None and kwargs.get('return_source_raster'):
+            cloud['front_source_grid'] = (2 * uv.detach() - 1)
             cloud['source_raster_color'] = gray_logits.sigmoid().reshape(batch, views, h, w)
         if self.kind in REFINED_HEADS:
             cloud['render_depth'] = depth.reshape(batch, views, h, w)

@@ -635,6 +635,13 @@ def run(args, data, checkpoint, test, dsec_train=()):
             y_loss = residual.diff(dim=-2).masked_select(vertical).abs().sum() / vertical.sum().clamp_min(1)
             source_loss = color_loss + .25 * (x_loss + y_loss)
             coverage = dict(coverage or {}, aligned_source_pixels=int(valid.sum()))
+            if args.front_color_weight:
+                grid = cloud['front_source_grid'].float()
+                front_label = F.grid_sample(label[:, None].float(), grid, align_corners=False)[:, 0]
+                supported = F.grid_sample(valid[:, None].float(), grid, align_corners=False)[:, 0] > .999
+                front_gray = cloud['gray'][0, :front_label.numel(), 0].reshape_as(front_label)
+                front_loss = ((front_gray-front_label).abs()*supported).sum() / supported.sum().clamp_min(1)
+                coverage.update(front_color_loss=front_loss, front_color_samples=int(supported.sum()))
         if training and (args.source_view_weight or args.leaf_color_weight):
             queries,source_k,labels = (torch.as_tensor(x,device=image.device,dtype=torch.float32)
                                        for x in data[item[0]].source_supervision(item[1]))
@@ -894,6 +901,8 @@ def run(args, data, checkpoint, test, dsec_train=()):
                 loss = loss + .05 * train_coverage['source_event_contrast_loss']
             if source_loss is not None:
                 loss = loss + (args.source_view_weight + args.leaf_color_weight + args.source_raster_weight)*source_loss
+            if args.front_color_weight:
+                loss = loss + args.front_color_weight * train_coverage['front_color_loss']
             if teacher_loss is not None:
                 loss = loss + args.rgb_teacher_weight*teacher_loss
             perceptual_loss = None
@@ -914,6 +923,9 @@ def run(args, data, checkpoint, test, dsec_train=()):
             with (args.out/'train.jsonl').open('a') as stream:
                 row = dict(step=step, sequence=item[0], frame=item[1],
                            loss=float(loss.detach()), grad_norm=float(norm))
+                if args.front_color_weight:
+                    row.update(front_color_loss=float(train_coverage['front_color_loss'].detach()),
+                               front_color_samples=train_coverage['front_color_samples'])
                 if args.ray_alpha_weight:
                     row['ray_alpha_loss'] = float(train_coverage['ray_alpha_loss'].detach())
                 if args.dsec_span_training and item[0].startswith('DSEC-span/'):
@@ -1190,7 +1202,9 @@ def main(args):
         raise ValueError('RGB appearance distillation requires training with source-view supervision')
     if not 0 <= args.ssim_weight <= 1:
         raise ValueError('SSIM weight must be between 0 and 1')
-    for weight in (args.mse_weight,args.gradient_weight):
+    if args.front_color_weight and (args.head not in GRAY_HEADS or not args.source_raster_weight):
+        raise ValueError('Front color supervision requires aligned source labels and a ray gray head')
+    for weight in (args.mse_weight,args.gradient_weight,args.front_color_weight):
         if not np.isfinite(weight) or weight<0:
             raise ValueError('Photometric weights must be finite and nonnegative')
     if args.steps < 0 or args.val_limit < 1:
@@ -1334,7 +1348,7 @@ def main(args):
         config.pop('ray_alpha_weight')
     if not args.lpips_weight:
         config.pop('lpips_weight')
-    for key in ('mse_weight','gradient_weight','color_head_only','leaf_color_weight','leaf_position_only',
+    for key in ('mse_weight','gradient_weight','front_color_weight','color_head_only','leaf_color_weight','leaf_position_only',
                 'gaussian_adapter_only','feature_readout_only','exposure_only','source_raster_only','source_raster_weight',
                 'source_event_contrast'):
         if not config[key]:
@@ -1568,6 +1582,8 @@ if __name__=='__main__':
     parser.add_argument('--steps',type=int,default=500)
     parser.add_argument('--ssim-weight',type=float,default=.2)
     parser.add_argument('--mse-weight',type=float,default=0.)
+    parser.add_argument('--front-color-weight',type=float,default=0.,
+                        help='Supervise final front Gaussian intensity on supported source rays')
     parser.add_argument('--gradient-weight',type=float,default=0.)
     parser.add_argument('--save-every',type=int,default=0,
                         help='Also keep step_XXXXXX.pt every N optimizer steps')
