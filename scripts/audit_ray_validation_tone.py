@@ -10,7 +10,39 @@ import numpy as np
 from audit_ray_edge_support import compare, target_edges
 
 
-def audit(root, front_color=False):
+def spatial_query_schedule(work):
+    paths = [work / f'spatial_{policy}_train' for policy in ('near', 'far')]
+    configs = [json.loads((p/'config.json').read_bytes()) for p in paths]
+    manifest = Path(configs[0]['dsec_span_training']).read_bytes()
+    digest = hashlib.sha256(manifest).hexdigest()
+    anchors = json.loads(manifest)['sequences']
+    for config, policy in zip(configs, ('near','far'), strict=True):
+        assert config['dsec_span_training_sha256'] == digest and config['dsec_span_queries'] == policy
+        assert config['steps'] == 20000 and config['head'] == 'ray_joint_feedback_spatial'
+        assert not config.get('train_reference_gauge') and config['known_source_intrinsics']
+    if (work/'spatial_near.inputs.sha256').read_bytes() != (work/'spatial_far.inputs.sha256').read_bytes():
+        raise ValueError('Spatial query arms have different recorded input hashes')
+    initial = [json.loads((p/'val_000000.json').read_bytes()) for p in paths]
+    if len(initial[0]) != 144 or initial[0] != initial[1]:
+        raise ValueError('Spatial query arms have different initial validation scores')
+    rows = [[json.loads(line) for line in (p/'train.jsonl').read_text().splitlines()] for p in paths]
+    assert len(rows[0]) == len(rows[1]) == 20000
+    paired = 0
+    for step, (near, far) in enumerate(zip(*rows, strict=True), 1):
+        assert near['step'] == far['step'] == step
+        assert (near['sequence'], near['frame']) == (far['sequence'], far['frame'])
+        if near['sequence'].startswith('DSEC-span/'):
+            frame = near['frame']
+            pair = anchors[near['sequence'].split('/', 1)[1]]['anchors'][str(frame)]['query_pair']
+            assert near['sources'] == far['sources'] == [frame, frame + pair['source']]
+            assert near['target'] == frame + pair['near'] and far['target'] == frame + pair['far']
+            assert pair['near_degrees'] < pair['far_degrees']
+            paired += 1
+    assert paired > 0
+    return dict(steps=len(rows[0]), paired_dsec_steps=paired, manifest_sha256=digest)
+
+
+def audit(root, front_color=False, spatial_queries=False):
     reports = {}
     parent = root / 'ray_heads_1208'
     reports['supervised'] = (parent / 'attribute_validation/supervised/predicted/val_000000.json',
@@ -33,6 +65,18 @@ def audit(root, front_color=False):
                 digest = hashlib.file_digest(stream, 'sha256').hexdigest()
             if digest != json.loads((folder / 'wide.json').read_text())['weights_sha256']:
                 raise ValueError(f'Wide replay weight mismatch for {arm}')
+
+    if spatial_queries:
+        work = root / 'ray_spatial_queries_1210'
+        reports = {'spatial_control': reports['spatial_control']}
+        for arm in ('spatial_near','spatial_far'):
+            folder = work / f'{arm}_train'
+            reports[arm] = folder / 'val_020000.json', folder / 'wide.json'
+            with (folder/'step_020000.pt').open('rb') as stream:
+                digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+            if digest != json.loads((folder/'wide.json').read_bytes())['weights_sha256']:
+                raise ValueError(f'Wide replay weight mismatch for {arm}')
+        schedule = spatial_query_schedule(work)
 
     fixed = {}
     measurements = {}
@@ -103,6 +147,12 @@ def audit(root, front_color=False):
                       short_lpips_vgg=any(gain(group,'lpips_vgg') < 0 for group in domains),
                       short_edge=min(edges) >= 0 and max(edges) > 0)
         result.update(gate=checks, passed=all(checks.values()))
+    if spatial_queries:
+        far = summaries['spatial_far']
+        checks = {domain: far[domain]['matched']['psnr'] >= summaries['spatial_control'][domain]['matched']['psnr']
+                  for domain in ('dsec','eventscape')}
+        checks['extrapolation'] = far['zurich_extrap']['matched']['psnr'] > summaries['spatial_near']['zurich_extrap']['matched']['psnr']
+        result.update(gate=checks, passed=all(checks.values()), schedule=schedule)
     return result
 
 
@@ -110,7 +160,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('output', type=Path)
-    parser.add_argument('--front-color', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--spatial-queries', action='store_true')
+    mode.add_argument('--front-color', action='store_true')
     args = parser.parse_args()
-    result = audit(args.root, args.front_color)
+    result = audit(args.root, args.front_color, args.spatial_queries)
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n')

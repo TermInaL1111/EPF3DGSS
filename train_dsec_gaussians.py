@@ -1049,8 +1049,9 @@ def main(args):
             args.ray_alpha_weight and not (args.head in ('ray_joint', DETAIL_HEAD, *FEEDBACK_HEADS)
                                            and args.validation_only and args.steps)):
         raise ValueError('Coverage supervision requires joint ray training')
-    if args.save_query_rasters and (not args.init_head or (args.steps and not args.source_event_contrast)):
-        raise ValueError('Query raster export requires a frozen evaluation or the source contrast terminal validation')
+    spatial_query = args.head == 'ray_joint_feedback_spatial' and args.dsec_span_queries and not args.train_reference_gauge
+    if args.save_query_rasters and (not args.init_head or (args.steps and not (args.source_event_contrast or spatial_query))):
+        raise ValueError('Query raster export requires a frozen evaluation or a supported terminal validation')
     if args.fixed_gs_pyramid and (args.image_size != 504 or args.head != 'octree_pixel_visibility_only'):
         raise ValueError('Fixed Gaussian pyramid requires the 504 visibility head')
     if args.report_source_raster and not (
@@ -1165,7 +1166,7 @@ def main(args):
     if args.head in FEEDBACK_HEADS and (args.image_size != 504 or not args.init_head or not args.known_source_intrinsics
                                       or not args.dsec_temporal_cameras or not args.eventscape_cameras):
         raise ValueError('Coarse feedback training and short-window scoring use the 504 mixed temporal protocol')
-    ray_query_training = (args.head in GRAY_HEADS and args.head not in FEEDBACK_HEADS
+    ray_query_training = (args.head in GRAY_HEADS and (args.head not in FEEDBACK_HEADS or spatial_query)
                           and args.image_size == 504 and args.init_head and args.steps
                           and args.validation_only and args.geometry == 'predicted' and args.known_source_intrinsics
                           and args.target_offset == 4 and args.dsec_temporal_cameras and args.eventscape_cameras
