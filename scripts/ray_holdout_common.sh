@@ -4,7 +4,9 @@ holdout() (
     export CUDA_VISIBLE_DEVICES="$2"
     exec 9>"$run/epf-gpu$2.lock"
     flock 9
-    weight="$work/${arm}_train/step_012000.pt"
+    train_dir="$work/${arm}_train"
+    endpoint=$(python -c 'import json,sys; print("step_%06d.pt" % json.load(open(sys.argv[1]))["steps"])' "$train_dir/config.json")
+    weight="$train_dir/$endpoint"
     folder="$work/${arm}_holdout"
     sha256sum --status -c "$work/$arm.inputs.sha256"
     head=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["head"])' "$work/${arm}_train/config.json")

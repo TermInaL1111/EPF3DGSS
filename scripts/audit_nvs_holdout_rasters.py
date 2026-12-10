@@ -56,8 +56,9 @@ def audit(replay, work, control, candidate, wide_only=False, in_place=False, per
         arm_work = control_work if arm == control and control_work is not None else work
         original = arm_work / f'{arm}_holdout'
         folder = original if in_place else replay / arm
-        weight = arm_work / f'{arm}_train/step_012000.pt'
-        training = read(weight.with_name('config.json'))
+        train_dir = arm_work / f'{arm}_train'
+        training = read(train_dir / 'config.json')
+        weight = train_dir / f"step_{training['steps']:06d}.pt"
         assert all('thun_00_a' not in training[split] for split in ('train', 'val'))
         summary = {'weight_sha256': digest(weight)}
         if not wide_only:

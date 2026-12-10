@@ -62,3 +62,5 @@ project=/home/userwj/EPF3DGSS/draftpaper/event-only-pose-free-feed-forward-3d-ga
 | [504 Zurich 层交换验证](../../results/ray_heads_1208/layer_swap/summary.json) | 64 | `binding-packet-ef6a44abc2294e54a542a831527856b9` |
 
 逐视图批次绑定两域真实／全零短窗、两种均值和独立 Thun 外推。层交换批次绑定固定 Zurich 全窗与外推，不合并划分。
+
+504 近层颜色与目标梯度监督的 20k 同预算对照已生成独立预览，共 80 条，标识为 `binding-packet-f0723bac7aa547bea55d6e3295187912`。每项已核验源 JSON 定位和值，适用范围为固定验证，不含严格留出。本批等待作者确认。 [验证数据](../../results/ray_front_color_1210/validation_tone.json)
