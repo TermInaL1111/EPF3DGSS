@@ -15,15 +15,17 @@ INPUTS = ('config_sha256', 'timestamp_sha256', 'reference_pose_sha256', 'events_
           'resolution', 'upstream_fit_frames', 'source_event_window_ms', 'target_camera', 'source_policy')
 QUERY = ('target_frame', 'source_frames', 'target_seconds', 'source_seconds')
 MODELS = {'baseline_224': (224, None), 'supervised': (504, 'ray_joint'), 'gray': (504, 'ray_gray')}
+CONTINUATIONS = {'spatial_control': (504, 'ray_joint_feedback_spatial'),
+                 'predicted_far': (504, 'ray_joint')}
 
 
 def query_cohort(report):
     return [tuple(row[key] for key in QUERY) for row in report['rows']]
 
 
-def audit(baseline, run):
+def audit(baseline, run, models=MODELS):
     selected = {}
-    for label, (width, head) in MODELS.items():
+    for label, (width, head) in models.items():
         scenes, checkpoints = {}, set()
         for scene in SCENES:
             reference = json.loads((baseline / scene / 'results.json').read_bytes())
@@ -68,6 +70,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('baseline', type=Path)
     parser.add_argument('run', type=Path)
+    parser.add_argument('--continuations', action='store_true',
+                        help='Audit the two later 504 checkpoints that passed DSEC/EventScape validation')
     args = parser.parse_args()
-    metrics = audit(args.baseline, args.run)
+    metrics = audit(args.baseline, args.run, CONTINUATIONS if args.continuations else MODELS)
     (args.run / 'summary.json').write_text(json.dumps(metrics, indent=2, allow_nan=False) + '\n')

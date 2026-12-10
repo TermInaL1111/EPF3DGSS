@@ -1,0 +1,246 @@
+{
+  "queries_per_scene": 49,
+  "scene_count": 5,
+  "models": {
+    "spatial_control": {
+      "model_input_size": [
+        504,
+        378
+      ],
+      "head": "ray_joint_feedback_spatial",
+      "checkpoint_sha256": "ad081f50b33e5d1efdbe09eb33bcf45ea9845ea99df3a446cee6ed563ec58197",
+      "scenes": {
+        "room0": {
+          "scores": {
+            "direct_grayscale": {
+              "psnr": 7.723420571307747,
+              "ssim": 0.4451788645617816,
+              "lpips_alex": 0.6595820006059141,
+              "lpips_vgg": 0.5944924841121751
+            },
+            "log_affine_grayscale": {
+              "psnr": 13.857918855052374,
+              "ssim": 0.5782907787634401,
+              "lpips_alex": 0.7537411682459773,
+              "lpips_vgg": 0.6236526248406391
+            }
+          },
+          "sim3_ate_cm": 3.8762856931914893,
+          "forward_render_median_s": 0.16752648307010531,
+          "report_sha256": "9686a923cc436ad74497cd4f8ee1d5905ece1f4d2e4eb62cf66c85bed5898572"
+        },
+        "room2": {
+          "scores": {
+            "direct_grayscale": {
+              "psnr": 11.340914122912348,
+              "ssim": 0.5646898831639972,
+              "lpips_alex": 0.5651886013089394,
+              "lpips_vgg": 0.5405549966559118
+            },
+            "log_affine_grayscale": {
+              "psnr": 15.913736805718237,
+              "ssim": 0.6666804077673931,
+              "lpips_alex": 0.5240338274410793,
+              "lpips_vgg": 0.5251493016067816
+            }
+          },
+          "sim3_ate_cm": 1.7067599791761923,
+          "forward_render_median_s": 0.16700327908620238,
+          "report_sha256": "f1f539eb35d4bb0e557758fa1e5ce6aeaa0c164f945cf2210a61c36d22f3a9be"
+        },
+        "office0": {
+          "scores": {
+            "direct_grayscale": {
+              "psnr": 13.700947294429858,
+              "ssim": 0.6634411751007547,
+              "lpips_alex": 0.47503216838350104,
+              "lpips_vgg": 0.4813252541483665
+            },
+            "log_affine_grayscale": {
+              "psnr": 19.12895838541231,
+              "ssim": 0.7118967759365938,
+              "lpips_alex": 0.6254300146686788,
+              "lpips_vgg": 0.49282306493545064
+            }
+          },
+          "sim3_ate_cm": 6.536785887044616,
+          "forward_render_median_s": 0.16834934195503592,
+          "report_sha256": "79a74ab75cbd1dfd1b0623ecec154fdbda21a3ee245f7daa39198b1282a4d969"
+        },
+        "office2": {
+          "scores": {
+            "direct_grayscale": {
+              "psnr": 8.451104426870542,
+              "ssim": 0.487796493938991,
+              "lpips_alex": 0.6506788000768545,
+              "lpips_vgg": 0.6045715152000894
+            },
+            "log_affine_grayscale": {
+              "psnr": 12.38414527419326,
+              "ssim": 0.6362469378782778,
+              "lpips_alex": 0.6600643140929086,
+              "lpips_vgg": 0.6247848576428939
+            }
+          },
+          "sim3_ate_cm": 3.2715373789970053,
+          "forward_render_median_s": 0.16791266342625022,
+          "report_sha256": "58ddd35931cacb32fe144e508ab1f83c46f550682d9d5756068830a4d8d28354"
+        },
+        "office3": {
+          "scores": {
+            "direct_grayscale": {
+              "psnr": 10.120230032473195,
+              "ssim": 0.544580338560805,
+              "lpips_alex": 0.5924783811277273,
+              "lpips_vgg": 0.5589258999240642
+            },
+            "log_affine_grayscale": {
+              "psnr": 13.342342693906929,
+              "ssim": 0.6467355550551901,
+              "lpips_alex": 0.5841672432665922,
+              "lpips_vgg": 0.5553698685704446
+            }
+          },
+          "sim3_ate_cm": 2.548922854993043,
+          "forward_render_median_s": 0.1683439458720386,
+          "report_sha256": "b12b2d4c97b0bc0c26828253a531909b1f9d3c3eabc94251965ce6e62a7bf5f2"
+        }
+      },
+      "nvs_mean": {
+        "direct_grayscale": {
+          "psnr": 10.267323289598739,
+          "ssim": 0.541137351065266,
+          "lpips_alex": 0.5885919903005873,
+          "lpips_vgg": 0.5559740300081214
+        },
+        "log_affine_grayscale": {
+          "psnr": 14.925420402856622,
+          "ssim": 0.647970091080179,
+          "lpips_alex": 0.6294873135430472,
+          "lpips_vgg": 0.564355943519242
+        }
+      },
+      "sim3_ate_scene_mean_cm": 3.588058358680469
+    },
+    "predicted_far": {
+      "model_input_size": [
+        504,
+        378
+      ],
+      "head": "ray_joint",
+      "checkpoint_sha256": "851fde0287070612aab4fb564f327c361686b634e341ccf9ae5ead7428c8bd07",
+      "scenes": {
+        "room0": {
+          "scores": {
+            "direct_grayscale": {
+              "psnr": 8.10498078015386,
+              "ssim": 0.4658420201467008,
+              "lpips_alex": 0.6462599258033597,
+              "lpips_vgg": 0.5911484798606561
+            },
+            "log_affine_grayscale": {
+              "psnr": 13.861823916778851,
+              "ssim": 0.5783480320658002,
+              "lpips_alex": 0.7536263271253936,
+              "lpips_vgg": 0.6227584992136274
+            }
+          },
+          "sim3_ate_cm": 3.8762856931914893,
+          "forward_render_median_s": 0.12345004174858332,
+          "report_sha256": "22a8ec605578c14008a89fa8872c67d7cf7b6126d4ff984f0f6f1115de728fe6"
+        },
+        "room2": {
+          "scores": {
+            "direct_grayscale": {
+              "psnr": 11.852623881125936,
+              "ssim": 0.5911908295689797,
+              "lpips_alex": 0.5474475695162403,
+              "lpips_vgg": 0.5362629525515498
+            },
+            "log_affine_grayscale": {
+              "psnr": 15.731467122286697,
+              "ssim": 0.6639381659274198,
+              "lpips_alex": 0.5440726815437784,
+              "lpips_vgg": 0.522766751902444
+            }
+          },
+          "sim3_ate_cm": 1.7067599791761923,
+          "forward_render_median_s": 0.1230907216668129,
+          "report_sha256": "e25ffbeaf4b81301c2221bbefedb3a97f05d778ea0aca602f7e55cd8974d19ec"
+        },
+        "office0": {
+          "scores": {
+            "direct_grayscale": {
+              "psnr": 13.400747785762865,
+              "ssim": 0.6631703595725857,
+              "lpips_alex": 0.47118900746715314,
+              "lpips_vgg": 0.48250116134176446
+            },
+            "log_affine_grayscale": {
+              "psnr": 19.14324501294313,
+              "ssim": 0.7129030203332707,
+              "lpips_alex": 0.6187743058010023,
+              "lpips_vgg": 0.4894173583205865
+            }
+          },
+          "sim3_ate_cm": 6.536785887044616,
+          "forward_render_median_s": 0.12329581566154957,
+          "report_sha256": "75daa5849b7321dcf9524120de0ee73ae26956b65a2be959a863b285cbe99e98"
+        },
+        "office2": {
+          "scores": {
+            "direct_grayscale": {
+              "psnr": 9.220843645991112,
+              "ssim": 0.5297197559658362,
+              "lpips_alex": 0.6180528815911741,
+              "lpips_vgg": 0.6027581022710217
+            },
+            "log_affine_grayscale": {
+              "psnr": 12.623749463765122,
+              "ssim": 0.6415009145834007,
+              "lpips_alex": 0.5893358357098638,
+              "lpips_vgg": 0.597793445295217
+            }
+          },
+          "sim3_ate_cm": 3.2715373789970053,
+          "forward_render_median_s": 0.12392817717045546,
+          "report_sha256": "f32f4a6d335b67c3424d56f6a892feaf940958648f10c7a301a0650b8d1c12fc"
+        },
+        "office3": {
+          "scores": {
+            "direct_grayscale": {
+              "psnr": 10.87817129796865,
+              "ssim": 0.5742007019568462,
+              "lpips_alex": 0.577524506315893,
+              "lpips_vgg": 0.5575875603422826
+            },
+            "log_affine_grayscale": {
+              "psnr": 13.437523650637035,
+              "ssim": 0.6455746524187983,
+              "lpips_alex": 0.5698542728716013,
+              "lpips_vgg": 0.5508069006764159
+            }
+          },
+          "sim3_ate_cm": 2.548922854993043,
+          "forward_render_median_s": 0.12392019014805555,
+          "report_sha256": "bf00cd1831a82be47a6095cfb878e09b7d294ba57e9724676cb525800b000634"
+        }
+      },
+      "nvs_mean": {
+        "direct_grayscale": {
+          "psnr": 10.691473478200484,
+          "ssim": 0.5648247334421898,
+          "lpips_alex": 0.5720947781387641,
+          "lpips_vgg": 0.5540516512734549
+        },
+        "log_affine_grayscale": {
+          "psnr": 14.959561833282166,
+          "ssim": 0.6484529570657379,
+          "lpips_alex": 0.6151326846103279,
+          "lpips_vgg": 0.5567085910816582
+        }
+      },
+      "sim3_ate_scene_mean_cm": 3.588058358680469
+    }
+  }
+}
