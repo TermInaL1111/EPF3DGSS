@@ -111,7 +111,7 @@ def render(report):
             assert len(row)==len(head)
             out.append('|'+'|'.join('—' if z is None else f'{z:.4f}' if isinstance(z,float) else str(z) for z in row)+'|')
         out.append('')
-    out=['# 双分支终点结果','','[方法](method.md) · [预登记](protocol.md) · [训练审计](selection.json) · [逐场景数字](report.json) · 本地渲染对照见 `results/temporal_1220/index.html`','',
+    out=['# 双分支终点结果','','> **Replica 官方主表已更新。** 与 IncEventGS 比较请使用[官方相机插值、渲染和打分复评](inc_native_replica.md)。本页保留上轮本地诊断值，包括校正后 SSIM 和 LPIPS-VGG。TUM-VIE 四帧外推是自定义实验。另见[同图查询与时间路径复测](query_audit.md)。','','[方法](method.md) · [预登记](protocol.md) · [训练审计](selection.json) · [逐场景数字](report.json) · 本地渲染对照见 `results/temporal_1220/index.html`','',
          '## 五场景平均 PSNR（dB）','',
          '论文行来自 [SwiftEvGS 实验表](https://arxiv.org/html/2612.08153v1#S4) 的[逐场景记录](../1215_paper_review/swift_v1.csv)。本地结果逐场景一次拟合 log 灰度仿射，合并像素后转 dB，再等权平均。该校正使用目标图。论文输入、曝光和聚合未全部复现，直接差值只用于本地同协议结果。','']
     rows=[[a+'（论文）',*[r[d] for d in DATA]] for a,r in report['paper'].items()]

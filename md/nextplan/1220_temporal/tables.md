@@ -1,5 +1,7 @@
 # 双分支终点结果
 
+> **Replica 官方主表已更新。** 与 IncEventGS 比较请使用[官方相机插值、渲染和打分复评](inc_native_replica.md)。本页保留上轮本地诊断值，包括校正后 SSIM 和 LPIPS-VGG。TUM-VIE 四帧外推是自定义实验。另见[同图查询与时间路径复测](query_audit.md)。
+
 [方法](method.md) · [预登记](protocol.md) · [训练审计](selection.json) · [逐场景数字](report.json) · 本地渲染对照见 `results/temporal_1220/index.html`
 
 ## 五场景平均 PSNR（dB）

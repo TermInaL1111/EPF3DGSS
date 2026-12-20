@@ -1,5 +1,7 @@
 # EP³F 双分支时序实验结论
 
+> **Replica 官方主表已更新。** 与 IncEventGS 比较请使用[官方相机插值、渲染和打分复评](inc_native_replica.md)。本页保留上轮本地诊断值，包括校正后 SSIM 和 LPIPS-VGG。TUM-VIE 四帧外推是自定义实验。另见[同图查询与时间路径复测](query_audit.md)。
+
 2026-12-20，原分支 codex/dsec-long-training。两张 A40 分别完成 20,000 步 TartanAir 训练。每组 728,666 个可训练参数，共享冻结的 504 室内 12k 与同一 sharp 起点。40 份千步检查点、两套各六轮开发验证、20,000 对训练记录全部通过审计。两组终点各完成 Replica 五场景 245 帧、TUM-VIE 五序列 20 帧。两组 Replica 另各渲染 245 帧同地图的学习中点对照。没有测试时优化。
 
 [方法与文献依据](method.md) · [预先登记](protocol.md) · [全部表格](tables.md) · [逐场景分数](report.json) · [权重与训练审计](selection.json) · [原始流检查](input_audit.json) · [保存图像复算](raster_check.json)
