@@ -320,7 +320,7 @@ class EventDVLT(nn.Module):
         if calibrated_geometry is None:
             raw = n._decode(tokens,h,w,b,s,pos)
             # The published DVLT ray fit recovers poses up to scale.
-            poses, intrinsic = fit_scene_rays(raw, h, w, deterministic=coarse_feedback is not None)
+            poses, intrinsic = fit_scene_rays(raw, h, w, deterministic=coarse_feedback is not None or getattr(self, 'fixed_ray_seed', False))
             with torch.autocast('cuda', enabled=False):
                 relative = torch.linalg.solve(poses[:, :1], poses)
             fitted_intrinsics = intrinsic
