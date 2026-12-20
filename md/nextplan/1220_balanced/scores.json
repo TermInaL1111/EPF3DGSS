@@ -1,0 +1,621 @@
+{
+ "upstream": "28d070f5c5eff1c62869006741a1c794ef587c14",
+ "files": {
+  "main.py": "881e0267bdcb05b51b9571142134903b3950aa09cef608e5bf471922a0663ad6",
+  "README.md": "966cd6f002216eaf38a619078f1cb7366badb2fc62a12b1e69ef5fcaf7390803",
+  "metrics/event_nerf/auto_single.sh": "57f54aa4ca0e7796323f0f87b3ca9e52bcb72e08b8937dda93650c262c3878d0",
+  "metrics/event_nerf/comppsnr.py": "b2e138dd50acb30b53c741558c9b251674ce1873c1cf255c904c2f826a091d62",
+  "metrics/event_nerf/compssim.py": "cbb7c1abf4c03e28aaa49fdbdd194345aa0a88b37ca702573424ea2042b51589",
+  "metrics/event_nerf/complpips.py": "2e4940d43f70a59debc35ce5c4317d009079fd7a489a0fffd8be019c9bec47a5",
+  "metrics/event_nerf/grey2rgb.py": "6e604cab526b9935ff15d6b3cd948b81c6ebd3696d5e9e8eec075caffe5023ac"
+ },
+ "program": "b1e67e6cca521c49de0d6c9af00bf47f7b4354adb564a90c848ea5721886729c",
+ "mean": {
+  "sharp_linear": {
+   "psnr": 19.023794148829428,
+   "ssim": 0.5906838513673408,
+   "lpips": 0.5305337152918991,
+   "direct": 13.892880270917953
+  },
+  "sharp_direct": {
+   "psnr": 19.014663963070763,
+   "ssim": 0.5904652036120017,
+   "lpips": 0.5306821599298595,
+   "direct": 13.887944953858314
+  },
+  "graph_20k_linear": {
+   "psnr": 19.311800096156908,
+   "ssim": 0.5479492321835667,
+   "lpips": 0.5551754955126315,
+   "direct": 14.010095176378421
+  },
+  "graph_20k_direct": {
+   "psnr": 19.30374411658316,
+   "ssim": 0.5477869282455136,
+   "lpips": 0.5553097984012293,
+   "direct": 14.005499849643629
+  }
+ },
+ "rows": [
+  {
+   "scene": "room0",
+   "method": "sharp_linear",
+   "metrics": {
+    "psnr": 17.13990836185135,
+    "ssim": 0.49465193571685856,
+    "lpips": 0.6343200316234511,
+    "direct": 9.781431000592034
+   },
+   "output": {
+    "psnr": [
+     "[1.13530547 1.13530547 1.13530547] [1.08180395 1.08180395 1.08180395]",
+     "0.7044618756480379",
+     "9.781431000592034",
+     "8.542597309737785",
+     "17.13990836185135"
+    ],
+    "ssim": [
+     "0.49465193571685856"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.6343200316234511"
+    ]
+   },
+   "map_hash": "2601f31061d1e2e5e6501d19bf8e1528c9ef3018d49bc4288af8934be08f230a",
+   "render": "5430312656b3fdd2cb253ec09575db5bc7fa5ca59309ee0ea7da533d7d035cce"
+  },
+  {
+   "scene": "room2",
+   "method": "sharp_linear",
+   "metrics": {
+    "psnr": 17.46590018727314,
+    "ssim": 0.6228127896238221,
+    "lpips": 0.5227714491133787,
+    "direct": 12.911987986750189
+   },
+   "output": {
+    "psnr": [
+     "[0.9390602 0.9390602 0.9390602] [0.43743818 0.43743818 0.43743818]",
+     "3.5558767039016743",
+     "12.911987986750189",
+     "8.45125289755127",
+     "17.46590018727314"
+    ],
+    "ssim": [
+     "0.6228127896238221"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.5227714491133787"
+    ]
+   },
+   "map_hash": "b4833ce24e92a8b5a36895a4b419d390e1a5bf5426f2a4692adf1e3c9399331b",
+   "render": "9302e23a70f7af5b70219126d85a353866b55dcbfdbffc0b281c83fe07732639"
+  },
+  {
+   "scene": "office0",
+   "method": "sharp_linear",
+   "metrics": {
+    "psnr": 22.52266379891897,
+    "ssim": 0.6044594422868957,
+    "lpips": 0.4655505753293329,
+    "direct": 17.288752069208023
+   },
+   "output": {
+    "psnr": [
+     "[0.42925919 0.42925919 0.42925919] [-1.17053088 -1.17053088 -1.17053088]",
+     "8.587916006194698",
+     "17.288752069208023",
+     "14.245875792283565",
+     "22.52266379891897"
+    ],
+    "ssim": [
+     "0.6044594422868957"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.4655505753293329"
+    ]
+   },
+   "map_hash": "d3db58d460c41c50df71ddb47c31f141459e77e207184bf14ac95cc7ab270b8f",
+   "render": "8a911cda82ecc796f7288576220b6b992aadd33cbbfd240674f0899d49438880"
+  },
+  {
+   "scene": "office2",
+   "method": "sharp_linear",
+   "metrics": {
+    "psnr": 17.95786828072133,
+    "ssim": 0.6297213877554247,
+    "lpips": 0.5344830593284295,
+    "direct": 16.86912289642125
+   },
+   "output": {
+    "psnr": [
+     "[0.86836462 0.86836462 0.86836462] [-0.04060712 -0.04060712 -0.04060712]",
+     "8.460570356424618",
+     "16.86912289642125",
+     "9.230659579856411",
+     "17.95786828072133"
+    ],
+    "ssim": [
+     "0.6297213877554247"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.5344830593284295"
+    ]
+   },
+   "map_hash": "579ce7a9c9be5cda7d3c37b01ccf59dd8a1553063e8a293ca4889e6997a7e142",
+   "render": "e7962be571eb830f1ca968568285b215dec1aaa64ff7baf8076f243fb60de7a8"
+  },
+  {
+   "scene": "office3",
+   "method": "sharp_linear",
+   "metrics": {
+    "psnr": 20.032630115382347,
+    "ssim": 0.6017737014537028,
+    "lpips": 0.4955434610649031,
+    "direct": 12.61310740161827
+   },
+   "output": {
+    "psnr": [
+     "[1.23500425 1.23500425 1.23500425] [0.98097946 0.98097946 0.98097946]",
+     "3.973580484524933",
+     "12.61310740161827",
+     "11.208684088449917",
+     "20.032630115382347"
+    ],
+    "ssim": [
+     "0.6017737014537028"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.4955434610649031"
+    ]
+   },
+   "map_hash": "0b59f94ce9391c4ab14e52d1ac0e0976e4a47d03a3260bd39f0ac35d2a26ab2f",
+   "render": "8b771f767e4c8a350f99511be251a0528cd1591ed2a0fd78cb9a704ef98e64d9"
+  },
+  {
+   "scene": "room0",
+   "method": "sharp_direct",
+   "metrics": {
+    "psnr": 17.138569374679975,
+    "ssim": 0.49462086681383366,
+    "lpips": 0.6343377463671626,
+    "direct": 9.781405115230255
+   },
+   "output": {
+    "psnr": [
+     "[1.13516697 1.13516697 1.13516697] [1.08153665 1.08153665 1.08153665]",
+     "0.7044302108393303",
+     "9.781405115230255",
+     "8.541274288186374",
+     "17.138569374679975"
+    ],
+    "ssim": [
+     "0.49462086681383366"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.6343377463671626"
+    ]
+   },
+   "map_hash": "2601f31061d1e2e5e6501d19bf8e1528c9ef3018d49bc4288af8934be08f230a",
+   "render": "a894c343a5bf55250bd86da3b5027ded06d8784259ae19a0ff9284b5c94734e0"
+  },
+  {
+   "scene": "room2",
+   "method": "sharp_direct",
+   "metrics": {
+    "psnr": 17.468735188968516,
+    "ssim": 0.6230282276961474,
+    "lpips": 0.522763940752769,
+    "direct": 12.913584296107798
+   },
+   "output": {
+    "psnr": [
+     "[0.93970188 0.93970188 0.93970188] [0.43854253 0.43854253 0.43854253]",
+     "3.557374166726431",
+     "12.913584296107798",
+     "8.45439033490652",
+     "17.468735188968516"
+    ],
+    "ssim": [
+     "0.6230282276961474"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.522763940752769"
+    ]
+   },
+   "map_hash": "b4833ce24e92a8b5a36895a4b419d390e1a5bf5426f2a4692adf1e3c9399331b",
+   "render": "d7b4b6dbbbeaf7206151090c26d0e611327ffaf1de6ed87fa02361f0661c8ae8"
+  },
+  {
+   "scene": "office0",
+   "method": "sharp_direct",
+   "metrics": {
+    "psnr": 22.513676382892776,
+    "ssim": 0.6039479812254145,
+    "lpips": 0.46593437450272696,
+    "direct": 17.28220991782583
+   },
+   "output": {
+    "psnr": [
+     "[0.42898524 0.42898524 0.42898524] [-1.17104022 -1.17104022 -1.17104022]",
+     "8.583249649357285",
+     "17.28220991782583",
+     "14.238735600231063",
+     "22.513676382892776"
+    ],
+    "ssim": [
+     "0.6039479812254145"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.46593437450272696"
+    ]
+   },
+   "map_hash": "d3db58d460c41c50df71ddb47c31f141459e77e207184bf14ac95cc7ab270b8f",
+   "render": "5b3e23fb6a0ff5f4797d2e87850dc1aa5010984df351a279cb6d9d738e95b44e"
+  },
+  {
+   "scene": "office2",
+   "method": "sharp_direct",
+   "metrics": {
+    "psnr": 17.937596458287086,
+    "ssim": 0.6291851831400762,
+    "lpips": 0.5346962031053037,
+    "direct": 16.851797611917732
+   },
+   "output": {
+    "psnr": [
+     "[0.86763784 0.86763784 0.86763784] [-0.04147784 -0.04147784 -0.04147784]",
+     "8.440736148549469",
+     "16.851797611917732",
+     "9.210536040230913",
+     "17.937596458287086"
+    ],
+    "ssim": [
+     "0.6291851831400762"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.5346962031053037"
+    ]
+   },
+   "map_hash": "579ce7a9c9be5cda7d3c37b01ccf59dd8a1553063e8a293ca4889e6997a7e142",
+   "render": "c2f3a4ca2cf07f24c3f2b2dc536209166c804aee36073f6dfbb5f5d2ef311778"
+  },
+  {
+   "scene": "office3",
+   "method": "sharp_direct",
+   "metrics": {
+    "psnr": 20.014742410525468,
+    "ssim": 0.6015437591845366,
+    "lpips": 0.49567853492133473,
+    "direct": 12.610727828209958
+   },
+   "output": {
+    "psnr": [
+     "[1.23455595 1.23455595 1.23455595] [0.9801605 0.9801605 0.9801605]",
+     "3.9710706446893385",
+     "12.610727828209958",
+     "11.192021441531274",
+     "20.014742410525468"
+    ],
+    "ssim": [
+     "0.6015437591845366"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.49567853492133473"
+    ]
+   },
+   "map_hash": "0b59f94ce9391c4ab14e52d1ac0e0976e4a47d03a3260bd39f0ac35d2a26ab2f",
+   "render": "39df2d3c9bf9bda3ed80198d25952d9fcc81ea654f63cbc91dd3b8732597ee46"
+  },
+  {
+   "scene": "room0",
+   "method": "graph_20k_linear",
+   "metrics": {
+    "psnr": 17.380630441944295,
+    "ssim": 0.4230490181862342,
+    "lpips": 0.6668280825322989,
+    "direct": 9.636576843691078
+   },
+   "output": {
+    "psnr": [
+     "[0.85203539 0.85203539 0.85203539] [0.5814293 0.5814293 0.5814293]",
+     "0.6768583835092755",
+     "9.636576843691078",
+     "8.641400761998234",
+     "17.380630441944295"
+    ],
+    "ssim": [
+     "0.4230490181862342"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.6668280825322989"
+    ]
+   },
+   "map_hash": "0cb946557066d74b3142a4873cf3af1063740f93ef84827a1d921c3a6aace3dc",
+   "render": "084eee18fe126689666bff298f4e7d61da73be8f914c2852a9ec55ae789b157c"
+  },
+  {
+   "scene": "room2",
+   "method": "graph_20k_linear",
+   "metrics": {
+    "psnr": 17.701969599736028,
+    "ssim": 0.6009235645784589,
+    "lpips": 0.5593309001046785,
+    "direct": 13.898250102491701
+   },
+   "output": {
+    "psnr": [
+     "[0.69017223 0.69017223 0.69017223] [-0.08499964 -0.08499964 -0.08499964]",
+     "4.708944972839588",
+     "13.898250102491701",
+     "8.717037377719786",
+     "17.701969599736028"
+    ],
+    "ssim": [
+     "0.6009235645784589"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.5593309001046785"
+    ]
+   },
+   "map_hash": "e46b5047014698e0e198e70344491d04998f792ec3642bafe17fe391ae0c0816",
+   "render": "fb180ae1bba662e5ae7a071ea81e915e9f74ce10be2511e960400b71becd5238"
+  },
+  {
+   "scene": "office0",
+   "method": "graph_20k_linear",
+   "metrics": {
+    "psnr": 22.600424487658977,
+    "ssim": 0.5467006662870219,
+    "lpips": 0.4963743364324375,
+    "direct": 16.273404564757016
+   },
+   "output": {
+    "psnr": [
+     "[0.3954437 0.3954437 0.3954437] [-1.22734459 -1.22734459 -1.22734459]",
+     "7.77750476887744",
+     "16.273404564757016",
+     "14.567591791160087",
+     "22.600424487658977"
+    ],
+    "ssim": [
+     "0.5467006662870219"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.4963743364324375"
+    ]
+   },
+   "map_hash": "f322bc815f61a7b12685cd7e8dc0e99e1c042c791e0e7cfe3df5a5e5b7a2f690",
+   "render": "6b431567ba816d6f1e9992781a2ccde7f41ef5dd4a6390adb1f1b6b91731b308"
+  },
+  {
+   "scene": "office2",
+   "method": "graph_20k_linear",
+   "metrics": {
+    "psnr": 18.989597140593467,
+    "ssim": 0.6264759253538122,
+    "lpips": 0.5350777360857749,
+    "direct": 17.38413906718523
+   },
+   "output": {
+    "psnr": [
+     "[0.85356294 0.85356294 0.85356294] [-0.02587869 -0.02587869 -0.02587869]",
+     "8.765873831652335",
+     "17.38413906718523",
+     "10.19231064591189",
+     "18.989597140593467"
+    ],
+    "ssim": [
+     "0.6264759253538122"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.5350777360857749"
+    ]
+   },
+   "map_hash": "0f223a4dc1abffcead576f4f189818c209ab3ba0fb0ee3ccdfbe3a4cfd6476b0",
+   "render": "6cdeaae1c90e8084a2cbb9228454c1c43d6c9c3f05405bafa76af9fe40829551"
+  },
+  {
+   "scene": "office3",
+   "method": "graph_20k_linear",
+   "metrics": {
+    "psnr": 19.88637881085177,
+    "ssim": 0.5425969865123066,
+    "lpips": 0.5182664224079677,
+    "direct": 12.858105303767077
+   },
+   "output": {
+    "psnr": [
+     "[0.96899049 0.96899049 0.96899049] [0.48393637 0.48393637 0.48393637]",
+     "4.313617004943605",
+     "12.858105303767077",
+     "10.983499395105065",
+     "19.88637881085177"
+    ],
+    "ssim": [
+     "0.5425969865123066"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.5182664224079677"
+    ]
+   },
+   "map_hash": "a8bcb9e66a61e9511627324e5b9f93565ea3bff84a1b238ecc01d819c2243635",
+   "render": "c90c03ff0cb93f6c15da44dc303438e430e67537410525ce7b36deb2eb21dfbc"
+  },
+  {
+   "scene": "room0",
+   "method": "graph_20k_direct",
+   "metrics": {
+    "psnr": 17.379426204047263,
+    "ssim": 0.42302154885087256,
+    "lpips": 0.6668209907959919,
+    "direct": 9.63654509532203
+   },
+   "output": {
+    "psnr": [
+     "[0.85195506 0.85195506 0.85195506] [0.58126484 0.58126484 0.58126484]",
+     "0.6768659745385726",
+     "9.63654509532203",
+     "8.640273489546917",
+     "17.379426204047263"
+    ],
+    "ssim": [
+     "0.42302154885087256"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.6668209907959919"
+    ]
+   },
+   "map_hash": "0cb946557066d74b3142a4873cf3af1063740f93ef84827a1d921c3a6aace3dc",
+   "render": "b18c62cda85342d8e1c1eb5dd0969f87d74eda972f148ec3077eb72bf9575210"
+  },
+  {
+   "scene": "room2",
+   "method": "graph_20k_direct",
+   "metrics": {
+    "psnr": 17.704484005860948,
+    "ssim": 0.6010586279873866,
+    "lpips": 0.5592451728120142,
+    "direct": 13.90065219591406
+   },
+   "output": {
+    "psnr": [
+     "[0.69050652 0.69050652 0.69050652] [-0.08448525 -0.08448525 -0.08448525]",
+     "4.711298059333078",
+     "13.90065219591406",
+     "8.719940750485618",
+     "17.704484005860948"
+    ],
+    "ssim": [
+     "0.6010586279873866"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.5592451728120142"
+    ]
+   },
+   "map_hash": "e46b5047014698e0e198e70344491d04998f792ec3642bafe17fe391ae0c0816",
+   "render": "52842e00d44cdb7af6d628b5ec5120b83b59c2ef0c9b60c57e622804c06e59fd"
+  },
+  {
+   "scene": "office0",
+   "method": "graph_20k_direct",
+   "metrics": {
+    "psnr": 22.59314456747811,
+    "ssim": 0.5465089296275601,
+    "lpips": 0.496394119700607,
+    "direct": 16.268019711680168
+   },
+   "output": {
+    "psnr": [
+     "[0.39522345 0.39522345 0.39522345] [-1.22778383 -1.22778383 -1.22778383]",
+     "7.773036771477186",
+     "16.268019711680168",
+     "14.561355447361354",
+     "22.59314456747811"
+    ],
+    "ssim": [
+     "0.5465089296275601"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.496394119700607"
+    ]
+   },
+   "map_hash": "f322bc815f61a7b12685cd7e8dc0e99e1c042c791e0e7cfe3df5a5e5b7a2f690",
+   "render": "fa4ecfc089f6c8208aee5687439bfa0dfbafa0a49e78a02d5605fd92398784e5"
+  },
+  {
+   "scene": "office2",
+   "method": "graph_20k_direct",
+   "metrics": {
+    "psnr": 18.967332010516106,
+    "ssim": 0.6259917907060326,
+    "lpips": 0.5355748935621611,
+    "direct": 17.366536959037905
+   },
+   "output": {
+    "psnr": [
+     "[0.85297366 0.85297366 0.85297366] [-0.02661063 -0.02661063 -0.02661063]",
+     "8.747288192242554",
+     "17.366536959037905",
+     "10.170947482306762",
+     "18.967332010516106"
+    ],
+    "ssim": [
+     "0.6259917907060326"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.5355748935621611"
+    ]
+   },
+   "map_hash": "0f223a4dc1abffcead576f4f189818c209ab3ba0fb0ee3ccdfbe3a4cfd6476b0",
+   "render": "79c471a43685c85086a175bfda358fa39d8f29bce43570944a3219c694fef546"
+  },
+  {
+   "scene": "office3",
+   "method": "graph_20k_direct",
+   "metrics": {
+    "psnr": 19.874333795013385,
+    "ssim": 0.542353744055716,
+    "lpips": 0.518513815135372,
+    "direct": 12.855745286263984
+   },
+   "output": {
+    "psnr": [
+     "[0.96880585 0.96880585 0.96880585] [0.4836232 0.4836232 0.4836232]",
+     "4.311122910541844",
+     "12.855745286263984",
+     "10.972945603491922",
+     "19.874333795013385"
+    ],
+    "ssim": [
+     "0.542353744055716"
+    ],
+    "lpips": [
+     "Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]",
+     "Loading model from: /data/userwj/projects/epf-env/lib/python3.11/site-packages/lpips/weights/v0.1/alex.pth",
+     "0.518513815135372"
+    ]
+   },
+   "map_hash": "a8bcb9e66a61e9511627324e5b9f93565ea3bff84a1b238ecc01d819c2243635",
+   "render": "50b86677e017553ae0ea7b2718ce11e32bbc25224b197e00928ddb907ce8c080"
+  }
+ ]
+}
